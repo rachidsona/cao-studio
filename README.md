@@ -2870,6 +2870,15 @@ opération existante.
     sa largeur réelle, dès que la cuisine est refaite, si cet endroit est libre sur son mur ; sinon « À revoir » le
     dit. **Sorti de son mur** (Coller par face, Déplacer), un caisson revient à sa place, avancé de ce qu'il a fait le
     long du mur, comme un meuble du plan.
+  - **La longueur d'un caisson changée dans la 3D** (Prolonger élément, l'outil Répartition) passe à sa place dans le
+    linéaire (`caissonsResized`), le vide gardé après lui prenant la différence ; refusée si elle ferait sortir un
+    meuble (le caisson reprend alors sa largeur).
+  - **Un numéro qu'un plan cite encore n'est pas redonné** (`uniqueId`, `document/operations.ts`) : la Répartition
+    d'une zone de dressing, ses planches, ses surmeubles, le caisson d'un linéaire, même supprimés — une autre pièce
+    qui prendrait ce numéro serait prise pour eux par le plan, puis déplacée ou supprimée.
+  - **Le Plan de dressing et la 3D restent d'accord** (`document/dressing-sync.ts`) : la Répartition d'une zone ou ses
+    surmeubles, déplacés dans la 3D ou leur longueur ou hauteur changée hors du plan, sont refaits tout de suite à leur
+    place et à leurs cotes, avec les planches de la zone ; ce qu'on y a mis reste.
   - **Les caissons en Répartition aussi** (`app/kitchen/held-drag.ts`) : survol relié, place libre tapée autour du
     caisson choisi, copier-coller (le meuble dont il est fait, à ses cotes, refait en caisson ; pas son aménagement fait à
     la main), « ✥ » et « ↔ » dans la 3D (sa place dans le linéaire glisse ou s'élargit, le caisson refait), « Cacher :

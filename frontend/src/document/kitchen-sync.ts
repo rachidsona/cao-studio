@@ -12,7 +12,7 @@ import { kitchenPlanIn, withKitchenBuilt } from "./kitchen-floor";
 import { kitchenFromPlan } from "./kitchen-plan-build";
 import { kitchenRoomInfo } from "./kitchen-plan-room";
 import { islandMoved, itemsMoved, unitsMoved } from "./kitchen-moves";
-import { caissonsMoved } from "./caisson-follow";
+import { caissonsMoved, caissonsResized } from "./caisson-follow";
 import { lostCaissons } from "./caisson-lost";
 import { itemSlid } from "./kitchen-slide";
 import { FRONT, kitchenPlanProblem, kitchenRuns, kitchenSizes, runGeometry } from "./kitchen-plan-shapes";
@@ -22,7 +22,7 @@ import { keptOf } from "./kitchen-keep";
 const sameKeep = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 import type { CabinetFeature, CadDocument, FrontStyle, FrontsFeature, KitchenRunItem } from "./types";
 import { applianceOf, fillRun, hasInside, itemEntry, rowOf, sizeLimits } from "../features/kitchen-run-items";
-import { absorbed } from "../features/kitchen-run-absorb";
+import { absorbed, pushedOut } from "../features/kitchen-run-absorb";
 
 const NEAR = 0.05;
 const differs = (a: number, b: number) => Math.abs(a - b) > NEAR;
@@ -51,6 +51,8 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
     const rest = { ...plan.rest };
     // A caisson furnished in a room kept free, pushed along its run in the 3D: its room goes there, the worktop and plinth with it.
     const pushed = caissonsMoved(prev, doc, plan, kept);
+    // A caisson made longer or shorter in the 3D: its room takes its width, as a cabinet's unit does.
+    const resized = caissonsResized(prev, doc, plan, kept);
     // A caisson the plan lost the room of, moved in the 3D: the kitchen made again finds it its room where it now stands (caisson-lost.ts).
     const sought = lostCaissons(plan, room).some(({ item }) => JSON.stringify((findFeature(prev, item.furnished!) as { frame?: unknown } | undefined)?.frame) !== JSON.stringify((findFeature(doc, item.furnished!) as { frame?: unknown } | undefined)?.frame));
     let corners: CornerSetting = { corners: plan.corners, wallCorners: plan.wallCorners, cornerSizes: plan.cornerSizes };
@@ -174,7 +176,16 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
       });
       // A unit made wider or narrower in the 3D: the room kept free after it takes the difference, what stands after it stays (features/kitchen-run-absorb.ts).
       const sizes = kitchenSizes(plan), geometry = runGeometry(plan, run, room?.[run.id]);
-      if (changed && runs[run.id] && plan.runs?.[run.id]) runs[run.id] = absorbed(plan.runs[run.id]!, runs[run.id]!, (list) => fillRun(geometry, list, { worktop: plan.worktopHeight, wallBottom: sizes.wallBottom, wallTop: sizes.wallTop }));
+      const fillOf = (list: readonly KitchenRunItem[]) => fillRun(geometry, list, { worktop: plan.worktopHeight, wallBottom: sizes.wallBottom, wallTop: sizes.wallTop });
+      if ((runs[run.id] ?? []).some((i) => resized[i.id] !== undefined)) {
+        runs[run.id] = runs[run.id]!.map((i) => (resized[i.id] !== undefined ? { ...i, width: resized[i.id]! } : i));
+        changed = true;
+      }
+      if (changed && runs[run.id] && plan.runs?.[run.id]) {
+        const next = absorbed(plan.runs[run.id]!, runs[run.id]!, fillOf);
+        // A width that would push a unit out of the run is not taken: made again, the kitchen gives the caisson its width back.
+        runs[run.id] = pushedOut(fillOf(plan.runs[run.id]!), fillOf(next)).length ? runs[run.id]!.map((i) => (resized[i.id] !== undefined ? (plan.runs![run.id]!.find((o) => o.id === i.id) ?? i) : i)) : next;
+      }
       for (const [id, by] of Object.entries(pushed)) {
         if (!(runs[run.id] ?? []).some((i) => i.id === id)) continue;
         // Moved off its room: the kitchen is made again (it goes back to it), its room gone along the wall by what it went.

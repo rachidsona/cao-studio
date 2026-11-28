@@ -8,8 +8,11 @@
  *   plan keeps their cut-outs where they went, and again after (document/appliance-follow.ts).
  * - A unit the Plan de cuisine made, changed or deleted in the 3D: the plan follows it, in the same undo
  *   (document/kitchen-sync.ts, kitchen-delete-sync.ts).
+ * - A zone the Plan de dressing made, moved or resized in the 3D: put back as the plan has it, with its boards
+ *   (document/dressing-sync.ts).
  */
 import { appliancesFollow } from "./appliance-follow";
+import { syncDressingPlans } from "./dressing-sync";
 import { withDeletedFreed } from "./kitchen-delete-sync";
 import { syncKitchenPlans } from "./kitchen-sync";
 import type { CadDocument } from "./types";
@@ -20,6 +23,7 @@ const NORMALIZERS: readonly Normalizer[] = [
   (prev, next) => appliancesFollow(prev, next),
   (prev, next) => syncKitchenPlans(prev, withDeletedFreed(prev, next)),
   (prev, next) => appliancesFollow(prev, next, false),
+  (prev, next) => syncDressingPlans(prev, next),
 ];
 
 export function normalizeDoc(prev: CadDocument, next: CadDocument): CadDocument {

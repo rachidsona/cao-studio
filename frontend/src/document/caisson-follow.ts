@@ -82,6 +82,22 @@ export function caissonsMoved(prev: CadDocument, doc: CadDocument, plan: Kitchen
   return moved;
 }
 
+/**
+ * The caissons furnished in rooms kept free whose Répartition was made longer or shorter in the 3D since `prev`
+ * (« Prolonger élément », its tool): the width their room is to have for it (item id → mm).
+ */
+export function caissonsResized(prev: CadDocument, doc: CadDocument, plan: KitchenFloorPlan, kept: readonly KitchenUnit[]): Record<string, number> {
+  const sized: Record<string, number> = {};
+  for (const u of kept) {
+    const item = u.run ? plan.runs?.[u.run]?.find((i) => i.id === u.item) : undefined;
+    const [was, now] = [item?.furnished ? findFeature(prev, item.furnished) : undefined, item?.furnished ? findFeature(doc, item.furnished) : undefined];
+    const [before, after] = [was?.type === "sketch" ? partitionOf(was)?.step.input.length : undefined, now?.type === "sketch" ? partitionOf(now)?.step.input.length : undefined];
+    if (!item || before === undefined || after === undefined || Math.abs(after - before) < 0.5 || Math.abs(after - u.width) < 0.5) continue;
+    sized[item.id] = Math.round((item.width + after - u.width) * 10) / 10;
+  }
+  return sized;
+}
+
 /** The caisson's Répartition at a new width, on its new frame: its boards made again, each keeping its material. */
 function withCaissonResized(doc: CadDocument, sketch: SketchFeature, frame: PlaneFrame, width: number, height?: number): { doc: CadDocument; problems: string[] } | string {
   const make = (widths: boolean) => {

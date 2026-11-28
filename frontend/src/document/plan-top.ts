@@ -70,7 +70,7 @@ export function withTopOn(base: CadDocument, planId: string, zone: PlanZone, ask
     if (!was || !isPartition(was)) return base;
     const { openTop: _o, ...input } = was.step.input;
     const offsets = (kept.offsets ?? []).map((r) => (r.id === was.id ? { ...topRecord(r.id, plan, zone, top, input, was.step.doors, asked), bodies: r.bodies, curves: r.curves } : r)) as typeof kept.offsets;
-    const { frame: _f, clip: _c, ceiling: _ce, ...rest } = kept;
+    const { frame: _f, clip: _c, ceiling: _ce, shift: _s, ...rest } = kept;
     const moved: SketchFeature = { ...rest, ...placed(zone, plan), offsets };
     const rebuilt = rebuildChain(moved, was.id);
     if (typeof rebuilt === "string") return base;

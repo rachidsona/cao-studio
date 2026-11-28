@@ -21,8 +21,19 @@ import {
   type HoleFeature,
 } from "./types";
 
+/**
+ * A free id. What a plan made and still names keeps its id even once deleted — the Répartition of a dressing zone, its
+ * boards, its surmeubles, the caisson of a room kept in a kitchen run: a new piece taking that id would be taken for
+ * it by the plan, then moved, resized or deleted with it.
+ */
 export function uniqueId(doc: CadDocument, prefix: string): string {
   const used = new Set(doc.features.map((f) => f.id));
+  for (const f of doc.features) {
+    if (f.type !== "sketch" || (!f.dressingPlan && !f.kitchenPlan)) continue;
+    const d = f.dressingPlan;
+    for (const id of [...Object.values(d?.made ?? {}), ...Object.values(d?.tops ?? {}), ...Object.values(d?.boards ?? {}).flat()]) used.add(id);
+    for (const items of Object.values(f.kitchenPlan?.runs ?? {})) for (const i of items) if (i.furnished) used.add(i.furnished);
+  }
   let n = 1;
   while (used.has(`${prefix}${n}`)) n++;
   return `${prefix}${n}`;

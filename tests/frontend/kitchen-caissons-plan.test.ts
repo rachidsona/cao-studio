@@ -105,4 +105,16 @@ describe("caissons en Répartition d'un plan de cuisine", () => {
     if (typeof again === "string") throw new Error(again);
     expect(again.doc.features.find((f): f is SketchFeature => f.id === second)!.frame).toEqual(now.frame);
   });
+
+  it("la longueur de sa Répartition changée dans la 3D (Prolonger élément, son outil) passe à sa place dans le linéaire", () => {
+    const { doc, plan } = kitchen();
+    const second = kitchenPlanIn(doc, plan)!.runs!.A!.find((i) => i.id === "u2")!.furnished!;
+    const sk = doc.features.find((f): f is SketchFeature => f.id === second)!;
+    const long: SketchFeature = { ...sk, offsets: sk.offsets!.map((r) => (r.step?.kind === "partition" ? ({ ...r, step: { ...r.step, input: { ...r.step.input, length: 550 } } } as typeof r) : r)) };
+    const synced = syncKitchenPlans(doc, { ...doc, features: doc.features.map((f) => (f.id === second ? long : f)) });
+    expect(kitchenPlanIn(synced, plan)!.runs!.A!.find((i) => i.id === "u2")!.width).toBe(550);
+    // The first caisson stays where it was.
+    const first = kitchenPlanIn(doc, plan)!.runs!.A!.find((i) => i.id === "u1")!.furnished!;
+    expect(synced.features.find((f): f is SketchFeature => f.id === first)!.frame).toEqual(doc.features.find((f): f is SketchFeature => f.id === first)!.frame);
+  });
 });

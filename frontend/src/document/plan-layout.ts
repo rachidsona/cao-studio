@@ -338,7 +338,8 @@ function withZoneFollowing(doc: CadDocument, sketch: SketchFeature, zone: PlanZo
   if (fill && cases) fill.cases = cases;
   const sized = ({ openTop: _top, ...input }: PartitionParams): PartitionParams => ({ ...input, ...(cases ? { widths: cases } : {}), ...(plan.roof ? { openTop: true } : {}), length: zone.run.length, height: zoneHeight(plan, zone), thickness: plan.thickness, plinth: plan.plinth });
   const offsets = (sketch.offsets ?? []).map((r) => (isPartition(r) ? { ...r, step: { ...r.step, origin: [zone.run.start, 0] as [number, number], depth: zone.run.depth, input: sized(r.step.input) } } : r));
-  const { frame: _frame, clip: _clip, ceiling: _ceiling, ...rest } = sketch;
+  // Its place is the plan's: a move of it inside its plane (`shift`, what « Déplacer » writes) goes too.
+  const { frame: _frame, clip: _clip, ceiling: _ceiling, shift: _shift, ...rest } = sketch;
   const moved: SketchFeature = { ...rest, ...placed(zone, plan), offsets };
   const partition = offsets.find(isPartition);
   const rebuilt = partition ? rebuildChain(moved, partition.id) : "Cette répartition n'existe plus.";
