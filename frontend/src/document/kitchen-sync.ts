@@ -7,6 +7,7 @@
  * y reste : le linéaire garde la place libre qu'il laisse (kitchen-moves.ts). Ce que le plan ne garde pas (la
  * hauteur d'un bas, sous le plan de travail) revient comme il le fait. Pur.
  */
+import { columnOf } from "../features/appliance-columns";
 import { cornerLimits, withCorner, type CornerSetting } from "./kitchen-corners";
 import { kitchenPlanIn, withKitchenBuilt } from "./kitchen-floor";
 import { kitchenFromPlan } from "./kitchen-plan-build";
@@ -121,7 +122,8 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
           }
         }
         // Its fronts' layout and drawers (the Façades tool): the plan keeps them, as « Façades et intérieur » of its run.
-        if (fronts?.type === "fronts" && k0 >= 0 && hasInside(runs[run.id]![k0]!)) {
+        // Not an appliance column's: its fronts follow its appliances, what goes under them chosen in its run.
+        if (fronts?.type === "fronts" && k0 >= 0 && hasInside(runs[run.id]![k0]!) && !columnOf(runs[run.id]![k0]!.model)) {
           const e = itemEntry(runs[run.id]![k0]!);
           const drawers = fronts.layout === "drawers";
           if (e.layout !== fronts.layout || (drawers && (e.drawers ?? 3) !== fronts.drawers) || (!drawers && ((e.topDrawer ?? 0) !== (fronts.topDrawer ?? 0) || (e.innerDrawers ?? 0) !== (fronts.innerDrawers ?? 0)))) {

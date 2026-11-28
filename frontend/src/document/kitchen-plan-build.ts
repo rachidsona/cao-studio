@@ -14,7 +14,7 @@ import { ergonomics } from "../features/kitchen-appliances";
 import { originOf, type KitchenBox, type KitchenLayout, type KitchenUnit } from "../features/kitchen-layout";
 import { applianceOf, fillRun, heldUnits, isFiller, itemSize, openRoom, SURROUND, surroundFridge, type Placed, type RunFill } from "../features/kitchen-run-items";
 import { diagonalCorner, lCorner, roundTerminal, roundedWorktop } from "./kitchen-shaped";
-import { WALL_MICRO, columnOf, columnSlots, columnUnit, wallMicrowave } from "../features/appliance-columns";
+import { WALL_MICRO, columnOf, columnSlots, columnUnit, underOf, wallMicrowave } from "../features/appliance-columns";
 import type { RunInfo } from "../features/room-runs";
 import { WALL_THICKNESS } from "./joinery-defaults";
 import { kitchenCap } from "./kitchen-cap";
@@ -139,7 +139,7 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
         const size = itemSize(p, pl.item, entry);
         // A column of appliances: its fronts round them (features/appliance-columns.ts).
         const column = role === "oven-column" ? columnOf(pl.item.model) : undefined;
-        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, plinth, size.height, look.side) : {}) });
+        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, plinth, size.height, look.side, underOf(pl.item.layout)) : {}) });
         if (role === "fridge") {
           places.fridge ??= front(pl);
           // The built-in fridge in its column, behind the column's door.

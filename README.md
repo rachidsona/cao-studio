@@ -2964,7 +2964,9 @@ opération existante.
     et micro-ondes, compact et tiroir chauffant, four et tiroir chauffant, four et compact, micro-ondes seul sur trois
     tiroirs, micro-ondes sous four ; chaque appareil à sa cote depuis le sol, le micro-ondes entre 850 et 1372 mm sauf
     sous le four, les façades — portes, ou tiroirs sous le micro-ondes seul — dans les vides de plus de 10 cm, la
-    porte du haut comme choisie), hotte, micro-ondes (en meuble haut : posé sur son dessous, le modèle de 318 mm de
+    porte du haut comme choisie ; sous les appareils, au choix dans « Meuble choisi », une porte ou un tiroir et deux
+    casseroliers, 1 : 2 : 2, là où 45 cm le permettent — `underOf`, gardé comme `layout` du meuble, que la 3D ne
+    réécrit pas), hotte, micro-ondes (en meuble haut : posé sur son dessous, le modèle de 318 mm de
     profondeur, une porte relevable au-dessus, `wallMicrowave` ; son bas au-dessus de 1372 mm, le plan le signale),
     **habillage de réfrigérateur américain** (aussi dans
     l'onglet Colonnes : deux côtés toute hauteur dans la matière des façades, un caisson à portes de 40 cm en haut, le

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend/src/document/kitchen-floor";
 import { kitchenPlan } from "../../frontend/src/document/kitchen-plan";
+import { syncKitchenPlans } from "../../frontend/src/document/kitchen-sync";
 import { kitchenFromPlan } from "../../frontend/src/document/kitchen-plan-build";
 import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature } from "../../frontend/src/document/types";
@@ -58,6 +59,30 @@ describe("portes de cuisine en façades", () => {
         expect(s.bottom, column.name).toBeLessThanOrEqual(1372);
       }
     }
+  });
+
+  it("sous le four, un tiroir et deux casseroliers au choix, là où ils tiennent ; sinon ce que le modèle met", () => {
+    const fronts = (model: string, layout?: "door" | "drawers") => {
+      const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], model, 600), ...(layout ? { layout } : {}) }] }, made: {} });
+      const built = withKitchenBuilt(base.doc, base.id, {});
+      if (typeof built === "string") throw new Error(built);
+      return built.doc.features.filter((f): f is FrontsFeature => f.type === "fronts");
+    };
+    // The oven column: its door under the oven, or a drawer over two pan drawers (1 : 2 : 2).
+    expect(fronts("app-oven-column").map((f) => f.layout)).toEqual(["door", "door"]);
+    expect(fronts("app-oven-column", "drawers").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 3, drawerShares: [1, 2, 2] });
+    // The microwave column: three drawers by its model, a door if chosen.
+    expect(fronts("app-microwave-column").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 3 });
+    expect(fronts("app-microwave-column", "door").some((f) => f.layout === "drawers")).toBe(false);
+    // Kept by the plan when it follows the 3D: a column's fronts are not copied back on its unit.
+    for (const layout of [undefined, "drawers"] as const) {
+      const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], "app-microwave-column", 600), ...(layout ? { layout } : {}) }] }, made: {} });
+      const built = withKitchenBuilt(base.doc, base.id, {});
+      if (typeof built === "string") throw new Error(built);
+      expect(kitchenPlanIn(syncKitchenPlans(base.doc, built.doc), base.id)!.runs!.A![0]!.layout, String(layout)).toBe(layout);
+    }
+    // Under a microwave at 47 cm, no room for them: its one drawer stays.
+    expect(fronts("app-microwave-oven-column", "drawers").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 1 });
   });
 
   it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {

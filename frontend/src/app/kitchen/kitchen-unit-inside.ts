@@ -8,10 +8,11 @@
  * ouvre l'aménagement du dressing (app/cabinet-furnish.ts).
  */
 import type { FrontStyle, KitchenRunItem } from "../../document/types";
-import type { CatalogEntry } from "../../document/kitchen-catalog";
+import { KINDS, type CatalogEntry } from "../../document/kitchen-catalog";
 import { MAX_DIVIDERS, MIN_BAY } from "../../features/cabinet-parts";
 import { styleChange, type DoorStyle } from "../../features/glass-door";
 import { hasInside } from "../../features/kitchen-run-items";
+import { UNDER_DRAWERS, columnFronts, columnOf, underOf, type ApplianceColumn } from "../../features/appliance-columns";
 import { el } from "../../ui/dom";
 import { kitchenFromPlan, type KitchenRoomInfo } from "../../document/kitchen-plan-build";
 import { findFeature } from "../../document/operations";
@@ -59,6 +60,8 @@ export function insideRows(host: InsideHost): HTMLElement | null {
     };
     return el("div", { class: ROW, [attr]: String(value) }, el("span", {}, label), el("div", { class: "flex items-center gap-1" }, button("−", value - 1), el("span", { class: "w-6 text-center font-mono" }, String(value)), button("+", value + 1)));
   };
+  const column = columnOf(item.model);
+  if (column) return columnRows(host, column, select);
   const layout = entry.layout;
   const doors = layout === "door" || layout === "doors";
   const dividers = entry.dividers ?? 0;
@@ -88,6 +91,29 @@ export function insideRows(host: InsideHost): HTMLElement | null {
     furnish,
   ];
   return el("div", { class: "space-y-1.5 border border-gray-200 p-1.5 dark:border-gray-700", "data-unit-inside": item.id }, ...rows.filter((r): r is HTMLElement => r !== null));
+}
+
+/**
+ * An appliance column's: what goes under its appliances (a door, a drawer and two pan drawers, or its model's drawers),
+ * how its top door opens, the style of its fronts.
+ */
+function columnRows(host: InsideHost, column: ApplianceColumn, select: (label: string, value: string, options: [string, string][], change: (v: string) => void, attr: string) => HTMLElement): HTMLElement {
+  const { item, entry, replace } = host;
+  const low = columnFronts(column, entry.plinth ?? KINDS.tall.plinth, entry.height ?? KINDS.tall.height)[0];
+  const room = low ? low.rise[1] - low.rise[0] : 0;
+  const options: [string, string][] = [...(column.under ? [["model", `${column.under} tiroirs`] as [string, string]] : []), ["door", "Une porte"], ...(room >= UNDER_DRAWERS ? [["drawers", "Un tiroir et deux casseroliers"] as [string, string]] : [])];
+  const under = underOf(item.layout) ?? (column.under ? "model" : "door");
+  const back = el("button", { type: "button", class: SMALL, disabled: item.layout === undefined && item.side === undefined, title: "Les façades de son modèle", "data-inside-reset": "" }, "Comme le modèle");
+  back.addEventListener("click", () => replace({ layout: undefined, side: undefined }));
+  return el(
+    "div",
+    { class: "space-y-1.5 border border-gray-200 p-1.5 dark:border-gray-700", "data-unit-inside": item.id },
+    el("p", { class: "font-medium" }, "Façades et intérieur"),
+    select("Sous les appareils", under, options, (v) => replace({ layout: v === "model" ? undefined : (v as "door" | "drawers") }), "data-inside-under"),
+    select("Porte du haut", item.side ?? entry.side ?? "left", [["left", "Charnières à gauche"], ["right", "Charnières à droite"], ["top", "Relevante (charnières en haut)"], ["bottom", "Abattant (charnières en bas)"]], (v) => replace({ side: v as KitchenRunItem["side"] }), "data-inside-side"),
+    select("Style", item.facade?.style ?? entry.facade?.style ?? "flat", [["flat", "Plates"], ["frame", "À cadre"], ["fluted", "Cannelées"], ["slats", "À tasseaux"], ["glass", "Vitrées (cadre alu)"]], (v) => replace({ facade: styleChange(v as DoorStyle, item.facade ?? entry.facade ?? {}) as FrontStyle }), "data-inside-style"),
+    el("div", { class: "flex justify-end" }, back),
+  );
 }
 
 /** The cabinet the plan made for this item of the run, isolated and made a caisson to furnish case by case. */

@@ -4,7 +4,7 @@
  * depuis ses cotes, sans le noyau. Les tons viennent du thème ; les poignées gardent leur laiton.
  */
 import { KINDS, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
-import { WALL_MICRO, columnFronts, columnOf, columnSlots } from "../../features/appliance-columns";
+import { WALL_MICRO, columnFronts, columnOf, columnSlots, underOf } from "../../features/appliance-columns";
 import { drawerHeights } from "../../features/fronts-parts";
 
 /** Laiton : the one colour that does not follow the theme, on the handles and what is chosen. */
@@ -122,8 +122,8 @@ export function elevationBody(e: CatalogEntry, open = false): { body: string; wi
   const column = columnIn(e);
   if (column) {
     const y = (z: number) => H - z;
-    const all = columnFronts(column, plinth, H);
-    const fronted = all.map((f, i) => fronts({ ...e, layout: f.drawers ? "drawers" : "door", drawers: f.drawers, ...(i < all.length - 1 ? { side: undefined } : {}) }, x0, x1, y(f.rise[1]), y(f.rise[0])));
+    const all = columnFronts(column, plinth, H, underOf(e.layout));
+    const fronted = all.map((f, i) => fronts({ ...e, layout: f.drawers ? "drawers" : "door", drawers: f.drawers, drawerShares: f.shares, ...(i < all.length - 1 ? { side: undefined } : {}) }, x0, x1, y(f.rise[1]), y(f.rise[0])));
     inside = (open ? "" : fronted.join("")) + columnSlots(column).map((a) => builtIn(a.appliance, x0, x1, y(a.bottom + a.size[1]), a.size[1])).join("");
   } else if (hasMicrowave(e)) {
     // On the wall unit's bottom board, a lift-up door over it (features/appliance-columns.ts).
@@ -153,7 +153,7 @@ export function unitSummary(e: CatalogEntry): string {
   const shelves = e.top === "rails" ? "2 traverses" : e.shelves ? `${e.shelves} étagère${e.shelves > 1 ? "s" : ""}` : "";
   const door = e.side === "top" ? "1 porte relevante" : e.side === "bottom" ? "1 abattant" : "1 porte";
   const column = columnIn(e);
-  if (column) return columnSlots(column).map((a) => `${BUILT_IN[a.appliance] ?? a.appliance} à ${String(a.bottom / 10).replace(".", ",")} cm`).join(" · ").replace(/^./, (c) => c.toUpperCase());
+  if (column) return columnSlots(column).map((a) => `${BUILT_IN[a.appliance] ?? a.appliance} à ${String(a.bottom / 10).replace(".", ",")} cm`).concat(underOf(e.layout) === "drawers" ? ["tiroir et casseroliers dessous"] : []).join(" · ").replace(/^./, (c) => c.toUpperCase());
   if (hasMicrowave(e) && e.kind === "wall") return `Micro-ondes posé sur le dessous · ${e.side === "bottom" ? "1 abattant" : "1 porte relevante"} au-dessus`;
   const what = hasOven(e) ? "Niche pour four" : e.layout === "drawers" ? `${e.drawers ?? 3} tiroirs` : e.layout === "doors" ? "2 portes" : e.layout === "door" ? door : e.shelves ? "Ouvert" : "Sans façade";
   const drawer = e.topDrawer && e.layout !== "drawers" ? "1 tiroir" : "";

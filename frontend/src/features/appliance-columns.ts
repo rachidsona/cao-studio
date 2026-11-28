@@ -55,11 +55,23 @@ export function columnSlots(column: ApplianceColumn): { appliance: string; name:
     .sort((a, b) => a.bottom - b.bottom);
 }
 
-/** A front of a column, from and to up it (mm from the floor): a door, or drawers. */
+/** A front of a column, from and to up it (mm from the floor): a door, or drawers (their shares, from the top). */
 export interface ColumnFront {
   rise: [number, number];
   drawers?: number;
+  shares?: number[];
 }
+
+/**
+ * What goes under a column's lowest appliance, as chosen: a door, or a drawer over two pan drawers (« tiroir et
+ * casseroliers », 1 : 2 : 2) — missing, its model's (a door, or its drawers). The drawers only where there is room.
+ */
+export type ColumnUnder = "door" | "drawers";
+/** Room a drawer and two pan drawers need under the appliances (mm). */
+export const UNDER_DRAWERS = 450;
+const PANS = [1, 2, 2];
+/** A column item's choice under its appliances, kept as its fronts' layout: « drawers », « door », or its model's. */
+export const underOf = (layout: string | undefined): ColumnUnder | undefined => (layout === "drawers" || layout === "door" ? layout : undefined);
 
 /** Less than this between two appliances (a shelf, a gap): no front there. */
 const LEAST = 100;
@@ -69,25 +81,27 @@ const LEAST = 100;
  * between two far enough apart, over the highest — 3 mm from each appliance, 1.5 from the column's ends. The top one
  * last: it opens as chosen.
  */
-export function columnFronts(column: ApplianceColumn, plinth: number, height: number): ColumnFront[] {
+export function columnFronts(column: ApplianceColumn, plinth: number, height: number, under?: ColumnUnder): ColumnFront[] {
   const slots = columnSlots(column);
   const edges = [plinth - 1.5, ...slots.flatMap((s) => [s.bottom, s.bottom + s.size[1]]), height + 1.5];
   const fronts: ColumnFront[] = [];
   for (let i = 0; i < edges.length; i += 2) {
     const rise: [number, number] = [edges[i]! + 3, edges[i + 1]! - 3];
     if (rise[1] - rise[0] < LEAST) continue;
-    fronts.push({ rise, ...(i === 0 && column.under ? { drawers: column.under } : {}) });
+    const low = i === 0 && slots.length > 0;
+    const pans = low && under === "drawers" && rise[1] - rise[0] >= UNDER_DRAWERS;
+    fronts.push({ rise, ...(pans ? { drawers: 3, shares: PANS } : low && under !== "door" && column.under ? { drawers: column.under } : {}) });
   }
   return fronts;
 }
 
 /** A column's fronts on its cabinet: the top one opening as chosen (a side, lift-up), the others on a side (`side`'s, left otherwise). */
-export function columnUnit(column: ApplianceColumn, plinth: number, height: number, side?: KitchenUnit["side"]): Pick<KitchenUnit, "layout" | "rise" | "drawers" | "more"> {
-  const fronts = columnFronts(column, plinth, height);
+export function columnUnit(column: ApplianceColumn, plinth: number, height: number, side?: KitchenUnit["side"], below?: ColumnUnder): Pick<KitchenUnit, "layout" | "rise" | "drawers" | "more"> {
+  const fronts = columnFronts(column, plinth, height, below);
   const top = fronts.at(-1);
   if (!top) return { layout: "none" };
   const under = side === "right" ? ("right" as const) : ("left" as const);
-  const drawers = (f: ColumnFront) => (f.drawers ? { layout: "drawers" as const, drawers: f.drawers } : {});
+  const drawers = (f: ColumnFront) => (f.drawers ? { layout: "drawers" as const, drawers: f.drawers, ...(f.shares ? { drawerShares: f.shares } : {}) } : {});
   return { layout: "door", rise: top.rise, ...drawers(top), more: fronts.slice(0, -1).map((f) => ({ side: under, rise: f.rise, ...drawers(f) })) };
 }
 
