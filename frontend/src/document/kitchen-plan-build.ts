@@ -14,6 +14,8 @@ import { ergonomics } from "../features/kitchen-appliances";
 import { originOf, type KitchenBox, type KitchenLayout, type KitchenUnit } from "../features/kitchen-layout";
 import { applianceOf, fillRun, heldUnits, isFiller, itemSize, openRoom, SURROUND, surroundFridge, type Placed, type RunFill } from "../features/kitchen-run-items";
 import { diagonalCorner, lCorner, roundTerminal, roundedWorktop } from "./kitchen-shaped";
+import { columnOf, columnSlots, columnUnit } from "../features/appliance-columns";
+import { applianceDef } from "../features/appliance-library";
 import type { RunInfo } from "../features/room-runs";
 import { WALL_THICKNESS } from "./joinery-defaults";
 import { kitchenCap } from "./kitchen-cap";
@@ -135,19 +137,17 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
       }
       if (entry.kind === "tall") {
         const size = itemSize(p, pl.item, entry);
-        // An oven column: a door over the oven, its fronts, opening as chosen (a side, lift-up); one under it, on a side.
-        const under = look.side === "right" ? ("right" as const) : ("left" as const);
-        const oven = role === "oven-column" ? { layout: "door" as const, rise: [903 + OVEN, size.height - 1.5] as [number, number], more: [{ side: under, rise: [plinth + 1.5, 897] as [number, number] }] } : {};
-        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...oven });
+        // A column of appliances: its fronts round them (features/appliance-columns.ts).
+        const column = role === "oven-column" ? columnOf(pl.item.model) : undefined;
+        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, plinth, size.height, look.side) : {}) });
         if (role === "fridge") {
           places.fridge ??= front(pl);
           // The built-in fridge in its column, behind the column's door.
           const fh = size.height - plinth - 36 >= 1770 ? 1770 : 1220;
           put("Réfrigérateur", "fridge-builtin", band(at + (w - 540) / 2, at + (w + 540) / 2, Math.max(0, size.depth - 545), size.depth, plinth + 18, plinth + 18 + fh), "white");
         }
-        if (role === "oven-column") {
-          put("Four (colonne)", "oven-pyro", band(at + (w - 595) / 2, at + (w + 595) / 2, D - 548, D, 900, 900 + OVEN));
-        }
+        // Each appliance in its niche, its front flush with the column's.
+        if (column) for (const { appliance, bottom, size: [aw, ah, ad] } of columnSlots(column)) put(appliance === "oven-pyro" ? "Four (colonne)" : (applianceDef(appliance)?.name ?? appliance), appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad, D, bottom, bottom + ah));
         continue;
       }
       if (role === "washer") continue;

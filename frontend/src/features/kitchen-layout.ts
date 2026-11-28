@@ -97,8 +97,8 @@ export interface KitchenUnit {
   span?: [number, number];
   /** Its door on part of its height only (an oven column's, over its oven). */
   rise?: [number, number];
-  /** More doors on the same cabinet, each its own fronts (an oven column's, under its oven). */
-  more?: Pick<KitchenUnit, "side" | "span" | "rise">[];
+  /** More fronts on the same cabinet, each its own (a column's, under or between its appliances): doors, or drawers. */
+  more?: (Pick<KitchenUnit, "side" | "span" | "rise"> & { layout?: "drawers"; drawers?: number })[];
   /** A second door on its left or right side, that side left without its board. */
   sideDoor?: "left" | "right";
   /** Two rails instead of a top: the sink goes through. */

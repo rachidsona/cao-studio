@@ -8,6 +8,7 @@ import { frontsParts } from "../../frontend/src/features/fronts-parts";
 import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
 import { newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
+import { APPLIANCE_COLUMNS, columnSlots } from "../../frontend/src/features/appliance-columns";
 
 /** A cabinet's door, as it stands in the model. */
 const doorOf = (fr: FrontsFeature, cab: CabinetFeature) => {
@@ -31,6 +32,31 @@ describe("portes de cuisine en façades", () => {
     expect(under![1][2]).toBeLessThanOrEqual(ovenLow);
     expect(over![1][2]).toBeCloseTo(cab.height - 1.5, 3);
     expect(doc.features.some((f) => f.type === "extrude" && /^Porte/.test(f.name))).toBe(false);
+  });
+
+  it("chaque colonne d'appareils : ses appareils à leur cote, ses façades autour, sans rien chevaucher ; le micro-ondes à portée", () => {
+    for (const column of APPLIANCE_COLUMNS) {
+      const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [newItem([], column.model, 600)] }, made: {} });
+      const built = withKitchenBuilt(base.doc, base.id, {});
+      if (typeof built === "string") throw new Error(built);
+      const doc = built.doc;
+      const cab = doc.features.find((f): f is CabinetFeature => f.type === "cabinet" && f.name.startsWith(column.name))!;
+      expect(cab, column.name).toBeDefined();
+      const doors = doc.features.filter((f): f is FrontsFeature => f.type === "fronts" && f.cabinet === cab.id).map((f) => doorOf(f, cab));
+      const apps = doc.features.filter((f) => f.type === "appliance").map((f) => (f.type === "appliance" ? [f.origin[2], f.origin[2] + f.height] : [0, 0]));
+      expect(apps.length, column.name).toBe(column.stack.length);
+      // Every front built (none refused), none over an appliance or another front; all within the column.
+      expect(doors.length, column.name).toBeGreaterThanOrEqual(1);
+      const spans: [number, number][] = [...doors.map((d): [number, number] => [d[0][2], d[1][2]]), ...apps.map(([a, b]): [number, number] => [a!, b!])].sort((a, b) => a[0] - b[0]);
+      for (let i = 1; i < spans.length; i++) expect(spans[i]![0], `${column.name} ${i}`).toBeGreaterThanOrEqual(spans[i - 1]![1] - 1e-6);
+      expect(spans[0]![0]).toBeGreaterThanOrEqual(cab.plinth);
+      expect(spans.at(-1)![1]).toBeLessThanOrEqual(cab.height);
+      // The microwave within reach (85 to 137,2 cm), but under an oven: lower, as some notices allow.
+      for (const s of columnSlots(column).filter((s) => s.appliance.startsWith("microwave") && column.model !== "app-microwave-oven-column")) {
+        expect(s.bottom, column.name).toBeGreaterThanOrEqual(850);
+        expect(s.bottom, column.name).toBeLessThanOrEqual(1372);
+      }
+    }
   });
 
   it("le meuble d'angle de l'Implantation a sa porte en façade, contre son panneau, ses charnières loin de l'angle", () => {

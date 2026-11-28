@@ -2945,7 +2945,12 @@ opération existante.
     de « Mes meubles » ou un **appareil** — évier, plaque de cuisson, plaque et four, four sous plan, lave-vaisselle,
     **place lave-linge** (`app-washer` : 61 cm gardés vides entre les caissons, le plan de travail dessus, ni caisson
     ni façade ni plinthe, en pointillé sur la bande et sur sa carte ; sa largeur se change dans « Meuble choisi »),
-    colonne réfrigérateur, colonne four, hotte, micro-ondes, **habillage de réfrigérateur américain** (aussi dans
+    colonne réfrigérateur, **colonnes d'appareils** (`features/appliance-columns.ts`, d'après l'étude
+    `docs/reports/Fours et micro ondes en colonne.md` : four en bas à 70, 90 ou 105 cm, four et micro-ondes, compact
+    et micro-ondes, compact et tiroir chauffant, four et tiroir chauffant, four et compact, micro-ondes seul sur trois
+    tiroirs, micro-ondes sous four ; chaque appareil à sa cote depuis le sol, le micro-ondes entre 850 et 1372 mm sauf
+    sous le four, les façades — portes, ou tiroirs sous le micro-ondes seul — dans les vides de plus de 10 cm, la
+    porte du haut comme choisie), hotte, micro-ondes, **habillage de réfrigérateur américain** (aussi dans
     l'onglet Colonnes : deux côtés toute hauteur dans la matière des façades, un caisson à portes de 40 cm en haut, le
     réfrigérateur posable entre eux avec 1 cm d'air de chaque côté et 3 cm au-dessus ; de 70 à 120 cm de large, 96,8 cm
     pour un réfrigérateur de 91, ou à sa largeur à soi (« Autre… », « Place libre », comme un meuble : il se fait sur

@@ -4,6 +4,7 @@
  * depuis ses cotes, sans le noyau. Les tons viennent du thème ; les poignées gardent leur laiton.
  */
 import { KINDS, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
+import { columnFronts, columnOf, columnSlots } from "../../features/appliance-columns";
 import { drawerHeights } from "../../features/fronts-parts";
 
 /** Laiton : the one colour that does not follow the theme, on the handles and what is chosen. */
@@ -94,6 +95,20 @@ function oven(x0: number, x1: number, top: number): string {
   return box(x0, top, x1 - x0, h, BODY) + box(x0 + 40, top + 150, x1 - x0 - 80, h - 200, GLASS) + handle(x0 + 60, top + 105, x1 - 60, top + 105);
 }
 
+/** The appliances a column is made for: its own, or a plain oven column's for the catalogue's « Colonne four ». */
+const columnIn = (e: CatalogEntry) => (e.kind !== "tall" ? undefined : (columnOf(e.id.replace(/-\d+$/, "")) ?? (hasOven(e) ? columnOf("app-oven-column") : undefined)));
+
+/** What each appliance of a column is called in its summary. */
+const BUILT_IN: Record<string, string> = { "oven-pyro": "four", "oven-compact": "four compact", "microwave-builtin": "micro-ondes", "drawer-warming": "tiroir chauffant" };
+
+/** An appliance of a column, `h` high from `top`: a microwave's window to the side, a drawer's handle, an oven's glass. */
+function builtIn(appliance: string, x0: number, x1: number, top: number, h: number): string {
+  const body = box(x0, top, x1 - x0, h, BODY);
+  if (appliance.startsWith("microwave")) return body + box(x0 + 30, top + 40, (x1 - x0) * 0.62, h - 80, GLASS);
+  if (appliance.startsWith("drawer")) return body + handle(x0 + 60, top + h / 2, x1 - 60, top + h / 2);
+  return body + box(x0 + 40, top + h * 0.25, x1 - x0 - 80, h * 0.66, GLASS) + handle(x0 + 60, top + h * 0.15, x1 - 60, top + h * 0.15);
+}
+
 /** The drawing in mm, its top at 0 and the floor at its height (a tap above, at negative y), with no frame: to be placed; `open`, without its fronts. */
 export function elevationBody(e: CatalogEntry, open = false): { body: string; width: number; height: number; above: number } {
   const kind = KINDS[e.kind];
@@ -103,13 +118,16 @@ export function elevationBody(e: CatalogEntry, open = false): { body: string; wi
   const carcass = H - plinth;
   const [x0, x1, top, bottom] = [GAP, W - GAP, GAP, carcass - GAP];
   let inside: string;
-  if (hasMicrowave(e)) inside = box(x0, top + 120, x1 - x0, Math.min(380, bottom - top - 120), GLASS);
+  // A column of appliances: each at its height, the fronts round them (the top one opening as chosen).
+  const column = columnIn(e);
+  if (column) {
+    const y = (z: number) => H - z;
+    const all = columnFronts(column, plinth, H);
+    const fronted = all.map((f, i) => fronts({ ...e, layout: f.drawers ? "drawers" : "door", drawers: f.drawers, ...(i < all.length - 1 ? { side: undefined } : {}) }, x0, x1, y(f.rise[1]), y(f.rise[0])));
+    inside = (open ? "" : fronted.join("")) + columnSlots(column).map((a) => builtIn(a.appliance, x0, x1, y(a.bottom + a.size[1]), a.size[1])).join("");
+  } else if (hasMicrowave(e)) inside = box(x0, top + 120, x1 - x0, Math.min(380, bottom - top - 120), GLASS);
   else if (!hasOven(e)) inside = open ? opened(e, x0, x1, top, bottom) : fronts(e, x0, x1, top, bottom);
-  else if (e.kind === "tall") {
-    const at = (bottom - top) * 0.3;
-    const door = { ...e, layout: "door" as const };
-    inside = fronts(door, x0, x1, top, at - GAP) + oven(x0, x1, at) + fronts(door, x0, x1, at + 595 + GAP, bottom);
-  } else inside = oven(x0, x1, top);
+  else inside = oven(x0, x1, top);
   const above = hasSink(e) ? TAP : 0;
   const tap = above ? `<path d="M${W / 2 - 40} 0 V${-above + 25} Q${W / 2 - 40} ${-above} ${W / 2} ${-above} Q${W / 2 + 45} ${-above} ${W / 2 + 45} ${-above + 45}" fill="none" stroke="${BRASS}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>` : "";
   const legs = plinth ? box(GAP, carcass, W - 2 * GAP, plinth, BODY) : "";
@@ -130,6 +148,8 @@ export function unitSummary(e: CatalogEntry): string {
   if (e.caisson) return ["Caisson aménagé", e.caisson.doors ? "portes" : "", e.caisson.cases.some((c) => c.equipment.some((q) => q.feature.fill === "drawers")) ? "tiroirs" : ""].filter(Boolean).join(" · ");
   const shelves = e.top === "rails" ? "2 traverses" : e.shelves ? `${e.shelves} étagère${e.shelves > 1 ? "s" : ""}` : "";
   const door = e.side === "top" ? "1 porte relevante" : e.side === "bottom" ? "1 abattant" : "1 porte";
+  const column = columnIn(e);
+  if (column) return columnSlots(column).map((a) => `${BUILT_IN[a.appliance] ?? a.appliance} à ${String(a.bottom / 10).replace(".", ",")} cm`).join(" · ").replace(/^./, (c) => c.toUpperCase());
   const what = hasOven(e) ? "Niche pour four" : e.layout === "drawers" ? `${e.drawers ?? 3} tiroirs` : e.layout === "doors" ? "2 portes" : e.layout === "door" ? door : e.shelves ? "Ouvert" : "Sans façade";
   const drawer = e.topDrawer && e.layout !== "drawers" ? "1 tiroir" : "";
   const inner = e.innerDrawers ? `${e.innerDrawers} tiroirs à l'anglaise` : "";

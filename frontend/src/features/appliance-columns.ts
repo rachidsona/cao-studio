@@ -1,0 +1,92 @@
+/**
+ * Les colonnes d'appareils de la cuisine (docs/reports/Fours et micro ondes en colonne.md) : chacune empile des appareils
+ * de la bibliothèque (four 60, four compact 45, micro-ondes 38, tiroir chauffant 14), chacun à sa cote depuis le sol,
+ * dans une colonne de 600. Les façades remplissent ce qui reste : en bas une porte (ou des tiroirs), entre deux appareils
+ * éloignés une porte, en haut une porte qui s'ouvre comme on l'a choisi (relevable comprise). Le micro-ondes reste entre
+ * 850 et 1372 mm du sol quand la colonne le permet ; les hauteurs sont des repères de cuisiniste, pas des cotes de
+ * fabricant. Pur.
+ */
+import { applianceDef } from "./appliance-library";
+import type { KitchenUnit } from "./kitchen-layout";
+
+/** An appliance of the library in a column: its model, which of its sizes, and its bottom from the floor (mm). */
+export interface ColumnSlot {
+  appliance: string;
+  size?: number;
+  bottom: number;
+}
+
+export interface ApplianceColumn {
+  model: string;
+  name: string;
+  stack: ColumnSlot[];
+  /** Drawers under the lowest appliance instead of a door: how many. */
+  under?: number;
+}
+
+const OVEN = "oven-pyro";
+const COMPACT = "oven-compact";
+const MICRO = "microwave-builtin";
+const WARMER = "drawer-warming";
+
+/** Every column of appliances, the plain oven column first (its oven at 90 cm, as built so far). */
+export const APPLIANCE_COLUMNS: ApplianceColumn[] = [
+  { model: "app-oven-column", name: "Colonne four", stack: [{ appliance: OVEN, bottom: 900 }] },
+  { model: "app-oven-column-low", name: "Colonne four basse", stack: [{ appliance: OVEN, bottom: 700 }] },
+  { model: "app-oven-column-high", name: "Colonne four haute", stack: [{ appliance: OVEN, bottom: 1050 }] },
+  // The oven low, so that the microwave over it stays under 1372.
+  { model: "app-oven-microwave-column", name: "Colonne four et micro-ondes", stack: [{ appliance: OVEN, bottom: 720 }, { appliance: MICRO, bottom: 1328 }] },
+  { model: "app-compact-microwave-column", name: "Colonne four compact et micro-ondes", stack: [{ appliance: COMPACT, bottom: 900 }, { appliance: MICRO, bottom: 1368 }] },
+  // In one niche of 590, no shelf between: the drawer under the compact oven (or a coffee machine).
+  { model: "app-compact-warmer-column", name: "Colonne four compact et tiroir chauffant", stack: [{ appliance: WARMER, bottom: 900 }, { appliance: COMPACT, bottom: 1040 }] },
+  { model: "app-oven-warmer-column", name: "Colonne four et tiroir chauffant", stack: [{ appliance: WARMER, bottom: 742 }, { appliance: OVEN, bottom: 900 }] },
+  { model: "app-oven-compact-column", name: "Colonne four et four compact", stack: [{ appliance: OVEN, bottom: 720 }, { appliance: COMPACT, bottom: 1328 }] },
+  { model: "app-microwave-column", name: "Colonne micro-ondes", stack: [{ appliance: MICRO, bottom: 1000 }], under: 3 },
+  // Under 850: within reach, but some makers ask for 85 cm under a microwave (their notice decides).
+  { model: "app-microwave-oven-column", name: "Colonne micro-ondes sous four", stack: [{ appliance: MICRO, bottom: 470 }, { appliance: OVEN, bottom: 868 }], under: 1 },
+];
+
+export const columnOf = (model: string): ApplianceColumn | undefined => APPLIANCE_COLUMNS.find((c) => c.model === model);
+
+/** Each appliance of a column with its size (width, height, depth) and its bottom, from the lowest. */
+export function columnSlots(column: ApplianceColumn): { appliance: string; bottom: number; size: [number, number, number] }[] {
+  return column.stack
+    .map((s) => ({ appliance: s.appliance, bottom: s.bottom, size: (applianceDef(s.appliance)?.sizes[s.size ?? 0] ?? [595, 595, 548]) as [number, number, number] }))
+    .sort((a, b) => a.bottom - b.bottom);
+}
+
+/** A front of a column, from and to up it (mm from the floor): a door, or drawers. */
+export interface ColumnFront {
+  rise: [number, number];
+  drawers?: number;
+}
+
+/** Less than this between two appliances (a shelf, a gap): no front there. */
+const LEAST = 100;
+
+/**
+ * The fronts round a column's appliances, `plinth` and `height` its own: under the lowest (drawers when it has them),
+ * between two far enough apart, over the highest — 3 mm from each appliance, 1.5 from the column's ends. The top one
+ * last: it opens as chosen.
+ */
+export function columnFronts(column: ApplianceColumn, plinth: number, height: number): ColumnFront[] {
+  const slots = columnSlots(column);
+  const edges = [plinth - 1.5, ...slots.flatMap((s) => [s.bottom, s.bottom + s.size[1]]), height + 1.5];
+  const fronts: ColumnFront[] = [];
+  for (let i = 0; i < edges.length; i += 2) {
+    const rise: [number, number] = [edges[i]! + 3, edges[i + 1]! - 3];
+    if (rise[1] - rise[0] < LEAST) continue;
+    fronts.push({ rise, ...(i === 0 && column.under ? { drawers: column.under } : {}) });
+  }
+  return fronts;
+}
+
+/** A column's fronts on its cabinet: the top one opening as chosen (a side, lift-up), the others on a side (`side`'s, left otherwise). */
+export function columnUnit(column: ApplianceColumn, plinth: number, height: number, side?: KitchenUnit["side"]): Pick<KitchenUnit, "layout" | "rise" | "drawers" | "more"> {
+  const fronts = columnFronts(column, plinth, height);
+  const top = fronts.at(-1);
+  if (!top) return { layout: "none" };
+  const under = side === "right" ? ("right" as const) : ("left" as const);
+  const drawers = (f: ColumnFront) => (f.drawers ? { layout: "drawers" as const, drawers: f.drawers } : {});
+  return { layout: "door", rise: top.rise, ...drawers(top), more: fronts.slice(0, -1).map((f) => ({ side: under, rise: f.rise, ...drawers(f) })) };
+}
