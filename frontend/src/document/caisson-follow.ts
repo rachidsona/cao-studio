@@ -12,7 +12,7 @@ import type { OffsetRecord } from "./sketch";
 import { withSketchExtrusion } from "./sketch-extrusion";
 import { PART_SEPARATOR, type CadDocument, type KitchenFloorPlan, type KitchenRunItem, type PlaneFrame, type SketchFeature, type Vec3 } from "./types";
 import type { KitchenUnit } from "../features/kitchen-layout";
-import { heldTall } from "../features/kitchen-run-items";
+import { heldTall, itemEntry, rowOf } from "../features/kitchen-run-items";
 import { nichePartsIn } from "../features/niche-parts";
 import { placePoint } from "../features/room-runs";
 import { frameOf, nearestPlane } from "../sketcher/frame";
@@ -83,17 +83,23 @@ export function caissonsMoved(prev: CadDocument, doc: CadDocument, plan: Kitchen
 }
 
 /**
- * The caissons furnished in rooms kept free whose Répartition was made longer or shorter in the 3D since `prev`
- * (« Prolonger élément », its tool): the width their room is to have for it (item id → mm).
+ * The caissons furnished in rooms kept free whose Répartition was made longer, higher or deeper in the 3D since `prev`
+ * (« Prolonger élément », its tool): the sizes their rooms are to have for it (item id → width, depth, height — a
+ * height only for a wall unit or a column, a base unit's being the worktop's), as a cabinet's unit takes its own.
  */
-export function caissonsResized(prev: CadDocument, doc: CadDocument, plan: KitchenFloorPlan, kept: readonly KitchenUnit[]): Record<string, number> {
-  const sized: Record<string, number> = {};
+export function caissonsResized(prev: CadDocument, doc: CadDocument, plan: KitchenFloorPlan, kept: readonly KitchenUnit[]): Record<string, Partial<Pick<KitchenRunItem, "width" | "depth" | "height">>> {
+  const sized: Record<string, Partial<Pick<KitchenRunItem, "width" | "depth" | "height">>> = {};
+  const round = (v: number) => Math.round(v * 10) / 10;
   for (const u of kept) {
     const item = u.run ? plan.runs?.[u.run]?.find((i) => i.id === u.item) : undefined;
     const [was, now] = [item?.furnished ? findFeature(prev, item.furnished) : undefined, item?.furnished ? findFeature(doc, item.furnished) : undefined];
-    const [before, after] = [was?.type === "sketch" ? partitionOf(was)?.step.input.length : undefined, now?.type === "sketch" ? partitionOf(now)?.step.input.length : undefined];
-    if (!item || before === undefined || after === undefined || Math.abs(after - before) < 0.5 || Math.abs(after - u.width) < 0.5) continue;
-    sized[item.id] = Math.round((item.width + after - u.width) * 10) / 10;
+    const [a, b] = [was?.type === "sketch" ? partitionOf(was)?.step : undefined, now?.type === "sketch" ? partitionOf(now)?.step : undefined];
+    if (!item || !a || !b) continue;
+    const patch: Partial<Pick<KitchenRunItem, "width" | "depth" | "height">> = {};
+    if (Math.abs(b.input.length - a.input.length) >= 0.5 && Math.abs(b.input.length - u.width) >= 0.5) patch.width = round(item.width + b.input.length - u.width);
+    if (Math.abs((b.depth ?? 0) - (a.depth ?? 0)) >= 0.5) patch.depth = round(u.depth + (b.depth ?? 0) - (a.depth ?? 0));
+    if (Math.abs(b.input.height - a.input.height) >= 0.5 && (rowOf(itemEntry(item)) === "wall" || heldTall(item))) patch.height = round(u.height + b.input.height - a.input.height);
+    if (Object.keys(patch).length) sized[item.id] = patch;
   }
   return sized;
 }

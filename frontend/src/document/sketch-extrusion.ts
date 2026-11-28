@@ -30,11 +30,13 @@ export function nextNumber(doc: CadDocument, name: string): number {
 }
 
 /** What these bodies carry, kind by kind (« Étagère », « Côté »…), in their order. */
-function carried(doc: CadDocument, bodies: string[]): Map<string, BodyInfo[]> {
-  const kinds = new Map<string, BodyInfo[]>();
+function carried(doc: CadDocument, bodies: string[]): Map<string, (BodyInfo & { hidden?: true })[]> {
+  const kinds = new Map<string, (BodyInfo & { hidden?: true })[]>();
   for (const id of bodies) {
-    const kind = (findFeature(doc, id)?.name ?? "").replace(/ \d+$/, "");
-    kinds.set(kind, [...(kinds.get(kind) ?? []), doc.bodyInfo?.[id] ?? {}]);
+    const f = findFeature(doc, id);
+    const kind = (f?.name ?? "").replace(/ \d+$/, "");
+    // Its material, and whether it was hidden: made again, the k-th of a kind keeps both.
+    kinds.set(kind, [...(kinds.get(kind) ?? []), { ...(doc.bodyInfo?.[id] ?? {}), ...(f?.hidden ? { hidden: true as const } : {}) }]);
   }
   return kinds;
 }
@@ -78,7 +80,9 @@ export function withSketchExtrusion(base: CadDocument, featureId: string, geomet
       // The k-th of a kind from the k-th; one more than before from the last.
       const before = kept.get(group)?.get(element.name);
       const info = before && before.length > 1 ? before.shift() : before?.[0];
-      if (info && Object.keys(info).length) next = { ...next, bodyInfo: { ...next.bodyInfo, [id]: info } };
+      const { hidden, ...look } = info ?? {};
+      if (Object.keys(look).length) next = { ...next, bodyInfo: { ...next.bodyInfo, [id]: look } };
+      if (hidden) next = updateFeature(next, id, (f) => ({ ...f, hidden: true }));
       made.push(id);
     }
     // The step remembers its bodies, to make them again when it is changed.

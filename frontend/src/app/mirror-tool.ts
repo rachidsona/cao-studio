@@ -6,6 +6,7 @@
  * or a sketch adds it to what is copied, or removes it. The originals stay;
  * a sketch's copy is a new sketch, in the same undo step.
  */
+import { plannedRefusal } from "../document/plan-owned";
 import { bodyLabel, findFeature, uniqueId, uniqueName } from "../document/operations";
 import { featureOfBody, type Axis, type Feature, type MirrorFeature } from "../document/types";
 import type { Box } from "../features/curic";
@@ -66,6 +67,8 @@ export class MirrorTool extends PanelTool {
 
   protected feature(): Feature | string {
     if (this.targets.length === 0 && this.sketches.length === 0) return "Cliquez les corps ou les esquisses à copier en symétrie.";
+    const owned = !this.editing && plannedRefusal(this.ctx.doc(), [...this.targets, ...this.sketches], "sa copie en symétrie");
+    if (owned) return owned;
     return this.features()[0] ?? "Ces esquisses sont en biais par rapport à ce plan : choisissez un autre axe.";
   }
 

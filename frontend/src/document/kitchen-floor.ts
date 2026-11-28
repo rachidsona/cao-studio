@@ -229,7 +229,16 @@ function withLooksFollowing(doc: CadDocument, base: CadDocument, before: Map<str
     info[target] = { ...info[target], ...(own ? { appearance: was.appearance } : {}), ...(was.color ? { color: was.color } : {}), ...(was.faces?.length ? { faces: was.faces } : {}) };
     changed = true;
   }
-  return changed ? { ...doc, bodyInfo: info } : doc;
+  // Hidden by hand (a piece, or a whole cabinet), it stays hidden made again: what one hides, one shows again.
+  const hiddenIds = new Set(base.features.filter((f) => f.hidden && before.has(f.id)).map((f) => anew.get(before.get(f.id)!)).filter((id): id is string => !!id));
+  const pieces = (base.hiddenBodies ?? []).flatMap((body) => {
+    const [owner, part] = body.split(PART_SEPARATOR);
+    const id = before.has(owner!) ? anew.get(before.get(owner!)!) : undefined;
+    return id ? [`${id}${PART_SEPARATOR}${part}`] : [];
+  });
+  const out = changed ? { ...doc, bodyInfo: info } : doc;
+  if (!hiddenIds.size && !pieces.length) return out;
+  return { ...out, features: out.features.map((f) => (hiddenIds.has(f.id) ? { ...f, hidden: true } : f)), hiddenBodies: [...new Set([...(out.hiddenBodies ?? []), ...pieces])] };
 }
 
 /** The runs with units that this plan would no longer have. */

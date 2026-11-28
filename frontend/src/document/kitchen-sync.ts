@@ -178,7 +178,7 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
       const sizes = kitchenSizes(plan), geometry = runGeometry(plan, run, room?.[run.id]);
       const fillOf = (list: readonly KitchenRunItem[]) => fillRun(geometry, list, { worktop: plan.worktopHeight, wallBottom: sizes.wallBottom, wallTop: sizes.wallTop });
       if ((runs[run.id] ?? []).some((i) => resized[i.id] !== undefined)) {
-        runs[run.id] = runs[run.id]!.map((i) => (resized[i.id] !== undefined ? { ...i, width: resized[i.id]! } : i));
+        runs[run.id] = runs[run.id]!.map((i) => (resized[i.id] !== undefined ? { ...i, ...resized[i.id]! } : i));
         changed = true;
       }
       if (changed && runs[run.id] && plan.runs?.[run.id]) {

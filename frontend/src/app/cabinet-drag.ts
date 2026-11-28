@@ -11,6 +11,7 @@
  * Le document ne change qu'au lâcher, une annulation ; Échap rend le caisson à sa place. Rien ne s'affiche pendant un
  * outil.
  */
+import { kitchenRunOf } from "../document/kitchen-floor";
 import * as THREE from "three";
 import { keepInRoom, roomKeepOuts, wallBody } from "../document/cabinet-clear";
 import { cabinetAxes, slideCabinet, turnCabinet } from "../document/kitchen-catalog";
@@ -111,8 +112,8 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (!p) return;
     if (drag.width !== undefined) return pull(drag, p, event.altKey);
     let delta: Vec3 = [p[0] - drag.from[0], p[1] - drag.from[1], 0];
-    const free = event.shiftKey && !drag.held;
-    // Along its wall (its width), unless Maj frees it on the floor (a caisson of a plan: along its wall only).
+    const free = event.shiftKey && !drag.held && !kitchenRunOf(editor.doc, drag.cabinet.id);
+    // Along its wall (its width), unless Maj frees it on the floor (a unit or a caisson of a plan: along its wall only, the plan keeps no other place).
     if (!free) {
       const { along } = cabinetAxes(drag.cabinet.rotation ?? 0);
       const s = delta[0] * along[0] + delta[1] * along[1];
@@ -274,7 +275,8 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       event.preventDefault();
       start(cabinet, event, true, held ?? undefined);
     });
-    bar.grips.replaceChildren(...(held ? [slide, wide] : [slide, wide, turn, copy, remove]));
+    // A unit of a plan always faces the room: no turning it (the plan would make it again unturned).
+    bar.grips.replaceChildren(...(held ? [slide, wide] : kitchenRunOf(editor.doc, cabinet.id) ? [slide, wide, copy, remove] : [slide, wide, turn, copy, remove]));
     bar.refresh();
     slider = slide;
     widener = wide;

@@ -7,6 +7,7 @@
  * elle prend la même échelle (dans ses propres sens), une étape par corps, OK les faisant toutes en une seule annulation ;
  * Maj + clic sur un corps choisi le retire.
  */
+import { plannedRefusal } from "../document/plan-owned";
 import * as THREE from "three";
 import { bodyLabel, uniqueId, uniqueName } from "../document/operations";
 import { featureOfBody, type FaceScale, type ModifierFeature, type Vec3 } from "../document/types";
@@ -108,6 +109,8 @@ export class FaceScaleTool extends PanelTool {
   protected feature(): ModifierFeature | string {
     if (!this.target || !this.face) return "Cliquez la face à agrandir ou à réduire.";
     if (this.face.scale[0] === 1 && this.face.scale[1] === 1) return "Tirez une poignée verte, ou tapez l'échelle.";
+    const owned = !this.editing && plannedRefusal(this.ctx.doc(), [this.target, ...this.more.map((m) => m.target)], "sa déformation");
+    if (owned) return owned;
     return this.made(this.id, this.name, this.target, this.face);
   }
 

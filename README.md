@@ -2873,6 +2873,11 @@ opération existante.
   - **La longueur d'un caisson changée dans la 3D** (Prolonger élément, l'outil Répartition) passe à sa place dans le
     linéaire (`caissonsResized`), le vide gardé après lui prenant la différence ; refusée si elle ferait sortir un
     meuble (le caisson reprend alors sa largeur).
+  - **Les gestes de la 3D sur les pièces d'un plan** (`document/plan-owned.ts`) : une pièce cachée le reste quand son
+    plan la refait (un meuble, un panneau d'un caisson en Répartition). Tourner, Miroir et Déformer refusent une pièce
+    d'un plan de cuisine ou de dressing, en disant où la changer : le plan effaçait leur effet sans un mot. Un meuble
+    du plan n'a plus « ↻ » ni le glisser libre (Maj) : il regarde toujours la pièce, le long de son mur. La hauteur
+    (d'un haut, d'une colonne) et la profondeur d'un caisson en Répartition changées dans la 3D passent au plan.
   - **Un numéro qu'un plan cite encore n'est pas redonné** (`uniqueId`, `document/operations.ts`) : la Répartition
     d'une zone de dressing, ses planches, ses surmeubles, le caisson d'un linéaire, même supprimés — une autre pièce
     qui prendrait ce numéro serait prise pour eux par le plan, puis déplacée ou supprimée.
