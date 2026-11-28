@@ -435,6 +435,12 @@ export interface HoleFeature extends FeatureBase {
   origin?: Vec3;
   direction?: Vec3;
   face?: FaceRef;
+  /**
+   * The target's box when the hole was made (low and high corners): the hole follows its board as a machining does
+   * (features/machining-follow.ts) — a board moved or made longer with its zone carries it along.
+   */
+  anchor?: Vec3;
+  anchorHigh?: Vec3;
 }
 
 export interface RevolveFeature extends FeatureBase {

@@ -9,6 +9,7 @@
  * shift; the document only changes on OK, as one undo step. Ctrl keeps the
  * move horizontal, ⌘ vertical (pivot and target, the tile and the ball).
  */
+import { plannedRefusal } from "../document/plan-owned";
 import { THIN_CROSSHAIR } from "../ui/cursor";
 import * as THREE from "three";
 import { bodyLabel, findFeature, uniqueId, uniqueName } from "../document/operations";
@@ -262,6 +263,10 @@ export class MoveTool extends PanelTool {
     if (this.sketch) return moveSketchPlane(this.sketch, this.translate);
     if (this.cabinet) return { ...this.cabinet, origin: this.cabinet.origin.map((v, i) => Number((v + this.translate[i]!).toFixed(3))) as Vec3 };
     const translate = this.translate.map((x) => Number(x.toFixed(6))) as Vec3;
+    // A piece alone of what a plan made (but a shelf of a Répartition, moved in its division): its plan would make it again where it was.
+    const doc = this.ctx.doc();
+    const owned = !this.editing && !shelfMovedBy(doc, this.subject.id, translate) && plannedRefusal(doc, [this.subject.id], this.copies > 0 ? "sa copie" : "son déplacement seul");
+    if (owned) return owned;
     if (this.copies > 0 && !this.editing) return { ...this.copy, type: "array", targets: [this.subject.id], step: translate, count: this.copies };
     return { id: this.id, type: "move", name: this.name, target: this.subject.id, translate } satisfies MoveFeature;
   }

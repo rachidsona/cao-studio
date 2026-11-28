@@ -312,6 +312,8 @@ export class HoleTool extends PanelTool {
   private direction: Vec3 | undefined;
   private face: FaceRef | undefined;
   private legacy: { x: number; y: number } | undefined;
+  /** The box of the board the hole was placed on, when it was placed: the hole follows that board. */
+  private anchor: [Vec3, Vec3] | undefined;
 
   constructor(ctx: ToolContext, editing: HoleFeature | null) {
     super(ctx, "Perçage", editing);
@@ -325,11 +327,13 @@ export class HoleTool extends PanelTool {
     this.direction = editing?.direction;
     this.face = editing?.face;
     if (editing && !editing.origin) this.legacy = { x: editing.x, y: editing.y };
+    if (editing?.anchor) this.anchor = [editing.anchor, editing.anchorHigh ?? editing.anchor];
   }
 
   protected feature(): HoleFeature | string {
     if (!this.target || (!this.origin && !this.legacy)) return "Cliquez une face plane pour placer le perçage.";
-    const base = { id: this.id, type: "hole" as const, name: this.name, target: this.target, diameter: this.diameter, depth: this.depth };
+    const box = this.anchor;
+    const base = { id: this.id, type: "hole" as const, name: this.name, target: this.target, diameter: this.diameter, depth: this.depth, ...(box ? { anchor: [...box[0]] as Vec3, anchorHigh: [...box[1]] as Vec3 } : {}) };
     if (this.origin && this.direction) {
       return { ...base, x: 0, y: 0, origin: this.origin, direction: this.direction, ...(this.face ? { face: this.face } : {}) };
     }
@@ -385,6 +389,9 @@ export class HoleTool extends PanelTool {
         }
         this.target = target;
         this.origin = [pick.point.x, pick.point.y, pick.point.z];
+        // Its board's box as it is when clicked (before the preview takes its place): the hole follows that board.
+        const bbox = this.ctx.viewport.bodyMesh(pick.bodyId)?.metrics.bbox as [Vec3, Vec3] | undefined;
+        this.anchor = bbox ? [[...bbox[0]] as Vec3, [...bbox[1]] as Vec3] : undefined;
         this.direction = [-face.normal[0], -face.normal[1], -face.normal[2]];
         this.face = face;
         this.legacy = undefined;

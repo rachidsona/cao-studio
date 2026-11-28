@@ -9,6 +9,7 @@
  * in one undo step. « Face sur face » (app/align-faces.ts) colle une face d'un corps sur une face d'un autre, même
  * inclinée ; « Point sur point » (app/align-points.ts) amène un coin d'un corps sur un coin d'un autre.
  */
+import { plannedRefusal } from "../document/plan-owned";
 import { bodyLabel, findFeature } from "../document/operations";
 import type { AlignFeature, AlignMode, Feature, MoveFeature, SketchFeature } from "../document/types";
 import { alignDelta, type Box } from "../features/curic";
@@ -122,7 +123,10 @@ export class AlignTool extends PanelTool {
 
   /** The features of « Face sur face » or « Point sur point », or what is missing. */
   private picked(): Feature[] | string {
-    return this.method === "faces" ? this.faces.features() : this.points.features();
+    const made = this.method === "faces" ? this.faces.features() : this.points.features();
+    // A piece alone of what a plan made (« La pièce seule »): its plan would make it again where it was.
+    const pieces = typeof made === "string" ? [] : made.flatMap((f) => (f.type === "move" || f.type === "align" || f.type === "rotate" ? [f.target] : []));
+    return (pieces.length && plannedRefusal(this.ctx.doc(), pieces, "son déplacement seul")) || made;
   }
 
   protected feature(): Feature | string {
@@ -133,6 +137,8 @@ export class AlignTool extends PanelTool {
     if (!this.reference) return "Choisissez la référence (un corps ou une esquisse).";
     if (this.targets.length === 0 && this.sketches.length === 0) return "Cliquez dans la vue les corps ou les esquisses à aligner sur la référence.";
     if (this.modes.every((m) => m === "none")) return "Choisissez au moins un alignement (X, Y ou Z).";
+    const owned = !this.editing && plannedRefusal(this.ctx.doc(), this.targets, "son alignement seul");
+    if (owned) return owned;
     return this.features()[0] ?? "Déjà aligné.";
   }
 

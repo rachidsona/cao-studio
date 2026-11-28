@@ -46,3 +46,22 @@ describe("plan de dressing et 3D d'accord", () => {
     expect(uniqueId(gone, "sk")).not.toBe(zone.id);
   });
 });
+
+describe("le travail d'atelier sur une zone refaite", () => {
+  it("un perçage et le chanfrein posé ensuite sur un côté restent sur ce côté quand la zone est refaite plus longue", async () => {
+    const { withPlanChanged } = await import("../../frontend/src/document/plan-layout");
+    const { doc, plan, zone } = dressing();
+    const side = doc.features.find((f) => f.type === "extrude" && f.sketch === zone.id && /^Côté/.test(f.name))!;
+    const drilled = { ...doc, features: [...doc.features, { id: "h1", type: "hole", name: "Perçage 1", target: side.id, x: 0, y: 0, diameter: 5, depth: 12 }, { id: "ch1", type: "chamfer", name: "Chanfrein 1", target: "h1", edges: [], distance: 2 }] } as CadDocument;
+    const p = (drilled.features.find((f) => f.id === plan) as SketchFeature).dressingPlan!;
+    const longer = withPlanChanged(drilled, plan, { ...p, lengthA: 2400 });
+    if (typeof longer === "string") throw new Error(longer);
+    const hole = longer.doc.features.find((f) => f.id === "h1") as { target: string } | undefined;
+    expect(hole).toBeDefined();
+    // On the side of the same rank, made again.
+    const sides = longer.doc.features.filter((f) => f.type === "extrude" && f.sketch === zone.id && /^Côté/.test(f.name));
+    expect(sides.map((f) => f.id)).toContain(hole!.target);
+    expect((longer.doc.features.find((f) => f.id === "ch1") as { target: string } | undefined)?.target).toBe("h1");
+    expect(lengthOf(zoneIn(longer.doc, zone.id))).toBeGreaterThan(lengthOf(zone));
+  });
+});

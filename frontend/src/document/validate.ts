@@ -141,7 +141,7 @@ function checkFeature(feature: Json, where: string, errors: string[]): void {
         errors.push(`${where} : profondeur invalide.`);
       }
       if (feature.origin !== undefined && !isVec3(feature.origin)) errors.push(`${where} : point de départ invalide.`);
-      if (feature.direction !== undefined && !isVec3(feature.direction)) errors.push(`${where} : direction invalide.`);
+      if ((feature.direction !== undefined && !isVec3(feature.direction)) || (feature.anchor !== undefined && !isVec3(feature.anchor)) || (feature.anchorHigh !== undefined && !isVec3(feature.anchorHigh))) errors.push(`${where} : direction ou ancrage invalide.`);
       if (feature.face !== undefined) checkRefs(feature.face, "face", where, errors);
       break;
     case "revolve":

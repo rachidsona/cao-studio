@@ -45,7 +45,7 @@ describe("gestes de la 3D sur les pièces d'un plan", () => {
     const { doc } = kitchen(false);
     const cabinet = doc.features.find((f) => f.type === "cabinet")!;
     expect(planOwner(doc, cabinet.id)).toBe("cuisine");
-    expect(plannedRefusal(doc, [cabinet.id], "sa rotation")).toMatch(/fait par le Plan de cuisine : sa rotation serait effacé.*bande du linéaire/);
+    expect(plannedRefusal(doc, [cabinet.id], "sa rotation")).toMatch(/fait par le Plan de cuisine : ce geste \(sa rotation\) serait perdu.*bande du linéaire/);
     const alone = { ...doc, features: [...doc.features, { ...cabinet, id: "cbX", name: "À part" }] } as CadDocument;
     expect(plannedRefusal(alone, ["cbX"], "sa rotation")).toBeNull();
   });
@@ -61,5 +61,21 @@ describe("gestes de la 3D sur les pièces d'un plan", () => {
     const now = kitchenPlanIn(synced, plan)!.runs!.A!;
     expect(now.find((i) => i.id === "u1")!.depth).toBe((low.depth ?? 580) - 80);
     expect(now.find((i) => i.id === "u2")!.height).toBeGreaterThan(0);
+  });
+});
+
+describe("copie liée et pièce seule sur une pièce du plan", () => {
+  it("refusées pour une pièce du plan de cuisine ou de dressing, avec la raison", async () => {
+    const { withPlan, withZonePartition } = await import("../../frontend/src/document/plan-layout");
+    const { PLAN, planZones } = await import("../../frontend/src/document/plan-shapes");
+    const { doc } = kitchen(false);
+    const side = `${doc.features.find((f) => f.type === "cabinet")!.id}#0`;
+    expect(plannedRefusal(doc, [side], "son déplacement seul")).toMatch(/Plan de cuisine : ce geste \(son déplacement seul\) serait perdu/);
+    const settings = { ...PLAN, model: "I" as const, lengthA: 2000, height: 2200 };
+    const made = withPlan(empty(), settings);
+    const zone = withZonePartition(made.doc, made.id, planZones(settings)[0]!);
+    if (typeof zone === "string") throw new Error(zone);
+    const panel = zone.doc.features.find((f) => f.type === "extrude" && f.sketch === zone.sketch)!;
+    expect(plannedRefusal(zone.doc, [panel.id], "sa copie liée")).toMatch(/Plan de dressing : ce geste \(sa copie liée\) serait perdu/);
   });
 });

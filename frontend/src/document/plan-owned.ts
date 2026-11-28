@@ -31,8 +31,8 @@ export function plannedRefusal(doc: CadDocument, ids: readonly string[], what: s
     if (!owner) continue;
     const name = findFeature(doc, id)?.type === "sketch" ? findFeature(doc, id)!.name : bodyLabel(doc, id);
     return owner === "cuisine"
-      ? `« ${name} » est fait par le Plan de cuisine : ${what} serait effacé quand la cuisine est refaite. Changez-le sur la bande du linéaire (largeur, profondeur, sens de la porte), ou isolez-le et aménagez-le (clic droit › Isoler et aménager).`
-      : `« ${name} » est fait par le Plan de dressing : ${what} serait effacé quand le plan est refait. Changez la zone dans le plan, ou ses niches avec leurs outils.`;
+      ? `« ${name} » est fait par le Plan de cuisine : ce geste (${what}) serait perdu quand la cuisine est refaite. Changez-le sur la bande du linéaire (largeur, profondeur, sens de la porte), ou isolez-le et aménagez-le (clic droit › Isoler et aménager).`
+      : `« ${name} » est fait par le Plan de dressing : ce geste (${what}) serait perdu quand le plan est refait. Changez la zone dans le plan, ou ses niches avec leurs outils.`;
   }
   return null;
 }

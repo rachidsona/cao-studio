@@ -11,6 +11,7 @@ import { buildAppliance } from "./appliance";
 import { draw, makeBox, makeCylinder, measureVolume, type Drawing, type Shape3D } from "replicad";
 import { solveSketch, SketchError } from "../constraints/solver";
 import type { ExtrudeFeature, Feature, HoleFeature, SketchFeature, Vec3 } from "../document/types";
+import { followed } from "./machining-follow";
 import { frameOf } from "../sketcher/frame";
 import { buildProfile, ProfileError, sketchLoops } from "../sketcher/profiles";
 import { GeometryError, requireSingleValidSolid } from "../geometry/kernel";
@@ -203,6 +204,15 @@ function buildHole(feature: HoleFeature, lookup: OutputLookup): SolidOutput {
   requirePositive(feature.diameter, "Le diamètre du perçage");
   if (feature.depth !== "through") requirePositive(feature.depth, "La profondeur du perçage");
   const target = requireSolid(lookup, feature.target).shape;
+  // Made on a board that moved or grew since: the hole goes with the end of the board it was nearer to.
+  if (feature.anchor) {
+    const box = target.boundingBox;
+    const now = box.bounds as [Vec3, Vec3];
+    box.delete();
+    const at: Vec3 = feature.origin ?? [feature.x, feature.y, now[1][2]];
+    const [x, y, z] = (followed({ kind: "hole", at, dir: feature.direction ?? [0, 0, -1], diameter: feature.diameter, depth: 1 }, [feature.anchor, feature.anchorHigh], now) as { at: Vec3 }).at;
+    feature = feature.origin ? { ...feature, origin: [x, y, z] } : { ...feature, x, y };
+  }
   let tool: Shape3D;
   if (feature.origin && feature.direction) {
     tool = faceHoleTool(feature, target, feature.origin, feature.direction);

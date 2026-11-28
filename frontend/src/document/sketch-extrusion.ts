@@ -7,10 +7,63 @@
  */
 import type { SketchGeometry } from "./sketch";
 import type { SketchExtrusion } from "../sketcher/mode";
-import { addExtrude, bodyOrigin, deleteFeature, findFeature, uniqueId, uniqueName, updateFeature } from "./operations";
+import { addExtrude, bodyOrigin, deleteFeature, dependentsOf, findFeature, uniqueId, uniqueName, updateFeature } from "./operations";
 import { withModulesFollowing } from "./module-follow";
 import { syncPartitionDoors } from "./partition-doors";
-import type { BodyInfo, CadDocument, NicheFeature, SketchFeature } from "./types";
+import { featureInputs, featureOfBody, PART_SEPARATOR, type BodyInfo, type CadDocument, type Feature, type NicheFeature, type SketchFeature } from "./types";
+
+/** What the workshop puts on a panel — drillings, chamfers, fillets, machinings —: carried to the panel made again in its place. */
+const WORK = new Set<Feature["type"]>(["hole", "chamfer", "fillet", "machining"]);
+
+/**
+ * The work done on the bodies a step makes again (a hole, then a chamfer on the holed panel…), in its order, with what
+ * it carried (material, name, hidden); only work that reads nothing but those bodies and work of its own.
+ */
+function workOn(doc: CadDocument, bodies: readonly string[], sketchId: string) {
+  const own = new Set(bodies);
+  const deps = new Set(bodies.flatMap((id) => dependentsOf(doc, id)));
+  const kept: Feature[] = [];
+  const ids = new Set<string>();
+  for (const f of doc.features) {
+    if (!deps.has(f.id) || own.has(f.id) || ("sketch" in f && f.sketch === sketchId) || !WORK.has(f.type)) continue;
+    if (!featureInputs(f).every((input) => own.has(featureOfBody(input)) || ids.has(featureOfBody(input)))) continue;
+    kept.push(structuredClone(f));
+    ids.add(f.id);
+  }
+  const mine = (key: string) => ids.has(featureOfBody(key));
+  return {
+    features: kept,
+    info: Object.fromEntries(Object.entries(doc.bodyInfo ?? {}).filter(([key]) => mine(key))),
+    names: Object.fromEntries(Object.entries(doc.bodyNames ?? {}).filter(([key]) => mine(key))),
+    hidden: (doc.hiddenBodies ?? []).filter(mine),
+  };
+}
+
+/** `work` put back on the bodies made again (`map`: old body → new body); a piece of work on a body not made again is left out. */
+function withWorkBack(doc: CadDocument, work: ReturnType<typeof workOn>, map: ReadonlyMap<string, string>): CadDocument {
+  const gone = new Set<string>();
+  const features: Feature[] = [];
+  for (const f of work.features) {
+    const [input] = featureInputs(f);
+    const owner = input ? featureOfBody(input) : "";
+    const to = map.get(owner) ?? (work.features.some((w) => w.id === owner) && !gone.has(owner) ? owner : undefined);
+    if (!input || !to || findFeature(doc, f.id)) {
+      gone.add(f.id);
+      continue;
+    }
+    const part = input.includes(PART_SEPARATOR) ? input.slice(input.indexOf(PART_SEPARATOR)) : "";
+    features.push({ ...f, target: `${to}${part}` } as Feature);
+  }
+  if (!features.length) return doc;
+  const kept = (key: string) => !gone.has(featureOfBody(key));
+  return {
+    ...doc,
+    features: [...doc.features, ...features],
+    bodyInfo: { ...doc.bodyInfo, ...Object.fromEntries(Object.entries(work.info).filter(([k]) => kept(k))) },
+    bodyNames: { ...doc.bodyNames, ...Object.fromEntries(Object.entries(work.names).filter(([k]) => kept(k))) },
+    ...(work.hidden.some(kept) ? { hiddenBodies: [...new Set([...(doc.hiddenBodies ?? []), ...work.hidden.filter(kept)])] } : {}),
+  };
+}
 
 /** Drawers and rods of this sketch as changed in the step: each one replaces its own; a new one gets an id and a name of its own. */
 function withNiches(doc: CadDocument, sketchId: string, niches: readonly NicheFeature[] = []): CadDocument {
@@ -66,6 +119,18 @@ export function withSketchExtrusion(base: CadDocument, featureId: string, geomet
     return step?.kind === "shelves" ? step.input.lean : undefined;
   };
   const kept = new Map(extrusion.groups.map((group) => [group, carried(doc, group.remove ?? [])]));
+  // The drillings, chamfers and machinings on them, to put back on the panels made again in their places.
+  const work = workOn(doc, extrusion.groups.flatMap((g) => g.remove ?? []), featureId);
+  /** Old body → the one made in its place: the k-th of a kind for the k-th. */
+  const olds = new Map(extrusion.groups.map((group) => {
+    const byKind = new Map<string, string[]>();
+    for (const id of group.remove ?? []) {
+      const kind = (findFeature(doc, id)?.name ?? "").replace(/ \d+$/, "");
+      byKind.set(kind, [...(byKind.get(kind) ?? []), id]);
+    }
+    return [group, byKind];
+  }));
+  const anew = new Map<string, string>();
   // Every body made again is removed first, so the new ones are numbered from 1 again (Cloison 1, 2…).
   for (const group of extrusion.groups) for (const old of group.remove ?? []) next = deleteFeature(next, old);
   for (const group of extrusion.groups) {
@@ -83,11 +148,14 @@ export function withSketchExtrusion(base: CadDocument, featureId: string, geomet
       const { hidden, ...look } = info ?? {};
       if (Object.keys(look).length) next = { ...next, bodyInfo: { ...next.bodyInfo, [id]: look } };
       if (hidden) next = updateFeature(next, id, (f) => ({ ...f, hidden: true }));
+      const was = olds.get(group)?.get(element.name)?.shift();
+      if (was) anew.set(was, id);
       made.push(id);
     }
     // The step remembers its bodies, to make them again when it is changed.
     const record = group.record;
     if (record) next = updateFeature(next, featureId, (f) => (f.type === "sketch" ? { ...f, offsets: f.offsets?.map((o) => (o.id === record ? { ...o, bodies: made } : o)) } : f));
   }
+  next = withWorkBack(next, work, anew);
   return withModulesFollowing(syncPartitionDoors(next, featureId), featureId);
 }

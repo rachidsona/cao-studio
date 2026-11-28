@@ -6,6 +6,7 @@
  * avec ses façades, une Répartition avec tous ses panneaux, ses portes et ses niches, par ses faces extérieures, ou une
  * pièce seule si on le veut (ou si les deux faces sont du même meuble). Un jeu les écarte, ou les met en retrait. Une seule annulation.
  */
+import { plannedRefusal } from "../document/plan-owned";
 import { bodyLabel, findFeature } from "../document/operations";
 import { movesNeeded, spacingFeatures, type Moving } from "../document/spacing";
 import { elementKey } from "../document/swap";
@@ -139,6 +140,9 @@ export class FaceGlueTool extends PanelTool {
   /** Moved without turning: the cabinet in place (or its bodies), or the piece alone. */
   private moved(shift: Vec3, whole: boolean): Feature[] | string {
     const doc = this.ctx.doc();
+    // A piece alone of what a plan made: its plan would make it again where it was.
+    const owned = !whole && plannedRefusal(doc, [this.moving!.bodyId], "son déplacement seul");
+    if (owned) return owned;
     const key = whole ? glueKey(doc, this.moving!.bodyId) : this.moving!.bodyId;
     const bodies = whole ? this.ctx.viewport.displayedBodies.filter((id) => glueKey(doc, id) === key) : [this.moving!.bodyId];
     const moving: Moving[] = [{ key, bodies, whole, shift }];

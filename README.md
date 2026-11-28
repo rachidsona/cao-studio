@@ -2876,7 +2876,17 @@ opération existante.
   - **Les gestes de la 3D sur les pièces d'un plan** (`document/plan-owned.ts`) : une pièce cachée le reste quand son
     plan la refait (un meuble, un panneau d'un caisson en Répartition). Tourner, Miroir et Déformer refusent une pièce
     d'un plan de cuisine ou de dressing, en disant où la changer : le plan effaçait leur effet sans un mot. Un meuble
-    du plan n'a plus « ↻ » ni le glisser libre (Maj) : il regarde toujours la pièce, le long de son mur. La hauteur
+    du plan n'a plus « ↻ » ni le glisser libre (Maj) : il regarde toujours la pièce, le long de son mur. La copie
+    liée et « La pièce seule » (Déplacer, Coller par face, Aligner) sont refusées de même sur une pièce d'un plan —
+    pour un autre meuble pareil : « ⧉ Dupliquer », Ctrl + C / Ctrl + V sur la bande ; une étagère d'une Répartition
+    se déplace toujours seule, dans sa division.
+  - **Le travail d'atelier tient sur une Répartition refaite** (`document/sketch-extrusion.ts`) : perçages, chanfreins,
+    congés et usinages posés sur ses panneaux passent au panneau refait à leur place (même sorte, même rang), avec
+    leur matière, leur nom et leur état caché — une zone de dressing allongée, un caisson élargi les gardent.
+  - **Un perçage suit son panneau** (`anchor` de `HoleFeature`, `features/builders.ts`) : l'outil Perçage garde la
+    boîte du panneau au clic ; le panneau déplacé (sa zone, son caisson glissé) ou allongé, le perçage va avec le bout
+    dont il était le plus près, comme les usinages (`features/machining-follow.ts`). Un perçage fait avant ne l'a pas :
+    reposez-le une fois pour qu'il suive. La hauteur
     (d'un haut, d'une colonne) et la profondeur d'un caisson en Répartition changées dans la 3D passent au plan.
   - **Un numéro qu'un plan cite encore n'est pas redonné** (`uniqueId`, `document/operations.ts`) : la Répartition
     d'une zone de dressing, ses planches, ses surmeubles, le caisson d'un linéaire, même supprimés — une autre pièce
