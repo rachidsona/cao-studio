@@ -78,6 +78,7 @@ export function layoutPlan(doc: CadDocument, layout: KitchenLayout, frontThickne
     push(cabinet);
     cabinetPartNames(cabinet).forEach((name, i) => (plan.info[`${cabinet.id}${PART_SEPARATOR}${i}`] = { material: u.keep?.carcass?.[name] ?? (name === "Fond" ? "hdf" : "melamine-white") }));
     if (u.keep?.name) plan.names[cabinet.id] = u.keep.name;
+    if (u.vent && cabinet.back !== "none") push(ventCut(probe, cabinet, u.vent));
     if (u.layout === "none") continue;
     // Its fronts; more doors on the same cabinet (an oven column's, under the oven) each their own, in the same look.
     // A door on its side: hinged on its front edge, it opens towards the room.
@@ -144,6 +145,23 @@ export function layoutPlan(doc: CadDocument, layout: KitchenLayout, frontThickne
     }
   }
   return plan;
+}
+
+/**
+ * The back of an appliance column cut open behind its appliances (`vent`, from its bottom), between its sides with 10 mm
+ * left on each: the air the appliances need behind them rises there.
+ */
+function ventCut(doc: CadDocument, c: CabinetFeature, [z0, z1]: [number, number]): MachiningFeature {
+  const back = cabinetPartNames(c).indexOf("Fond");
+  const { along, back: deep } = cabinetAxes(c.rotation ?? 0);
+  const at = ([x, y, z]: Vec3): Vec3 => [c.origin[0] + along[0] * x + deep[0] * y, c.origin[1] + along[1] * x + deep[1] * y, c.origin[2] + z];
+  const box = (x0: number, x1: number, y0: number, y1: number, za: number, zb: number): [Vec3, Vec3] => {
+    const [a, b] = [at([x0, y0, za]), at([x1, y1, zb])];
+    return [[Math.min(a[0], b[0]), Math.min(a[1], b[1]), a[2]], [Math.max(a[0], b[0]), Math.max(a[1], b[1]), b[2]]];
+  };
+  const [from, to] = box(c.thickness + 10, c.width - c.thickness - 10, c.depth - c.backThickness - 1, c.depth + 1, z0, z1);
+  const [lo, hi] = box(0, c.width, c.depth - c.backThickness, c.depth, c.plinth, c.height);
+  return { id: uniqueId(doc, "mc"), type: "machining", name: `Aération ${c.name}`, target: `${c.id}${PART_SEPARATOR}${back}`, kind: "custom", ops: [{ kind: "box", from, to, mode: "cut" }], anchor: lo, anchorHigh: hi };
 }
 
 /** An outline seen from above (placed): its corners joined by lines, in the plane XY. */

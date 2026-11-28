@@ -96,13 +96,16 @@ export function columnFronts(column: ApplianceColumn, plinth: number, height: nu
 }
 
 /** A column's fronts on its cabinet: the top one opening as chosen (a side, lift-up), the others on a side (`side`'s, left otherwise). */
-export function columnUnit(column: ApplianceColumn, plinth: number, height: number, side?: KitchenUnit["side"], below?: ColumnUnder): Pick<KitchenUnit, "layout" | "rise" | "drawers" | "more"> {
+export function columnUnit(column: ApplianceColumn, plinth: number, height: number, side?: KitchenUnit["side"], below?: ColumnUnder): Pick<KitchenUnit, "layout" | "rise" | "drawers" | "more" | "vent"> {
   const fronts = columnFronts(column, plinth, height, below);
   const top = fronts.at(-1);
-  if (!top) return { layout: "none" };
+  // Its back open from the lowest appliance to the top of the highest: the air rises behind them (35 mm at least).
+  const slots = columnSlots(column);
+  const vent: [number, number] | undefined = slots.length ? [slots[0]!.bottom, Math.max(...slots.map((s) => s.bottom + s.size[1]))] : undefined;
+  if (!top) return { layout: "none", ...(vent ? { vent } : {}) };
   const under = side === "right" ? ("right" as const) : ("left" as const);
   const drawers = (f: ColumnFront) => (f.drawers ? { layout: "drawers" as const, drawers: f.drawers, ...(f.shares ? { drawerShares: f.shares } : {}) } : {});
-  return { layout: "door", rise: top.rise, ...drawers(top), more: fronts.slice(0, -1).map((f) => ({ side: under, rise: f.rise, ...drawers(f) })) };
+  return { layout: "door", rise: top.rise, ...drawers(top), more: fronts.slice(0, -1).map((f) => ({ side: under, rise: f.rise, ...drawers(f) })), ...(vent ? { vent } : {}) };
 }
 
 /**

@@ -95,6 +95,8 @@ export interface KitchenUnit {
   facade?: FrontStyle;
   /** Its door on part of its width only, from and to across it (a corner unit's, beside its panel: features/fronts-parts.ts). */
   span?: [number, number];
+  /** The back opened behind its appliances, from and to up it (mm from its bottom): the air they need behind them. */
+  vent?: [number, number];
   /** Its door on part of its height only (an oven column's, over its oven). */
   rise?: [number, number];
   /** More fronts on the same cabinet, each its own (a column's, under or between its appliances): doors, or drawers. */

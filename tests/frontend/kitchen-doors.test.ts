@@ -7,6 +7,7 @@ import { kitchenFromPlan } from "../../frontend/src/document/kitchen-plan-build"
 import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature } from "../../frontend/src/document/types";
 import { frontsParts } from "../../frontend/src/features/fronts-parts";
+import { cabinetPartNames } from "../../frontend/src/features/cabinet-parts";
 import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
 import { newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
@@ -83,6 +84,27 @@ describe("portes de cuisine en façades", () => {
     }
     // Under a microwave at 47 cm, no room for them: its one drawer stays.
     expect(fronts("app-microwave-oven-column", "drawers").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 1 });
+  });
+
+  it("le fond d'une colonne d'appareils est ouvert derrière eux, entre ses côtés, du bas du premier au haut du dernier", () => {
+    for (const column of APPLIANCE_COLUMNS) {
+      const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [newItem([], column.model, 600)] }, made: {} });
+      const built = withKitchenBuilt(base.doc, base.id, {});
+      if (typeof built === "string") throw new Error(built);
+      const doc = built.doc;
+      const cab = doc.features.find((f): f is CabinetFeature => f.type === "cabinet" && f.name.startsWith(column.name))!;
+      const cut = doc.features.find((f) => f.type === "machining" && f.name === `Aération ${cab.name}`);
+      if (cut?.type !== "machining") throw new Error(`${column.name} : pas d'aération`);
+      expect(cut.target, column.name).toBe(`${cab.id}#${cabinetPartNames(cab).indexOf("Fond")}`);
+      const op = cut.ops[0]!;
+      if (op.kind !== "box") throw new Error("une boîte");
+      const slots = columnSlots(column);
+      expect([op.from[2], op.to[2]], column.name).toEqual([slots[0]!.bottom, Math.max(...slots.map((s) => s.bottom + s.size[1]))]);
+      // Across, within the sides; through the back panel's thickness.
+      const across = Math.abs(op.to[0] - op.from[0]) > Math.abs(op.to[1] - op.from[1]) ? 0 : 1;
+      expect(op.to[across]! - op.from[across]!, column.name).toBeCloseTo(cab.width - 2 * cab.thickness - 20, 3);
+      expect(op.to[1 - across]! - op.from[1 - across]!, column.name).toBeCloseTo(cab.backThickness + 2, 3);
+    }
   });
 
   it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {

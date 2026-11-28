@@ -2966,7 +2966,9 @@ opération existante.
     sous le four, les façades — portes, ou tiroirs sous le micro-ondes seul — dans les vides de plus de 10 cm, la
     porte du haut comme choisie ; sous les appareils, au choix dans « Meuble choisi », une porte ou un tiroir et deux
     casseroliers, 1 : 2 : 2, là où 45 cm le permettent — `underOf`, gardé comme `layout` du meuble, que la 3D ne
-    réécrit pas), hotte, micro-ondes (en meuble haut : posé sur son dessous, le modèle de 318 mm de
+    réécrit pas ; le fond découpé derrière les appareils, du bas du premier au haut du dernier, 1 cm en retrait des
+    côtés — « Aération … », un usinage du fond, `ventCut` de `document/kitchen-plan.ts` —, pour la lame d'air que
+    les notices demandent derrière eux), hotte, micro-ondes (en meuble haut : posé sur son dessous, le modèle de 318 mm de
     profondeur, une porte relevable au-dessus, `wallMicrowave` ; son bas au-dessus de 1372 mm, le plan le signale),
     **habillage de réfrigérateur américain** (aussi dans
     l'onglet Colonnes : deux côtés toute hauteur dans la matière des façades, un caisson à portes de 40 cm en haut, le
