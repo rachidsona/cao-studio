@@ -6,7 +6,7 @@
  * niche sous le pointeur quand c'est un outil de niche.
  */
 import { selectWholeItem } from "../whole-element";
-import { isolateMenuItem, modifyMenuItem } from "../isolate-selection";
+import { isolateMenuItem, lockMenuItem, modifyMenuItem, sameKindMenuItems } from "../isolate-selection";
 import { keyOf } from "../../ui/ribbon-layout";
 import { openNicheFront } from "./door-fronts-tool";
 import { openDoorMenu } from "../door-menu";
@@ -23,6 +23,7 @@ import type { Editor } from "../editor";
 import { Joinery3D } from "../joinery-3d";
 import { canFurnishBody, furnishBody, furnishChoices, openInBody } from "../body-furnish";
 import { openNicheCopy } from "./niche-copy-tool";
+import { applianceMenuItem } from "../kitchen/appliance-pick";
 import { nicheUnderPointer, type PickedNiche } from "./niche-pick";
 
 type NicheAction = "shelves" | "cloisons" | "niche" | "rod" | "drawers" | "door" | "module" | "accessory";
@@ -85,7 +86,7 @@ export function bindNicheMenu(root: HTMLElement, viewport: Viewport, editor: Edi
     const modify = modifyMenuItem(editor, viewport, face?.bodyId);
     // Then the whole element of the piece clicked: a side, a shelf, a top selects its cabinet, its surround, its appliance.
     const whole = face ? selectWholeItem(viewport, editor.doc, face.bodyId) : null;
-    const first: [string, () => void][] = [...(modify ? [modify] : []), ...(whole ? [whole] : [])];
+    const first: [string, () => void][] = [...(modify ? [modify] : []), ...(whole ? [whole] : []), ...(face ? [...sameKindMenuItems(editor, viewport, face.bodyId), ...[applianceMenuItem(editor, viewport, face.bodyId)].filter((x): x is [string, () => void] => x !== null), lockMenuItem(editor, face.bodyId)] : [])];
     if (cabinet && face) {
       // Straight to a tool: the cabinet isolated and furnished, the tool opened on the niche clicked.
       const at = face.point.toArray() as [number, number, number];

@@ -157,6 +157,8 @@ export interface KitchenRunItem {
   sideDoor?: CabinetFeature["open"];
   /** What was changed on it by hand in the 3D, kept by the plan and made again so (document/kitchen-sync.ts). */
   keep?: KitchenUnitKeep;
+  /** Locked: it no longer moves, nor changes size, until unlocked (document/locks.ts). */
+  locked?: true;
   /**
    * Its fronts and its inside chosen for this unit, over its model's (« Façades et intérieur » of the run's editor):
    * no fronts, one door, two, or drawers and how many; a drawer over the doors (its front's height, 0: none), English
@@ -1140,6 +1142,8 @@ export interface CadDocument {
    * model with whatever was made of them, the operation and its other pieces staying.
    */
   removedBodies?: string[];
+  /** Locked pieces, by their feature: they no longer move (document/locks.ts; a unit of a kitchen plan keeps its own lock). */
+  locked?: string[];
   /** Material, grain and edge bands of bodies, keyed like `bodyNames`. */
   bodyInfo?: Record<string, BodyInfo>;
   /** Saved views (scenes): where the camera was. */

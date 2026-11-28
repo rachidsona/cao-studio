@@ -104,3 +104,41 @@ export function groupByDrawer(entries: BodyEntry[], drawerOf: (bodyId: string) =
     });
   return rebuild(entries);
 }
+
+/**
+ * The pieces of a kitchen plan in a folder per wall (« Mur A », « Îlot »), where the first of them stood: inside, its
+ * units (a corps, the bodies of a cabinet) as they were, and its loose pieces — worktops, plinths, fillers… — in a
+ * folder per kind as soon as there are two. `wallOf`: the wall of a body ({ key, name }), null off any plan;
+ * `kindOf`: the kind of a loose body and its folder's name.
+ */
+export function groupByWall(entries: BodyEntry[], wallOf: (bodyId: string) => { key: string; name: string } | null, kindOf: (bodyId: string) => { key: string; name: string }, scope = ""): BodyEntry[] {
+  const first = (entry: BodyEntry): string | undefined => ("group" in entry ? entry.group.entries.map(first).find(Boolean) : entry.body.item.id);
+  const walls = new Map<string, { name: string; entries: BodyEntry[] }>();
+  const keyOf = entries.map((entry) => {
+    const body = first(entry);
+    const wall = body ? wallOf(body) : null;
+    if (wall) walls.set(wall.key, { name: wall.name, entries: [...(walls.get(wall.key)?.entries ?? []), entry] });
+    return wall?.key;
+  });
+  const placed = new Set<string>();
+  return entries.flatMap((entry, i): BodyEntry[] => {
+    const key = keyOf[i];
+    if (!key) return [entry];
+    if (placed.has(key)) return [];
+    placed.add(key);
+    const wall = walls.get(key)!;
+    // Its loose pieces of a kind together: « Plinthes », « Plans de travail »…
+    const kinds = new Map<string, { name: string; rows: BodyRow[] }>();
+    for (const e of wall.entries) if ("body" in e) { const k = kindOf(e.body.item.id); kinds.set(k.key, { name: k.name, rows: [...(kinds.get(k.key)?.rows ?? []), e.body] }); }
+    const done = new Set<string>();
+    const inside = wall.entries.flatMap((e): BodyEntry[] => {
+      if (!("body" in e)) return [e];
+      const k = kindOf(e.body.item.id), rows = kinds.get(k.key)!.rows;
+      if (rows.length < 2) return [e];
+      if (done.has(k.key)) return [];
+      done.add(k.key);
+      return [{ group: { id: `wallkind:${scope}${key}:${k.key}`, name: k.name, entries: rows.map((body) => ({ body })) } }];
+    });
+    return [{ group: { id: `wall:${scope}${key}`, name: wall.name, entries: inside } }];
+  });
+}

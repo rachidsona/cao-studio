@@ -11,7 +11,7 @@ import type { CadDocument, FrontsFeature } from "../document/types";
 import { fromDisplay, parseNumber, toDisplay, trim, UNIT_LABELS } from "../measurements/units";
 import { el } from "../ui/dom";
 import { openTreeMenu, type TreeMenuItem } from "../ui/tree-menu";
-import { modifyMenuItem } from "./isolate-selection";
+import { lockMenuItem, modifyMenuItem, sameKindMenuItems } from "./isolate-selection";
 import type { Viewport } from "../viewport/viewport";
 import type { Editor } from "./editor";
 import { wholeSelection } from "./whole-element";
@@ -113,6 +113,7 @@ export function openDrawerMenu(event: MouseEvent, viewport: Viewport, editor: Ed
   const items: TreeMenuItem[] = [
     { heading: `Tiroirs — ${name}` },
     ...(selection ? [{ label: selection[0], run: selection[1] }] : []),
+    ...[...sameKindMenuItems(editor, viewport, bodyId), lockMenuItem(editor, bodyId)].map(([label, run]) => ({ label, run })),
     {
       label: "Modifier les tiroirs…",
       run: () => {

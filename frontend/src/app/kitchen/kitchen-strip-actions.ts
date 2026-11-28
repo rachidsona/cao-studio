@@ -15,6 +15,7 @@ import { isSpace, itemEntry, newItem, rowOf, SPACE, SPACE_WALL } from "../../fea
 import { withDuplicated } from "../../features/kitchen-run-multi";
 import { el } from "../../ui/dom";
 import { openTreeMenu } from "../../ui/tree-menu";
+import { withItemLock } from "../../document/locks";
 import type { StripOther } from "./kitchen-run-strip";
 import { KICK_BACK } from "../../document/kitchen-corners";
 import { lookPicker } from "./look-picker";
@@ -206,6 +207,7 @@ export function stripActions(host: StripActionsHost): { bar: HTMLElement; key(ev
         { label: "Un cran à gauche", disabled: index <= 0, run: () => step(id, -1) },
         { label: "Un cran à droite", disabled: index >= count - 1, run: () => step(id, 1) },
         ...(high(id) ? [{ label: "Aligner sur le meuble du dessous", run: () => host.align(id) }] : []),
+        { label: item.locked ? "Déverrouiller (il se déplace de nouveau)" : "Verrouiller (il ne bouge plus)", run: () => host.change(items.map((i) => (i.id === id ? withItemLock(i) : i)), id) },
         "separator",
         { label: "Supprimer", danger: true, run: () => remove([id]) },
       ]);

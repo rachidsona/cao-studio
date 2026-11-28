@@ -13,6 +13,8 @@
 import { bodyLabel, bodyOrigin, findFeature } from "../document/operations";
 import { featureOfBody, type CadDocument } from "../document/types";
 import { kitchenRunOf } from "../document/kitchen-floor";
+import { isLocked, lockOf, withLockToggled } from "../document/locks";
+import { kindOf, sameKind } from "../document/same-kind";
 import { kitchenRunOpen } from "./kitchen/kitchen-plan-tool";
 import type { Viewport } from "../viewport/viewport";
 import type { Editor } from "./editor";
@@ -121,5 +123,29 @@ export function bindIsolateSelection(root: HTMLElement, viewport: Viewport, edit
     if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
     event.preventDefault();
     isolateSelection(editor);
+  });
+}
+
+/** The lock of the element clicked (document/locks.ts): « Verrouiller », or « Déverrouiller » when it is. */
+export function lockMenuItem(editor: Editor, bodyId: string): [string, () => void] {
+  const { name } = lockOf(editor.doc, bodyId);
+  const on = isLocked(editor.doc, bodyId);
+  return [on ? `Déverrouiller « ${name} »` : `Verrouiller « ${name} »`, () => {
+    void editor.change(withLockToggled(editor.doc, bodyId));
+    editor.notify(on ? `« ${name} » déverrouillé : il se déplace de nouveau.` : `« ${name} » verrouillé : il ne bouge plus tant qu'il l'est.`, "success");
+  }];
+}
+
+/** « Tout pareil » (document/same-kind.ts): the pieces of the kind of the one clicked, on its wall and in the project, selected. */
+export function sameKindMenuItems(editor: Editor, viewport: Viewport, bodyId: string): [string, () => void][] {
+  const { word } = kindOf(editor.doc, bodyId);
+  return (["wall", "all"] as const).flatMap((scope): [string, () => void][] => {
+    const ids = sameKind(editor.doc, viewport.displayedBodies, bodyId, scope);
+    if (ids.length < 2) return [];
+    return [[`Sélectionner tout pareil « ${word} » ${scope === "wall" ? "de ce mur" : "du projet"} (${ids.length})`, () => {
+      viewport.clearSelection();
+      for (const id of ids) viewport.toggleInSelection("body", id);
+      editor.notify(`${ids.length} pièces « ${word} » choisies : changez leur apparence, leur matière, ou cachez-les d'un coup.`, "info");
+    }]];
   });
 }

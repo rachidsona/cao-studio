@@ -7,6 +7,7 @@
  * « Modifier le plan » la fait suivre. Cliquer l'esquisse du plan, ou un meuble fait par lui, rouvre l'outil.
  */
 import { openKitchenDossier } from "./kitchen-dossier-view";
+import { lockRefusal } from "../../document/locks";
 import { SPACE } from "../../features/kitchen-run-items";
 import { withCaissonsPlaced, withRoomsLeft } from "../../document/cabinet-furnish";
 import { frameKitchen } from "./kitchen-room-view";
@@ -414,6 +415,8 @@ export class KitchenPlanTool {
       return false;
     }
     const placed = withCaissonsPlaced(built.doc, planId);
+    const locked = lockRefusal(this.editor.doc, placed.doc); // a locked unit moved or resized: refused, said
+    if (locked) return (this.editor.notify(locked, "error"), (editor.dirty = false), this.draw(), false);
     const problems = [...built.problems, ...placed.problems.map((m) => `${run.label} : ${m}`)].filter((m) => m.startsWith(`${run.label} :`));
     // Stored: the editor follows the project again.
     editor.dirty = false;

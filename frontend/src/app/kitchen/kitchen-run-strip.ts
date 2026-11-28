@@ -237,7 +237,7 @@ export function runStrip(host: StripHost): SVGSVGElement {
     const face = host.held?.(pl.item.furnished!, bare) ?? null;
     const zb = surround ? surroundFridge(p, held!.item) + SURROUND.air : itemSize(p, pl.item, pl.entry).z;
     // Chosen: outlined — by a style, over the stroke its classes give it (none on its face, grey on a plain panel).
-    parts.push(`<g data-held="${escapeHtml(pl.item.id)}"${host.pickOther ? ' class="cursor-grab"' : ""}><title>Caisson aménagé à la main : cliquer pour le choisir (le modifier dans la 3D, le supprimer), le tirer pour le déplacer</title>${under}${face ? `<g transform="translate(${fa} ${y(zb + face.height)}) scale(${(fb - fa) / face.length} 1)" pointer-events="none">${face.svg}</g>${rect(a, y(zb + face.height), b - a, surround ? zb + face.height : face.height, "fill-transparent stroke-none", on ? `style="stroke:${BRASS};stroke-width:3" data-held-chosen=""` : "")}` : rect(a, y(z1), b - a, z1 - z0, PANEL, on ? `style="stroke:${BRASS};stroke-width:3" data-held-chosen=""` : "")}${face ? "" : `<text x="${(a + b) / 2}" y="${y((z0 + z1) / 2)}" text-anchor="middle" font-size="80" class="fill-gray-600 dark:fill-gray-300" pointer-events="none">Caisson aménagé</text>`}<text x="${(a + b) / 2}" y="${pl.row === "wall" ? y(face ? zb + face.height : z1) - 30 : y(face && !surround ? zb : z0) + 120}" text-anchor="middle" font-size="90" ${host.edit ? `class="cursor-pointer fill-sky-700 underline dark:fill-sky-300" data-edit-item="${escapeHtml(pl.item.id)}"><title>Cliquer pour changer la largeur : le caisson s'y refait, son intérieur adapté</title>` : 'class="fill-gray-600 dark:fill-gray-300" pointer-events="none">'}${Number(((b - a) / 10).toFixed(1)).toLocaleString("fr-FR")}</text></g>`);
+    parts.push(`<g data-held="${escapeHtml(pl.item.id)}"${pl.item.locked ? " data-locked" : ""}${host.pickOther ? ' class="cursor-grab"' : ""}><title>Caisson aménagé à la main${pl.item.locked ? " — verrouillé" : ""} : cliquer pour le choisir (le modifier dans la 3D, le supprimer), le tirer pour le déplacer</title>${pl.item.locked ? lockMark(a + 20, y(z1) + 20) : ""}${under}${face ? `<g transform="translate(${fa} ${y(zb + face.height)}) scale(${(fb - fa) / face.length} 1)" pointer-events="none">${face.svg}</g>${rect(a, y(zb + face.height), b - a, surround ? zb + face.height : face.height, "fill-transparent stroke-none", on ? `style="stroke:${BRASS};stroke-width:3" data-held-chosen=""` : "")}` : rect(a, y(z1), b - a, z1 - z0, PANEL, on ? `style="stroke:${BRASS};stroke-width:3" data-held-chosen=""` : "")}${face ? "" : `<text x="${(a + b) / 2}" y="${y((z0 + z1) / 2)}" text-anchor="middle" font-size="80" class="fill-gray-600 dark:fill-gray-300" pointer-events="none">Caisson aménagé</text>`}<text x="${(a + b) / 2}" y="${pl.row === "wall" ? y(face ? zb + face.height : z1) - 30 : y(face && !surround ? zb : z0) + 120}" text-anchor="middle" font-size="90" ${host.edit ? `class="cursor-pointer fill-sky-700 underline dark:fill-sky-300" data-edit-item="${escapeHtml(pl.item.id)}"><title>Cliquer pour changer la largeur : le caisson s'y refait, son intérieur adapté</title>` : 'class="fill-gray-600 dark:fill-gray-300" pointer-events="none">'}${Number(((b - a) / 10).toFixed(1)).toLocaleString("fr-FR")}</text></g>`);
   }
   parts.push(`<line x1="-40" y1="${H}" x2="${L + 40}" y2="${H}" class="stroke-gray-500" vector-effect="non-scaling-stroke"/>`);
   node.innerHTML = parts.join("");
@@ -272,7 +272,8 @@ export function runStrip(host: StripHost): SVGSVGElement {
     const chosen = pl.item.id === host.chosen;
     const picked = host.picked?.includes(pl.item.id) ?? false;
     if (picked) group.setAttribute("data-picked", "");
-    group.innerHTML = `<title>${escapeHtml(label)}</title>${body}${chosen || picked ? rect(0, 0, pl.item.width, height, picked ? "fill-sky-400/25" : "fill-none", `stroke="${BRASS}" stroke-width="3"`) : ""}${widthText(pl, height)}`;
+    if (pl.item.locked) group.setAttribute("data-locked", "");
+    group.innerHTML = `<title>${escapeHtml(label)}${pl.item.locked ? " — verrouillé" : ""}</title>${body}${pl.item.locked ? lockMark(20, 20) : ""}${chosen || picked ? rect(0, 0, pl.item.width, height, picked ? "fill-sky-400/25" : "fill-none", `stroke="${BRASS}" stroke-width="3"`) : ""}${widthText(pl, height)}`;
     drag(node, group, pl, row, host, (event) => host.pick(pl.item.id, event.shiftKey || event.ctrlKey || event.metaKey), slideRoom(fill, pl.item.id));
     if (host.menu) group.addEventListener("contextmenu", (event) => (event.preventDefault(), host.menu!(pl.item.id, event)));
     if (chosen && host.resize && !applianceOf(pl.item)) handle = () => edge(node, pl, y(z + height), height, host.resize!);
@@ -323,6 +324,7 @@ export function runStrip(host: StripHost): SVGSVGElement {
   for (const held of node.querySelectorAll<SVGGElement>("[data-held]")) {
     const pl = fill.spaces.find((q) => q.item.id === held.getAttribute("data-held"))!;
     if (host.pickOther) drag(node, held, pl, row, host, () => host.pickOther!({ kind: "caisson", id: pl.item.id }), slideRoom(fill, pl.item.id), 0);
+    if (host.menu) held.addEventListener("contextmenu", (event) => (event.preventDefault(), host.menu!(pl.item.id, event)));
   }
   // The plinths, over the units' feet: clicked, chosen (set back, taken away, given a look) — all those of the run together.
   if (host.pickOther) {
@@ -432,3 +434,6 @@ function drag(node: SVGSVGElement, group: SVGGElement, pl: Placed, row: readonly
     group.addEventListener("pointerup", up);
   });
 }
+
+/** A small padlock on a unit locked (document/locks.ts), at its top left. */
+const lockMark = (x: number, y: number) => `<g pointer-events="none" transform="translate(${x} ${y})" class="fill-amber-500 stroke-amber-500"><path d="M18 45 V28 a22 22 0 0 1 44 0 V45" fill="none" stroke-width="10"/><rect x="5" y="42" width="70" height="55" rx="8"/></g>`;

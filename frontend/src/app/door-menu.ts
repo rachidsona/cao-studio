@@ -17,7 +17,7 @@ import type { Viewport } from "../viewport/viewport";
 import type { Editor } from "./editor";
 import { wholeSelection } from "./whole-element";
 import { furnishCabinet, openInCabinet, STRAIGHT_TOOLS } from "./cabinet-furnish";
-import { isolateMenuItem, modifyMenuItem } from "./isolate-selection";
+import { isolateMenuItem, lockMenuItem, modifyMenuItem, sameKindMenuItems } from "./isolate-selection";
 import { openDoorsPanel } from "./door-panel";
 
 const SIDE = { left: "à gauche", right: "à droite" } as const;
@@ -90,6 +90,7 @@ export function openDoorMenu(event: MouseEvent, viewport: Viewport, editor: Edit
     { heading: name },
     ...(selection ? [{ label: selection[0], run: selection[1] }] : []),
     ...(modify ? [{ label: "Modifier les portes…", run: modify }] : []),
+    ...[...sameKindMenuItems(editor, viewport, bodyId), lockMenuItem(editor, bodyId)].map(([label, run]) => ({ label, run })),
     { label: "Ouvrir / fermer la porte", run: () => document.dispatchEvent(new CustomEvent("cad:toggle-door", { detail: bodyId })) },
     {
       label: door.hinge ? `Ouvrir de l'autre côté (charnières ${SIDE[door.hinge === "left" ? "right" : "left"]})` : door.lift ? `Ouvrir de l'autre côté (vers le ${door.lift === "top" ? "bas" : "haut"})` : "Ouvrir de l'autre côté",

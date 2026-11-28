@@ -4,6 +4,7 @@
  */
 import { confirmDeletion, deletionOf, removeStep, removeWithShelves } from "./delete-selection";
 import { normalizeDoc } from "../document/doc-normalizers";
+import { lockRefusal } from "../document/locks";
 import { askConfirm } from "../ui/confirm-dialog";
 import { addExtrude, addPlate, bodyLabel, findFeature, isBodyHidden, removePieces, renameBody, setHidden, toggleHidden, updateFeature } from "../document/operations";
 import { featureOfBody, type CadDocument, type DisplayUnit, type SketchFeature } from "../document/types";
@@ -232,6 +233,8 @@ export class Editor {
     // A change the project could not be reopened with is refused, said, and not recorded (audit of 11/11/2026).
     const doc = normalizeDoc((amend && this.session.undo.last) || this.doc, next), problems = validateDocument(doc);
     if (problems.length) return (this.notify(`Modification refusée, le projet ne se rouvrirait plus : ${problems.slice(0, 2).join(" ; ")}`, "error"), Promise.resolve());
+    const locked = lockRefusal(this.doc, doc);
+    if (locked) return (this.notify(locked, "error"), this.tools.active?.followDoc(), this.recompute());
     this.session[amend ? "replace" : "apply"](doc);
     this.sketches.followDocument();
     this.updateHistoryButtons();

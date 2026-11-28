@@ -30,7 +30,7 @@ import { editStripWidth } from "./kitchen-strip-edit";
 import { handAppliances } from "../../document/kitchen-hand-appliances";
 import { myUnits } from "./my-units";
 import { absorbed, pushedOut } from "../../features/kitchen-run-absorb";
-import { missingRows, noRoomFor } from "./kitchen-run-missing";
+import { missingRows, noRoomFor } from "./kitchen-run-missing"; import { jointRows, misfitRows } from "./joint-rows";
 import { fillerFromGap, fillerRows } from "./kitchen-run-fillers";
 import { caissonActions, furnishItem, insideRows } from "./kitchen-unit-inside";
 import { heldRows } from "./kitchen-held-rows";
@@ -316,7 +316,7 @@ export class RunEditor {
       run.left !== "free" || run.right !== "free"
         ? f.fold("corners", run.left !== "free" && run.right !== "free" ? "Les angles" : "L'angle", () => [cornerChoice(plan, run, unit, setCorner, () => this.host.redraw(), false)])
         : null,
-      fill.problems.length ? f.fold("checks", `À revoir (${fill.problems.length})`, () => [...fill.problems.map((m) => el("p", { class: "text-amber-900 dark:text-amber-100" }, m)), ...missingRows(fill, unit, (ids) => this.change(this.items.filter((i) => !ids.includes(i.id)), this.chosen))]) : null,
+      ((joints) => (fill.problems.length || joints.length ? f.fold("checks", `À revoir (${fill.problems.length + joints.length})`, () => [...fill.problems.map((m) => el("p", { class: "text-amber-900 dark:text-amber-100" }, m)), ...joints, ...missingRows(fill, unit, (ids) => this.change(this.items.filter((i) => !ids.includes(i.id)), this.chosen))]) : null))(this.dirty ? [] : [...jointRows(editor, this.host.planId, run.id), ...misfitRows(editor, this.host.planId, run.id)]),
       f.fold("price", "Prix du projet", () => [quoteButton()], el("span", { class: "font-mono font-medium", "data-live-total": "" })),
       clear,
       this.dirty ? el("p", { class: "border border-sky-200 bg-sky-50 px-2 py-1 text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100", "data-run-preview": "" }, "Enregistré dans un instant : la cuisine est refaite, Ctrl + Z annule.") : null,

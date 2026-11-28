@@ -13,7 +13,10 @@ import { PART_SEPARATOR, featureInputs, featureOfBody } from "../document/types"
 import type { CadDocument, Feature } from "../document/types";
 import type { FeatureStatus } from "../history/recompute";
 import { renderBrowser, type BodyEntry, type BodyRow } from "../ui/browser";
-import { groupByCorps, groupByDrawer } from "../ui/body-kinds";
+import { groupByCorps, groupByDrawer, groupByWall } from "../ui/body-kinds";
+import { kindOf, wallOf } from "../document/same-kind";
+import { kitchenPlanIn } from "../document/kitchen-floor";
+import { kitchenRuns } from "../document/kitchen-plan-shapes";
 import { drawerOf } from "../document/drawer-pick";
 import { toolOf } from "../ui/feature-tool";
 import { bindBrowserFilter, filterEntries, filterSketches, filtering, type BrowserFilter } from "../ui/browser-filter";
@@ -163,6 +166,18 @@ export class Navigator {
       const d = drawerOf(doc, bodyId);
       return d ? { key: `${d.feature}:${d.n}`, name: `Tiroir ${d.n}` } : null;
     };
+    // A kitchen plan's pieces by wall (« Cuisine — Mur A », not to be taken for the body of the wall), its loose pieces there by kind: Plinthes, Plans de travail, Fileurs…
+    const wallName = (bodyId: string) => {
+      const key = wallOf(doc, bodyId);
+      const [planId, run] = key?.split("/") ?? [];
+      const plan = planId ? kitchenPlanIn(doc, planId) : undefined;
+      return key && plan ? { key, name: `Cuisine — ${kitchenRuns(plan).find((r) => r.id === run)?.label ?? `Mur ${run}`}` } : null;
+    };
+    const kindName = (bodyId: string) => {
+      const { key, word } = kindOf(doc, bodyId);
+      const [head = "", ...rest] = word.split(" ");
+      return { key, name: [`${head.charAt(0).toUpperCase()}${head.slice(1)}${head.endsWith("s") ? "" : "s"}`, ...rest].join(" ") };
+    };
     // A folder per corps (a Répartition), its pieces inside in a folder per kind: Étagères, Côtés, Dessous…
     const build = (ids: string[], scope = ""): BodyEntry[] => {
       const entries = bodyTree(doc, ids).flatMap((node): BodyEntry[] => {
@@ -173,7 +188,7 @@ export class Navigator {
         const rows = node.group.bodies.map(toRow).filter((r): r is BodyRow => r !== null);
         return [{ group: { id: node.group.id, name: node.group.name, entries: rows.map((body) => ({ body })) } }];
       });
-      return groupByCorps(groupByDrawer(entries, drawerKey, scope), corpsOf, scope);
+      return groupByWall(groupByCorps(groupByDrawer(entries, drawerKey, scope), corpsOf, scope), wallName, kindName, scope);
     };
     // The folders made by hand first (as in Fusion), each with its bodies; then the bodies in no folder.
     const index = folderIndex(doc);

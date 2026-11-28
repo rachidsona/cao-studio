@@ -73,17 +73,14 @@ test("un meuble qui ne tient pas est refusé, avec la place qui reste ; rien ne 
   await expect(tool.locator('[data-fold="checks"]')).toHaveCount(0);
   await expect(tool.locator('[data-width-room^="base-bas-2-portes"]')).toContainText("60");
 
-  // A unit made too wide for the room: it no longer stands, « À revoir » says so and takes it off.
+  // A unit made too wide for the room: refused, with why — it would leave the run (features/kitchen-run-absorb.ts); it stays as it was.
   const chosen = tool.locator('[data-fold="chosen"]');
   if ((await chosen.getAttribute("aria-expanded")) !== "true") await chosen.click();
   await tool.locator('[data-size="width"]').fill("200");
   await tool.locator('[data-size="width"]').press("Enter");
-  const checks = tool.locator('[data-fold="checks"]');
-  await expect(checks).toContainText("À revoir");
-  if ((await checks.getAttribute("aria-expanded")) !== "true") await checks.click();
-  await expect(tool.getByText(/Bas 2 portes · 200 cm : sans place, pas bâti/)).toBeVisible();
-  await tool.locator("[data-missing-remove]").click();
-  await expect(tool.locator("[data-missing-remove]")).toHaveCount(0);
-  await expect(tool.locator('[data-fold="space"]')).toContainText("160 cm libres en bas");
+  await expect(page.getByText(/« Bas 2 portes » sortirait du linéaire/).first()).toBeVisible();
+  await expect(tool.locator('[data-size="width"]')).toHaveValue("100");
+  await expect(tool.locator('[data-fold="checks"]')).toHaveCount(0);
+  await expect(tool.locator('[data-fold="space"]')).toContainText("60 cm libres en bas");
   expect(errors).toEqual([]);
 });

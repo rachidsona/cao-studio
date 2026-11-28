@@ -2886,6 +2886,35 @@ opération existante.
     l'original refait — pour un autre meuble pareil : « ⧉ Dupliquer », Ctrl + C / Ctrl + V sur la bande. Un meuble du
     plan n'a plus « ↻ » ni le glisser libre (Maj) : il regarde toujours la pièce, le long de son mur. La hauteur (d'un
     haut, d'une colonne) et la profondeur d'un caisson en Répartition changées dans la 3D passent au plan.
+  - **Verrouiller** (clic droit sur une pièce dans la 3D, sur une porte, un tiroir, ou sur un meuble de la bande ;
+    `document/locks.ts`) : un meuble — ordinaire ou caisson en Répartition, verrou gardé par son meuble du linéaire —
+    ou une pièce verrouillés ne bougent plus. Déplacer, Coller par face, Aligner, Tourner, Déformer, Étirer, Miroir,
+    Réseau, la suppression, sa largeur ou sa place changées sur la bande, Resserrer et la cuisine refaite qui le
+    pousserait sont refusés en le nommant (`Editor.change`), jusqu'à « Déverrouiller ». Un cadenas le marque sur la
+    bande.
+  - **Sélectionner tout pareil** (clic droit ; `document/same-kind.ts`) : les pièces de la même sorte que celle
+    cliquée — portes, façades de tiroirs, plinthes, fileurs, plans de travail… (sa famille et le premier mot de son
+    nom) —, de ce mur ou de tout le projet, choisies d'un coup pour leur donner une apparence, une matière, les cacher.
+  - **Le navigateur par mur** (`groupByWall`, `ui/body-kinds.ts`) : les pièces d'un plan de cuisine dans un dossier
+    par mur (« Cuisine — Mur A », « Cuisine — Îlot ») ; dedans, ses meubles comme avant, et ses pièces seules — plans de travail,
+    plinthes, fileurs — dans un dossier par sorte. Un clic sur un dossier prend tout ce qu'il contient.
+  - **Les joints des tiroirs** (`document/front-joints.ts`) : deux voisins dont les joints des façades de tiroirs
+    tombent à quelques millimètres l'un de l'autre (1,5 à 30 mm) sont signalés sous « À revoir » de la bande, avec
+    « Aligner sur … » : la même répartition des tiroirs, quand ils en ont autant sur la même hauteur.
+  - **Tirer le joint d'un tiroir** (`app/drawer-joint-drag.ts`) : une façade de tiroir seule choisie (d'un caisson en
+    Répartition ou d'un meuble) a une poignée ⇕ sur le joint sous elle ; tirée, les deux façades autour se partagent
+    la différence (au mm, Maj : au cm), leurs hauteurs affichées en direct, les autres restent ; pas sous 6 cm.
+  - **La barre d'une finition** (`app/kitchen/trim-bar.ts`, `document/trim-settings.ts`) : un plan de travail, une
+    plinthe ou un fileur posé, choisi seul dans la 3D, a sa barre en bas de la vue, comme le caisson. Plan de
+    travail : son épaisseur, les retours aux bouts libres, « Ôter de ce mur ». Plinthe : sa hauteur, son retrait,
+    « Ôter de ce mur ». Fileur : sa largeur. Tapé, Entrée : la cuisine est refaite.
+  - **Mettre un appareil sur un autre meuble** (clic droit sur l'appareil, puis clic sur le meuble ;
+    `document/appliance-swap.ts`) : un évier, un four… fait par le plan change de place avec le meuble cliqué sur
+    son linéaire (son meuble, sa découpe, son caisson vont avec) ; un appareil posé à la main glisse au milieu du
+    meuble cliqué, sa découpe avec lui, et celui qui y était prend sa place. Un autre mur : refusé, en disant pourquoi.
+  - **Un appareil qui ne tient plus** (`document/appliance-fit.ts`) : plus large que son meuble (le meuble rétréci),
+    il est signalé sous « À revoir » de la bande avec le modèle de sa famille qui tient — le sien d'abord, en une
+    autre largeur — et, posé à la main, « Prendre ce modèle ».
   - **Le travail d'atelier tient sur une Répartition refaite** (`document/sketch-extrusion.ts`) : perçages, chanfreins,
     congés et usinages posés sur ses panneaux passent au panneau refait à leur place (même sorte, même rang), avec
     leur matière, leur nom et leur état caché — une zone de dressing allongée, un caisson élargi les gardent.
