@@ -17,14 +17,17 @@ export function bindStripHover(root: HTMLElement, viewport: Viewport, editor: Ed
   // From the strip to the 3D: the bodies of the unit under the pointer, lit as a hover.
   let lit = false;
   root.addEventListener("pointerover", (event) => {
-    const node = event.target instanceof Element ? event.target.closest<SVGElement>("[data-run-strip] [data-item], [data-run-strip] [data-held]") : null;
+    const node = event.target instanceof Element ? event.target.closest<SVGElement>("[data-run-strip] [data-item], [data-run-strip] [data-held], [data-run-strip] [data-unit-name], [data-run-strip] [data-cap-name]") : null;
     const item = node?.dataset.item ?? node?.dataset.held;
     const open = kitchenRunOpen();
+    // A corner unit (its panel, its door) or a casquette caisson: the cabinet the plan made of that name, and its fronts.
+    const named = node?.dataset.unitName ?? node?.dataset.capName;
+    const cabinet = named && open ? (kitchenPlanIn(editor.doc, open.plan)?.made?.[open.run] ?? []).find((id) => findFeature(editor.doc, id)?.type === "cabinet" && findFeature(editor.doc, id)?.name === named) : undefined;
     const cabinets = item && open ? runCabinets(editor.doc, open.plan, open.run).filter((c) => c.item === item) : [];
     // A caisson in Répartition: its panels, doors and drawers, made on its sketch.
     const sketch = item && open ? kitchenPlanIn(editor.doc, open.plan)?.runs?.[open.run]?.find((i) => i.id === item)?.furnished : undefined;
     const held = sketch ? viewport.displayedBodies.filter((id) => (findFeature(editor.doc, featureOfBody(bodyOrigin(editor.doc, id))) as { sketch?: string } | undefined)?.sketch === sketch) : [];
-    const bodies = [...cabinets.flatMap((c) => cabinetBodies(editor.doc, viewport.displayedBodies, c.cabinet)), ...held];
+    const bodies = [...cabinets.flatMap((c) => cabinetBodies(editor.doc, viewport.displayedBodies, c.cabinet)), ...held, ...(cabinet ? cabinetBodies(editor.doc, viewport.displayedBodies, cabinet) : [])];
     if (!bodies.length && !lit) return;
     viewport.setHoverHighlight(bodies.length ? { bodies } : null);
     lit = bodies.length > 0;
@@ -44,10 +47,15 @@ export function bindStripHover(root: HTMLElement, viewport: Viewport, editor: Ed
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       const open = kitchenRunOpen();
-      const target = open && event.buttons === 0 ? viewport.hoverTarget(event) : null;
-      const owner = target?.kind === "body" ? pieceItemOf(editor.doc, featureOfBody(bodyOrigin(editor.doc, target.id))) : null;
-      const strip = owner?.item && owner.plan === open?.plan ? root.querySelector(`[data-run-strip="${CSS.escape(owner.run)}"]`) : null;
-      ring(strip?.querySelector<SVGElement>(`[data-item="${CSS.escape(owner!.item!)}"], [data-held="${CSS.escape(owner!.item!)}"]`) ?? null);
+      const target = open && event.buttons === 0 ? viewport.hoverTargetForTool(event) : null;
+      // A caisson in Répartition is often met by its sketch, drawn on the front of its panels: that sketch is the piece.
+      const feature = target ? (target.kind === "body" ? featureOfBody(bodyOrigin(editor.doc, target.id)) : target.id) : null;
+      const owner = feature ? pieceItemOf(editor.doc, feature) : null;
+      const strip = owner && owner.plan === open?.plan ? root.querySelector(`[data-run-strip="${CSS.escape(owner.run)}"]`) : null;
+      // A corner unit or a casquette caisson: by the name of its cabinet.
+      const f = feature ? findFeature(editor.doc, feature) : undefined;
+      const name = (f?.type === "fronts" ? findFeature(editor.doc, f.cabinet) : f)?.name;
+      ring((owner?.item ? strip?.querySelector<SVGElement>(`[data-item="${CSS.escape(owner.item)}"], [data-held="${CSS.escape(owner.item)}"]`) : null) ?? (name && strip ? strip.querySelector<SVGElement>(`[data-unit-name="${CSS.escape(name)}"], [data-cap-name="${CSS.escape(name)}"]`) : null) ?? null);
     });
   });
   canvas.addEventListener("pointerleave", () => (cancelAnimationFrame(frame), ring(null)));

@@ -144,7 +144,7 @@ export function runStrip(host: StripHost): SVGSVGElement {
     };
     shelves(high, s.wallBottom, s.wallTop);
     for (const f of high?.fronts ?? []) {
-      parts.push(rect(f.from, y(s.wallTop), f.to - f.from, s.wallTop - s.wallBottom, f.kind !== "filler" && bare ? OPEN : f.kind === "blind" ? `${PANEL} opacity-70` : PANEL, `data-wall-corner-front="${f.kind}" data-side="${side}"`));
+      parts.push(rect(f.from, y(s.wallTop), f.to - f.from, s.wallTop - s.wallBottom, f.kind !== "filler" && bare ? OPEN : f.kind === "blind" ? `${PANEL} opacity-70` : PANEL, `data-wall-corner-front="${f.kind}" data-side="${side}" data-unit-name="${escapeHtml(high!.name)}"`));
       parts.push(frontSize(f, s.wallBottom, s.wallTop, side, "wall"));
       if (f.kind === "door") {
         const hx = side === "left" ? f.from + 40 : f.to - 40;
@@ -156,7 +156,7 @@ export function runStrip(host: StripHost): SVGSVGElement {
     shelves(corner, s.plinth, s.base);
     for (const f of corner.fronts) {
       const tone = f.kind !== "filler" && bare ? OPEN : f.kind === "blind" ? `${PANEL} opacity-70` : PANEL;
-      parts.push(rect(f.from, y(s.base), f.to - f.from, s.base - s.plinth, tone, `data-corner-front="${f.kind}" data-side="${side}"`));
+      parts.push(rect(f.from, y(s.base), f.to - f.from, s.base - s.plinth, tone, `data-corner-front="${f.kind}" data-side="${side}" data-unit-name="${escapeHtml(corner.name)}"`));
       parts.push(frontSize(f, s.plinth, s.base, side, "base"));
       if (f.kind === "door") {
         const hx = side === "left" ? f.from + 40 : f.to - 40;

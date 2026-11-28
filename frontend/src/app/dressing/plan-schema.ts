@@ -21,7 +21,7 @@ export function planSchema(plan: DressingPlan, labels: ((zone: PlanZone) => stri
   const pad = size * 0.04;
   const node = svg("svg", { viewBox: `${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`, class: "max-h-56 w-full", ...(labels ? { role: "img", "aria-label": "Schéma du plan vu de dessus" } : { "aria-hidden": "true" }) });
   for (const zone of zones) {
-    const shape = svg("polygon", { points: zone.outline.map(([x, y]) => `${x},${-y}`).join(" "), fill: done?.(zone) ? "#38bdf866" : "#38bdf822", ...(pick ? { class: "cursor-pointer hover:fill-sky-400/50", "data-zone": zone.id } : {}) });
+    const shape = svg("polygon", { points: zone.outline.map(([x, y]) => `${x},${-y}`).join(" "), fill: done?.(zone) ? "#38bdf866" : "#38bdf822", "data-zone-shape": zone.id, ...(pick ? { class: "cursor-pointer hover:fill-sky-400/50", "data-zone": zone.id } : {}) });
     if (pick) shape.addEventListener("click", () => pick(zone));
     node.append(shape);
   }

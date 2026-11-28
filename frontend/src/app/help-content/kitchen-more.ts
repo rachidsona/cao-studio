@@ -65,7 +65,7 @@ export const INVENTORY_HELP: ToolHelp = {
     "Cliquez « Inventaire du client » et tapez combien de chemises, vestes, pantalons, robes longues, manteaux, pulls pliés, paires de chaussures et tiroirs voulus.",
     "Lisez le tableau : ce qu'il faut (avec 10 % de marge), ce que le dressing dessiné offre déjà, ce qui manque.",
     "Sous « À ajouter », les modules qui le donnent et leur largeur : posez-les avec « Modules à glisser » ou « Module ».",
-    "Ou reportez les valeurs de la dernière ligne dans « Remplir selon les besoins » du Plan de dressing, qui pose les modules d'un coup.",
+    "Ou cliquez « Remplir le Plan de dressing avec cet inventaire » : « Remplir selon les besoins » s'ouvre, les valeurs déjà tapées, et « Poser les modules » les pose d'un coup.",
   ],
   tip: "Repères : 3 cm de tringle par chemise ou pantalon pendu, 6 par veste, 4 par robe longue, 8 par manteau ; 35 cm de tablette pour une pile de 6 pulls, 20 cm par paire de chaussures. Une tringle dans une niche de 1,30 m de haut ou plus compte en penderie longue. L'inventaire est gardé par ce navigateur, pour ce projet.",
 };

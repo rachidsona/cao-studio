@@ -5,6 +5,8 @@
  * rouvert retrouve le plan du projet, pour passer à la zone suivante ou le changer : tout ce qui est fait dessus suit.
  * Cliquer l'esquisse d'un plan, dans le navigateur ou la vue, ouvre l'outil sur ce plan.
  */
+import { alertsToggle } from "./alerts-view";
+import { DRESSING, rowsToggle } from "../kitchen/kitchen-rows-hidden";
 import { planChecks } from "../../document/dressing-check";
 import { fillChoices, planOf, withCornerDoors, withPlan, withPlanChanged, withPlanWalls, withZonePartition, zoneDone, zonesLost, zoneStep, type FillChoice } from "../../document/plan-layout";
 import { avoidingPlan, linkedPlan, planObstacles, planRooms, roomOf, unlinkedPlan, type PlanObstacle } from "../../document/plan-room";
@@ -44,6 +46,13 @@ export class PlanLayoutTool {
   private changeTimer: number | undefined;
   /** The needs of the client are being typed. */
   private needing = false;
+
+  /** « Remplir selon les besoins » open. */
+  showNeeds(): void {
+    this.needing = true;
+    this.draw();
+    showPanel(this.panel);
+  }
   /** The free zone being filled, the width asked for its cases (mm), and whether what is left goes at its start. */
   private filling: PlanZone | null = null;
   private fillWidth = 600;
@@ -341,7 +350,7 @@ export class PlanLayoutTool {
     const finish = () => (hasDock() ? showPanel("properties") : this.close());
     const rows: (HTMLElement | null)[] = [
       panelHeader("Plan de dressing", finish),
-      el("p", { class: "text-gray-600 dark:text-gray-300" }, "Cliquez une zone pour la répartir."),
+      el("div", { class: "flex items-center justify-between gap-2" }, el("p", { class: "text-gray-600 dark:text-gray-300" }, "Cliquez une zone pour la répartir."), el("div", { class: "flex flex-wrap items-center justify-end gap-x-3 gap-y-1" }, rowsToggle(DRESSING), alertsToggle())),
       el("div", { class: "text-gray-700 dark:text-gray-200" }, planSchema(plan, (z) => [z.label], (z) => void this.make(planId, plan, z), done, this.marks(plan))),
       el("p", { class: "flex justify-between gap-2 font-medium" }, "Prix du projet", el("span", { "data-live-total": "" })),
       el("ul", { class: "space-y-2", "aria-label": "Zones du plan" }, ...zones.map(row)),
@@ -455,6 +464,12 @@ export function bindPlanLayout(root: HTMLElement, viewport: Viewport, editor: Ed
     else showPanel(tool.panel);
   };
   root.querySelector('[data-workshop="dressing-plan"]')?.addEventListener("click", () => open());
+  // The client's inventory sent to « Remplir selon les besoins » (inventory-tool.ts): the plan open on it.
+  document.addEventListener("cad:dressing-needs", () => {
+    if (!planOf(editor.doc)) return editor.notify("Faites d'abord un Plan de dressing (groupe Dressing).", "info");
+    if (!tool) open();
+    tool?.showNeeds();
+  });
   root.addEventListener("cad:feature-selected", (event) => show((event as CustomEvent<string | null>).detail));
   // In the view, a line or an area of the plan is picked rather than its sketch.
   const selected = viewport.onSelectionChange;

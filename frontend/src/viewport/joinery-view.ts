@@ -12,12 +12,13 @@ import type { Vec2 } from "../sketcher/edit";
 import type { Vec3 } from "../sketcher/frame";
 import { SELECTED_LINE } from "./colors";
 
-export type NicheState = "free" | "hover" | "chosen";
+export type NicheState = "free" | "hover" | "chosen" | "alert";
 
 const STYLE: Record<NicheState | "piece", { color: number; opacity: number; edges: number | null }> = {
   free: { color: 0x38bdf8, opacity: 0.07, edges: null },
   hover: { color: 0x38bdf8, opacity: 0.32, edges: 0x0284c7 },
   chosen: { color: SELECTED_LINE, opacity: 0.3, edges: SELECTED_LINE },
+  alert: { color: 0xf59e0b, opacity: 0.35, edges: 0xb45309 },
   piece: { color: 0xf97316, opacity: 0.7, edges: 0x9a3412 },
 };
 

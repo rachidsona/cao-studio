@@ -1,6 +1,7 @@
 /**
  * « Cacher » les hauts, la casquette ou le plan de travail d'un Plan de cuisine dans la 3D, d'un clic, pour atteindre
- * les meubles du dessous. La vue seulement : rien ne change dans le projet, et chaque case se décoche pour les revoir.
+ * les meubles du dessous ; de même les portes et les surmeubles d'un Plan de dressing, pour travailler dans ses niches.
+ * La vue seulement : rien ne change dans le projet, et chaque case se décoche pour les revoir.
  */
 import { kitchenPlanIn, kitchenRunOf } from "../../document/kitchen-floor";
 import { kitchenFromPlan } from "../../document/kitchen-plan-build";
@@ -13,8 +14,10 @@ import { selectedHeld } from "./held-drag";
 import type { Viewport } from "../../viewport/viewport";
 import type { Editor } from "../editor";
 
-export type HiddenRow = "wall" | "cap" | "worktop";
-const LABELS: Record<HiddenRow, string> = { wall: "Hauts", cap: "Casquette", worktop: "Plan de travail" };
+export type HiddenRow = "wall" | "cap" | "worktop" | "doors" | "tops";
+const LABELS: Record<HiddenRow, string> = { wall: "Hauts", cap: "Casquette", worktop: "Plan de travail", doors: "Portes", tops: "Surmeubles" };
+const KITCHEN: HiddenRow[] = ["wall", "cap", "worktop"];
+export const DRESSING: HiddenRow[] = ["doors", "tops"];
 const CAP = /^(Casquette|Bandeau de casquette|Bout de casquette|Panneau sous Casquette)\b/;
 /** Above the worktop by this much (mm), a piece is of the wall units' row. */
 const ABOVE = 50;
@@ -41,6 +44,14 @@ const rows = new WeakMap<CadDocument, Map<string, Map<string, HiddenRow>>>();
 /** The row of the plan a body is a piece of (a front: its cabinet's), or null. */
 function rowOfBody(doc: CadDocument, bodyId: string): HiddenRow | null {
   const f = findFeature(doc, featureOfBody(bodyOrigin(doc, bodyId)));
+  // A piece of a dressing plan's zone: its doors; the surmeubles over it, all their pieces.
+  const sketch = f && "sketch" in f && typeof f.sketch === "string" ? f.sketch : undefined;
+  for (const p of sketch ? doc.features : []) {
+    const d = p.type === "sketch" ? p.dressingPlan : undefined;
+    if (!d) continue;
+    if (Object.values(d.tops ?? {}).includes(sketch!)) return "tops";
+    if (Object.values(d.made ?? {}).includes(sketch!)) return f!.type === "niche" && (f.fill === "doors" || f.fill === "door") ? "doors" : null;
+  }
   // A piece of a caisson in Répartition: the row of the room the plan keeps for it.
   const held = f && "sketch" in f && f.sketch ? selectedHeld(doc, [bodyId]) : null;
   const item = held ? kitchenPlanIn(doc, held.plan)?.runs?.[held.run]?.find((i) => i.id === held.item) : undefined;
@@ -64,9 +75,9 @@ function apply(): void {
   }
 }
 
-/** The boxes « Cacher : Hauts, Casquette, Plan de travail ». */
-export function rowsToggle(): HTMLElement {
-  const boxes = (Object.keys(LABELS) as HiddenRow[]).map((row) => {
+/** The boxes « Cacher : Hauts, Casquette, Plan de travail » (a dressing plan's: « Portes, Surmeubles »). */
+export function rowsToggle(which: readonly HiddenRow[] = KITCHEN): HTMLElement {
+  const boxes = which.map((row) => {
     const box = el("input", { type: "checkbox", checked: hidden.has(row), "aria-label": `Cacher : ${LABELS[row]}`, "data-hide-row": row });
     box.addEventListener("change", () => {
       if (box.checked) hidden.add(row);
@@ -80,7 +91,8 @@ export function rowsToggle(): HTMLElement {
     });
     return el("label", { class: "flex items-center gap-1" }, box, LABELS[row]);
   });
-  return el("div", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title: "Cochés : ces meubles de la cuisine sont cachés dans la 3D, pour atteindre ceux du dessous (la vue seulement)." }, "Cacher :", ...boxes);
+  const title = which === KITCHEN ? "Cochés : ces meubles de la cuisine sont cachés dans la 3D, pour atteindre ceux du dessous (la vue seulement)." : "Cochés : ces pièces du dressing sont cachées dans la 3D, pour travailler dans les niches (la vue seulement).";
+  return el("div", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title }, "Cacher :", ...boxes);
 }
 
 /** After the isolation of a zone (bound after app/zone-view.ts): what is hidden stays so as the bodies are made again. */

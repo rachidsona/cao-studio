@@ -18,6 +18,11 @@ const FIELDS: [keyof DressingNeeds, string][] = [["longRod", "Penderie longue (m
 /** Kept for the session: the last needs typed. */
 let needs: DressingNeeds = { ...NO_NEEDS, longRod: 2, shortRod: 2, shoes: 20, drawers: 6, shelves: 4 };
 
+/** The needs given from elsewhere (the client's inventory, app/dressing/inventory-tool.ts): typed in when the panel opens. */
+export function setNeeds(given: Partial<DressingNeeds>): void {
+  needs = { ...needs, ...given };
+}
+
 const number = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
 function bilan(proposal: NeedsProposal): HTMLElement[] {

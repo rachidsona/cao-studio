@@ -2861,7 +2861,7 @@ opération existante.
     est oublié. Seule sa rotation ne se garde pas : un meuble de linéaire regarde toujours la pièce.
   - **La bande et la 3D montrent le même meuble** (`app/kitchen/strip-hover.ts`) : survoler un meuble de la bande
     éclaire son caisson et ses façades dans la 3D ; survoler un caisson du linéaire dans la 3D cerne son meuble sur la
-    bande.
+    bande — un meuble d'angle et un caisson de casquette aussi, et un caisson en Répartition rencontré par son esquisse.
   - **Chaque meuble garde sa place** (`features/kitchen-run-absorb.ts`) : un meuble élargi, rétréci, ajouté ou collé avant
     une place gardée libre prend sa largeur sur elle — elle rétrécit ou grandit d'autant, ce qui est après elle ne bouge
     pas. **Rien ne sort du linéaire** : un changement qui en ferait sortir un meuble, ou un caisson en Répartition, est
@@ -3826,8 +3826,13 @@ opération existante.
   penderie courte et longue, de tablettes et un nombre de tiroirs (repères : 3 cm de tringle par chemise, 6 par
   veste, 4 par robe, 8 par manteau ; 35 cm de tablette pour 6 pulls, 20 cm par paire), comparés avec 10 % de marge
   à ce que le dressing dessiné offre (tringles, étagères des Répartitions, tiroirs) ; ce qui manque donne les modules
-  à ajouter et leur largeur, et une ligne donne les valeurs à reporter dans « Remplir selon les besoins »
+  à ajouter et leur largeur, et « Remplir le Plan de dressing avec cet inventaire » ouvre « Remplir selon les
+  besoins » du plan, ces valeurs déjà tapées : un clic sur « Poser les modules »
   (`document/wardrobe-inventory.ts`, `document/wardrobe-have.ts`, `app/dressing/inventory-tool.ts`).
+- **Les aides du Plan de dressing** : le schéma et la 3D se montrent la même zone au survol (`app/dressing/plan-hover.ts`) ;
+  « Cacher : Portes, Surmeubles » dans la vue seulement ; « Alertes » encadre en ambre, dans la 3D, les niches à revoir
+  — rangées hors de portée de main, ou d'une tringle de plus de 120 cm (`document/dressing-alerts.ts`) ; une niche
+  pointée, Ctrl + C la copie (sa colonne), une autre pointée, Ctrl + V l'aménage pareil (`app/dressing/niche-copy-tool.ts`).
 - **Rangement en hauteur** (groupe « Dressing », masqué d'office) : le tableau des niches hors de portée de main dans
   les Répartitions dessinées debout — leur bas à 2 m du sol ou plus (`REACH`), ou une tringle plus haute que 1,90 m
   (`ROD_TOP`) — avec leur hauteur, leur taille, ce qu'elles portent et un conseil : boîtes de rangement saisonnier

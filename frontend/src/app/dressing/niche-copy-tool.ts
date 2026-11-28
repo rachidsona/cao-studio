@@ -126,4 +126,33 @@ export function openNicheCopy(viewport: Viewport, editor: Editor, mode: CopyMode
 export function bindNicheCopy(root: HTMLElement, viewport: Viewport, editor: Editor): void {
   root.querySelector('[data-workshop="niche-copy"]')?.addEventListener("click", () => openNicheCopy(viewport, editor, "all"));
   root.querySelector('[data-workshop="niche-align"]')?.addEventListener("click", () => openNicheCopy(viewport, editor, "heights"));
+  // At the keyboard: a niche pointed at, Ctrl + C takes what it holds (its whole column); another pointed at, Ctrl + V
+  // furnishes it so — on the same wall or another one, one undo each.
+  const canvas = viewport.renderer.domElement;
+  let pointer: PointerEvent | null = null;
+  canvas.addEventListener("pointermove", (event) => (pointer = event));
+  canvas.addEventListener("pointerleave", () => (pointer = null));
+  let copied: { recipe: ReturnType<typeof readRecipe>; from: PickedNiche } | null = null;
+  window.addEventListener("keydown", (event) => {
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || (key !== "c" && key !== "v") || !pointer || root.dataset.tool || tool) return;
+    // Not while typing (a box ticked keeps the keyboard, it is no text).
+    if (event.target instanceof Element && event.target.closest('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable], [data-run-strip]')) return;
+    const niche = nicheUnderPointer(viewport, editor.doc, pointer);
+    if (!niche) return;
+    event.preventDefault();
+    const column = { ...niche, ...columnOf(editor.doc, niche) };
+    if (key === "c") {
+      const recipe = readRecipe(editor.doc, column);
+      if (emptyRecipe(recipe)) return editor.notify("Cette niche est vide : pointez une niche aménagée pour la copier.", "info");
+      copied = { recipe, from: column };
+      return editor.notify("Niche copiée : pointez une autre niche et faites Ctrl + V.", "success");
+    }
+    if (!copied) return editor.notify("Pointez d'abord une niche aménagée et faites Ctrl + C.", "info");
+    if (copied.from.sketch === column.sketch && pathKey(copied.from.path) === pathKey(column.path)) return;
+    const made = withRecipe(editor.doc, column, copied.recipe);
+    if (typeof made === "string") return editor.notify(made, "error");
+    void editor.change(made);
+    editor.notify("Niche collée : ce qu'elle contenait est remplacé (Ctrl + Z pour revenir).", "success");
+  });
 }

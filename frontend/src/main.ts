@@ -25,6 +25,8 @@ import { bindPlanLayout } from "./app/dressing/plan-layout-tool";
 import { bindKitchenPlan } from "./app/kitchen/kitchen-plan-tool";
 import { bindStripHover } from "./app/kitchen/strip-hover";
 import { bindRowsHidden } from "./app/kitchen/kitchen-rows-hidden";
+import { bindPlanHover } from "./app/dressing/plan-hover";
+import { bindAlertsView } from "./app/dressing/alerts-view";
 import { bindProductionFolder } from "./app/workshop/production-folder";
 import { bindProjectTabs } from "./app/project-tabs";
 import { bindProjectOrganizer } from "./app/project-organizer";
@@ -264,6 +266,8 @@ async function start(): Promise<void> {
   bindKitchenPlan(root, viewport, editor);
   bindStripHover(root, viewport, editor);
   bindRowsHidden(viewport, editor);
+  bindPlanHover(root, viewport, editor);
+  bindAlertsView(viewport, editor);
   bindTabPanels(root);
   bindSpaceSwitch(config, root.dataset.space, (m, k) => editor.notify(m, k));
   bindWorkflowSteps(root, editor);

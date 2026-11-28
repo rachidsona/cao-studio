@@ -10,6 +10,7 @@ import { formatLength } from "../../measurements/units";
 import { el } from "../../ui/dom";
 import type { Editor } from "../editor";
 import { openModal } from "../workshop/workshop-ui";
+import { setNeeds } from "./plan-needs-panel";
 
 const key = () => `cao.inventory.${location.pathname.match(/projects\/([^/]+)/)?.[1] ?? "projet"}`;
 
@@ -24,6 +25,7 @@ function load(): Wardrobe {
 
 export function openInventory(editor: Editor): void {
   const w = load();
+  let close: (() => void) | undefined;
   const result = el("div", { class: "space-y-2", "data-inventory-result": "" });
   const amount = (what: keyof ReturnType<typeof needs>, v: number) => (what === "drawers" ? `${v}` : formatLength(v, editor.unit));
   const draw = () => {
@@ -34,6 +36,14 @@ export function openInventory(editor: Editor): void {
     // The same in the words of « Remplir selon les besoins » of the Plan de dressing.
     const m = (mm: number) => (Math.ceil((mm * 1.1) / 100) / 10).toLocaleString("fr-FR");
     const knitShelves = Math.ceil(w.knits / 6) * 350;
+    // The same sent to the plan at once: « Remplir selon les besoins » opens with them typed in.
+    const send = el("button", { type: "button", class: "h-8 w-full btn-accent font-medium", "data-inventory-send": "" }, "Remplir le Plan de dressing avec cet inventaire");
+    send.addEventListener("click", () => {
+      const num = (mm: number) => Number(m(mm).replace(",", "."));
+      setNeeds({ longRod: num(need.longRod), shortRod: num(need.shortRod), shoes: w.shoes, drawers: w.drawers, shelves: num(knitShelves) });
+      close?.();
+      document.dispatchEvent(new CustomEvent("cad:dressing-needs"));
+    });
     const forFill = el("p", { class: "text-xs text-gray-600 dark:text-gray-300", "data-inventory-fill": "" }, `Pour « Remplir selon les besoins » (Plan de dressing) : penderie longue ${m(need.longRod)} m, penderie courte ${m(need.shortRod)} m, chaussures ${w.shoes} paires, tiroirs ${w.drawers}, étagères ${m(knitShelves)} m.`);
     result.replaceChildren(
       el("table", { class: "w-full text-sm" }, row(["", "Il faut (+10 %)", "Dessiné", "Manque"], true), ...gaps.map((g) => row([STORAGE_LABELS[g.what], amount(g.what, g.need), amount(g.what, g.have), g.missing ? amount(g.what, g.missing) : "—"]))),
@@ -41,6 +51,7 @@ export function openInventory(editor: Editor): void {
         ? el("div", { "data-inventory-proposal": "" }, el("p", { class: "font-medium" }, "À ajouter"), el("ul", { class: "list-disc pl-5" }, ...missing.map((g) => el("li", {}, `${g.module!.count} module${g.module!.count > 1 ? "s" : ""} « ${g.module!.label} » (${formatLength(g.module!.width, editor.unit)} de large)`))), el("p", { class: "text-xs text-gray-500" }, `Soit ${formatLength(width, editor.unit)} de dressing en plus. Posez-les avec « Modules à glisser » ou « Module ».`))
         : el("p", { class: "bg-emerald-50 px-2 py-1.5 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100", "data-inventory-ok": "" }, "Le dressing dessiné range tout l'inventaire."),
       forFill,
+      send,
     );
   };
   const fields = WARDROBE_ITEMS.map(([k, label]) => {
@@ -65,7 +76,7 @@ export function openInventory(editor: Editor): void {
     el("div", { class: "space-y-1.5" }, el("p", { class: "text-xs text-gray-500" }, "Ce que le client doit ranger :"), ...fields),
     el("div", { class: "space-y-2" }, result, el("p", { class: "text-xs text-gray-500" }, "Repères : 3 cm de tringle par chemise ou pantalon, 6 par veste, 4 par robe, 8 par manteau ; 35 cm de tablette pour 6 pulls pliés, 20 cm par paire de chaussures.")),
   );
-  const close = openModal("Inventaire du client", content, [{ label: "Fermer", run: () => close() }]);
+  close = openModal("Inventaire du client", content, [{ label: "Fermer", run: () => close?.() }]);
 }
 
 export function bindInventory(root: HTMLElement, editor: Editor): void {
