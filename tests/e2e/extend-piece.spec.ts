@@ -29,7 +29,8 @@ test("prolonger élément : la face d'une plinthe de cuisine tirée jusqu'au pla
   await click(page, '[data-action="extend-element"]');
   const tool = page.getByRole("dialog", { name: "Prolonger élément" });
   await expect(tool).toContainText("1. Cliquez la face à prolonger");
-  // The front of the plinth, under the doors; then the front of the worktop, 8,1 cm before it (the plinth 6 cm behind the doors, KICK_BACK.default).
+  // The front of the plinth, under the doors; then the front of the worktop, 10,1 cm before it: the worktop 64 cm deep
+  // (KITCHEN_PLAN.depth), its front 4,1 cm past the doors (58 cm caisson, 1,9 cm doors), the plinth 6 cm behind them (KICK_BACK.default).
   await page.mouse.click(430, 735);
   await expect(tool).toContainText("À prolonger : « Plinthe A »");
   // The face chosen stays marked (orange), then the face reached too (blue), until the tool closes.
@@ -37,7 +38,7 @@ test("prolonger élément : la face d'une plinthe de cuisine tirée jusqu'au pla
   await expect(view).toHaveAttribute("data-chosen", "first");
   await page.mouse.click(470, 596);
   // Shown first, kept by OK.
-  await expect(tool.locator("[data-extend-result]")).toContainText(/« Plinthe A » prolongé de 8,1 cm jusqu'à « Plan de travail A », qu'il suivra/);
+  await expect(tool.locator("[data-extend-result]")).toContainText(/« Plinthe A » prolongé de 10,1 cm jusqu'à « Plan de travail A », qu'il suivra/);
   await expect(view).toHaveAttribute("data-chosen", "first second");
   // A face of the preview clicked (the plinth already drawn longer): not taken — the preview goes, to click again.
   await page.mouse.click(430, 735);
@@ -58,11 +59,11 @@ test("prolonger élément : la face d'une plinthe de cuisine tirée jusqu'au pla
   await page.mouse.click(470, 596);
   await expect(tool).toContainText("Cette face est parallèle à celle à prolonger");
   await tool.getByLabel("Direction").selectOption("normal");
-  await expect(tool.locator("[data-extend-result]")).toContainText(/prolongé de 8,1 cm/);
+  await expect(tool.locator("[data-extend-result]")).toContainText(/prolongé de 10,1 cm/);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/prolonger-faces-marquees.png` });
   await expect(tool.locator("[data-extend-ok]")).toBeEnabled({ timeout: 30_000 });
   await tool.locator("[data-extend-ok]").click();
-  await expect(page.getByText(/« Plinthe A » prolongé de 8,1 cm jusqu'à « Plan de travail A »/).first()).toBeVisible();
+  await expect(page.getByText(/« Plinthe A » prolongé de 10,1 cm jusqu'à « Plan de travail A »/).first()).toBeVisible();
   // Kept: the tool is there afresh for another element; « Terminer » closes it.
   await expect(tool).toBeVisible();
   await tool.getByRole("button", { name: "Terminer", exact: true }).click();
@@ -70,7 +71,7 @@ test("prolonger élément : la face d'une plinthe de cuisine tirée jusqu'au pla
   await expect(view).toHaveAttribute("data-chosen", "");
   // An operation on the plinth, to change or take away like any other.
   await expect(page.getByRole("textbox", { name: "Nom", exact: true })).toHaveValue("Prolongement 1");
-  await expect(page.getByLabel(/^Distance/).first()).toHaveValue("8,1");
+  await expect(page.getByLabel(/^Distance/).first()).toHaveValue("10,1");
   await page.waitForTimeout(1500);
   await expect(page.locator('[data-ref="status-recompute"]')).not.toContainText("erreur");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/prolonger-plinthe.png` });
