@@ -4,14 +4,14 @@ import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend
 import { kitchenPlan } from "../../frontend/src/document/kitchen-plan";
 import { syncKitchenPlans } from "../../frontend/src/document/kitchen-sync";
 import { kitchenFromPlan } from "../../frontend/src/document/kitchen-plan-build";
-import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
+import { KITCHEN_PLAN, kitchenSizes } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature } from "../../frontend/src/document/types";
 import { frontsParts } from "../../frontend/src/features/fronts-parts";
 import { cabinetPartNames } from "../../frontend/src/features/cabinet-parts";
 import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
 import { newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
-import { APPLIANCE_COLUMNS, SHELF_VENT, columnSlots } from "../../frontend/src/features/appliance-columns";
+import { APPLIANCE_COLUMNS, SHELF_VENT, columnFronts, columnLines, columnSlots, lifts } from "../../frontend/src/features/appliance-columns";
 
 /** A cabinet's door, as it stands in the model. */
 const doorOf = (fr: FrontsFeature, cab: CabinetFeature) => {
@@ -63,18 +63,21 @@ describe("portes de cuisine en façades", () => {
   });
 
   it("sous le four, un tiroir et deux casseroliers au choix, là où ils tiennent ; sinon ce que le modèle met", () => {
-    const fronts = (model: string, layout?: "door" | "drawers") => {
+    const fronts = (model: string, layout?: "door" | "drawers" | "doors") => {
       const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], model, 600), ...(layout ? { layout } : {}) }] }, made: {} });
       const built = withKitchenBuilt(base.doc, base.id, {});
       if (typeof built === "string") throw new Error(built);
       return built.doc.features.filter((f): f is FrontsFeature => f.type === "fronts");
     };
-    // The oven column: its door under the oven, or a drawer over two pan drawers (1 : 2 : 2).
+    // The oven column, as the base units' fronts: a door, a drawer over a door, or a drawer over two pan drawers (1 : 2 : 2).
+    const s = kitchenSizes({ ...KITCHEN_PLAN });
     expect(fronts("app-oven-column").map((f) => f.layout)).toEqual(["door", "door"]);
-    expect(fronts("app-oven-column", "drawers").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 3, drawerShares: [1, 2, 2] });
-    // The microwave column: three drawers by its model, a door if chosen.
-    expect(fronts("app-microwave-column").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 3 });
-    expect(fronts("app-microwave-column", "door").some((f) => f.layout === "drawers")).toBe(false);
+    expect(fronts("app-oven-column").map((f) => f.rise).sort((a, b) => a![0] - b![0])[0]).toEqual([s.plinth + 1.5, s.base - 1.5]);
+    expect(fronts("app-oven-column", "drawers").find((f) => f.layout === "drawers")).toMatchObject({ drawers: 3, drawerShares: [1, 2, 2], rise: [s.plinth + 1.5, s.base - 1.5] });
+    expect(fronts("app-oven-column", "doors").map((f) => [f.layout, f.drawers])).toEqual([["door", 3], ["door", 3], ["drawers", 1]]);
+    // The microwave column (its microwave a drawer higher): a drawer over two pan drawers and one drawer more by its model; a door if chosen, the drawer still over it.
+    expect(fronts("app-microwave-column").filter((f) => f.layout === "drawers").map((f) => f.drawers)).toEqual([3, 1]);
+    expect(fronts("app-microwave-column", "door").filter((f) => f.layout === "drawers").map((f) => f.drawers)).toEqual([1]);
     // Kept by the plan when it follows the 3D: a column's fronts are not copied back on its unit.
     for (const layout of [undefined, "drawers"] as const) {
       const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], "app-microwave-column", 600), ...(layout ? { layout } : {}) }] }, made: {} });
@@ -99,7 +102,9 @@ describe("portes de cuisine en façades", () => {
       const op = cut.ops[0]!;
       if (op.kind !== "box") throw new Error("une boîte");
       const slots = columnSlots(column);
-      expect([op.from[2], op.to[2]], column.name).toEqual([slots[0]!.bottom, Math.max(...slots.map((s) => s.bottom + s.size[1]))]);
+      const sz = kitchenSizes({ ...KITCHEN_PLAN });
+      const placed = columnSlots(column, { plinth: sz.plinth, base: sz.base });
+      expect([op.from[2], op.to[2]], column.name).toEqual([placed[0]!.bottom, Math.max(...placed.map((s) => s.bottom + s.size[1]))]);
       // Across, within the sides; through the back panel's thickness.
       const across = Math.abs(op.to[0] - op.from[0]) > Math.abs(op.to[1] - op.from[1]) ? 0 : 1;
       expect(op.to[across]! - op.from[across]!, column.name).toBeCloseTo(cab.width - 2 * cab.thickness - 20, 3);
@@ -115,13 +120,35 @@ describe("portes de cuisine en façades", () => {
     };
     const oven = shelves("app-oven-column");
     expect(oven.unit.shelves).toBe(0);
-    expect(oven.boards.map((b) => [b.from[2], b.to[2], b.carcass])).toEqual([[882, 900, true]]);
+    const line = columnLines(kitchenSizes({ ...KITCHEN_PLAN }));
+    expect(oven.boards.map((b) => [b.from[2], b.to[2], b.carcass])).toEqual([[line.mid - 18, line.mid, true]]);
     // Short of the back by its back panel and 40 mm of air (wall A: the back towards +y).
     const [y0, y1] = [oven.boards[0]!.from[1], oven.boards[0]!.to[1]];
     expect(Math.round(Math.abs(y1 - y0))).toBe(oven.unit.depth - SHELF_VENT - 2);
     // A compact oven on its warming drawer: one shelf, under the drawer; the oven and the microwave over it: two.
-    expect(shelves("app-compact-warmer-column").boards.map((b) => b.to[2])).toEqual([900]);
-    expect(shelves("app-oven-microwave-column").boards.map((b) => b.to[2])).toEqual([720, 1328]);
+    expect(shelves("app-compact-warmer-column").boards.map((b) => b.to[2])).toEqual([line.mid]);
+    expect(shelves("app-oven-microwave-column").boards.map((b) => Math.round(b.to[2] * 10) / 10)).toEqual([line.low, Math.round((line.low + 590 + 18) * 10) / 10]);
+  });
+
+  it("les appareils sur les lignes des meubles bas, 5 mm au-dessus de leurs façades, aux cotes de l'étude", () => {
+    // Socle 150, bas de 870 : façades des bas 151,5 – 868,5, tiroir du haut 142,2 (1 : 2 : 2).
+    expect(columnLines()).toEqual({ low: 728.3, mid: 873.5, high: 1018.7 });
+    const bottoms = (model: string) => columnSlots(APPLIANCE_COLUMNS.find((c) => c.model === model)!).map((s) => s.bottom);
+    expect(bottoms("app-oven-microwave-column")).toEqual([728.3, 1336.3]);
+    expect(bottoms("app-compact-microwave-column")).toEqual([873.5, 1341.5]);
+    expect(bottoms("app-compact-warmer-column")).toEqual([873.5, 1013.5]);
+    expect(bottoms("app-oven-warmer-column")).toEqual([728.3, 886.3]);
+    expect(bottoms("app-microwave-column")).toEqual([1018.7]);
+    expect(bottoms("app-microwave-oven-column")).toEqual([475.5, 873.5]);
+    // 5 mm of air between each appliance and the fronts round it; the plain oven column's top door too tall to lift up.
+    for (const column of APPLIANCE_COLUMNS) {
+      const slots = columnSlots(column);
+      const fronts = columnFronts(column, 2150);
+      const [low, high] = [slots[0]!.bottom, Math.max(...slots.map((x) => x.bottom + x.size[1]))];
+      expect(Math.max(...fronts.filter((f) => f.rise[1] <= low).map((f) => f.rise[1])), column.name).toBeCloseTo(low - 5, 3);
+      expect(fronts.at(-1)!.rise[0], column.name).toBeCloseTo(high + 5, 3);
+    }
+    expect(lifts(columnFronts(APPLIANCE_COLUMNS[0]!, 2150).at(-1)!.rise)).toBe(false);
   });
 
   it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {

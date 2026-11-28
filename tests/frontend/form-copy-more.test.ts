@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { formOf, withFormCopied } from "../../frontend/src/document/form-copy";
 import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend/src/document/kitchen-floor";
 import { kitchenFromPlan } from "../../frontend/src/document/kitchen-plan-build";
-import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
+import { KITCHEN_PLAN, kitchenSizes } from "../../frontend/src/document/kitchen-plan-shapes";
 import { findFeature } from "../../frontend/src/document/operations";
 import { setBodyAppearance } from "../../frontend/src/appearance/assign";
 import { bodyInfo } from "../../frontend/src/document/materials";
@@ -51,10 +51,14 @@ describe("pipette de forme, portes de tout genre", () => {
   it("la porte haute d'une colonne four s'ouvre comme on l'a choisi : relevante, ou sur le côté", () => {
     const column = (side?: "top" | "right"): KitchenFloorPlan => ({ ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], "app-oven-column", 600), ...(side ? { side } : {}) }] } });
     const unit = (p: KitchenFloorPlan) => kitchenFromPlan(p).units.find((u) => u.name.startsWith("Colonne four"))!;
-    // Its fronts: the door over the oven as chosen (left by default, lift-up, right), the one under it on a side.
-    expect(unit(column())).toMatchObject({ layout: "door", rise: [1498, expect.any(Number)], more: [{ side: "left", rise: [expect.any(Number), 897] }] });
+    // Its fronts: the door over the oven as chosen (left by default, right), the one under it on a side, on the base
+    // units' line (their fronts' top, 5 mm under the oven); lift-up only where its fittings take that height.
+    const s = kitchenSizes(column());
+    expect(unit(column())).toMatchObject({ layout: "door", rise: [s.base - 1.5 + 5 + 595 + 5, expect.any(Number)], more: [{ side: "left", rise: [s.plinth + 1.5, s.base - 1.5] }] });
     expect(unit(column()).side).toBeUndefined();
-    expect(unit(column("top"))).toMatchObject({ side: "top", more: [{ side: "left" }] });
+    expect(unit(column("top"))).toMatchObject({ side: "left", more: [{ side: "left" }] });
+    const high = (side: "top"): KitchenFloorPlan => ({ ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], "app-oven-column-high", 600), side }] } });
+    expect(kitchenFromPlan(high("top")).units[0]).toMatchObject({ side: "top" });
     expect(unit(column("right"))).toMatchObject({ side: "right", more: [{ side: "right" }] });
     expect(kitchenFromPlan(column()).boxes.some((b) => /^Porte/.test(b.name))).toBe(false);
   });

@@ -139,15 +139,15 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
         const size = itemSize(p, pl.item, entry);
         // A column of appliances (features/appliance-columns.ts): fronts round them, each on its shelf, notched for the air.
         const column = role === "oven-column" ? columnOf(pl.item.model) : undefined;
-        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, plinth, size.height, look.side, underOf(pl.item.layout)) : {}) });
+        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, size.height, look.side, underOf(pl.item.layout), { plinth: s.plinth, base: s.base }) : {}) });
         if (role === "fridge") {
           places.fridge ??= front(pl);
           // The built-in fridge in its column, behind the column's door.
           const fh = size.height - plinth - 36 >= 1770 ? 1770 : 1220;
           put("Réfrigérateur", "fridge-builtin", band(at + (w - 540) / 2, at + (w + 540) / 2, Math.max(0, size.depth - 545), size.depth, plinth + 18, plinth + 18 + fh), "white");
         }
-        if (column) for (const { appliance, name, bottom, size: [aw, ah, ad] } of columnSlots(column)) put(appliance === "oven-pyro" ? "Four (colonne)" : name, appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad, D, bottom, bottom + ah));
-        if (column) for (const [z0, z1] of columnShelves(column, plinth)) box(`Tablette ${name}`, "panel", band(at + 18, at + w - 18, SHELF_VENT, size.depth - 2, z0, z1), { carcass: true });
+        if (column) for (const { appliance, name, bottom, size: [aw, ah, ad] } of columnSlots(column, { plinth: s.plinth, base: s.base })) put(appliance === "oven-pyro" ? "Four (colonne)" : name, appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad, D, bottom, bottom + ah));
+        if (column) for (const [z0, z1] of columnShelves(column, { plinth: s.plinth, base: s.base })) box(`Tablette ${name}`, "panel", band(at + 18, at + w - 18, SHELF_VENT, size.depth - 2, z0, z1), { carcass: true });
         continue;
       }
       if (role === "washer") continue;

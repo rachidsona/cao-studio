@@ -2970,13 +2970,17 @@ opération existante.
     **place lave-linge** (`app-washer` : 61 cm gardés vides entre les caissons, le plan de travail dessus, ni caisson
     ni façade ni plinthe, en pointillé sur la bande et sur sa carte ; sa largeur se change dans « Meuble choisi »),
     colonne réfrigérateur, **colonnes d'appareils** (`features/appliance-columns.ts`, d'après l'étude
-    `docs/reports/Fours et micro ondes en colonne.md` : four en bas à 70, 90 ou 105 cm, four et micro-ondes, compact
-    et micro-ondes, compact et tiroir chauffant, four et tiroir chauffant, four et compact, micro-ondes seul sur trois
-    tiroirs, micro-ondes sous four ; chaque appareil à sa cote depuis le sol, le micro-ondes entre 850 et 1372 mm sauf
-    sous le four, les façades — portes, ou tiroirs sous le micro-ondes seul — dans les vides de plus de 10 cm, la
-    porte du haut comme choisie ; sous les appareils, au choix dans « Meuble choisi », une porte ou un tiroir et deux
-    casseroliers, 1 : 2 : 2, là où 45 cm le permettent — `underOf`, gardé comme `layout` du meuble, que la 3D ne
-    réécrit pas ; le fond découpé derrière les appareils, du bas du premier au haut du dernier, 1 cm en retrait des
+    `docs/reports/Fours et micro ondes en colonne.md` et `Portes des colonnes four micro ondes.md` : four, four basse,
+    four haute, four et micro-ondes, compact et micro-ondes, compact et tiroir chauffant, four et tiroir chauffant,
+    four et compact, micro-ondes seul, micro-ondes sous four ; un appareil posé sur une des trois lignes des meubles bas
+    du plan, 5 mm au-dessus de leurs façades — basse, au joint sous leur tiroir du haut (728,3 avec un socle de 150
+    et des bas de 870), milieu, sur leurs façades (873,5), haute, un tiroir de plus (1018,7), `columnLines` —, les
+    autres dans leur niche (four 590, compact 450, micro-ondes 380, tiroir chauffant 140) sur leur tablette ; le
+    micro-ondes entre 850 et 1372 mm sauf sous le four ; dessous, les façades des bas aux mêmes joints, au choix dans
+    « Meuble choisi » une porte, un tiroir et une porte, ou un tiroir et deux casseroliers 1 : 2 : 2 (moins le tiroir
+    du haut sur la ligne basse, un tiroir de plus sous la haute) — `underOf`, gardé comme `layout` du meuble, que la
+    3D ne réécrit pas ; rien entre deux appareils ; au-dessus, une porte comme choisie, relevable ou abattant
+    seulement de 180 à 600 mm de haut (`LIFT`, les ferrures) ; 5 mm d'air entre un appareil et une façade ; le fond découpé derrière les appareils, du bas du premier au haut du dernier, 1 cm en retrait des
     côtés — « Aération … », un usinage du fond, `ventCut` de `document/kitchen-plan.ts` —, pour la lame d'air que
     les notices demandent derrière eux ; chaque appareil sur sa tablette de 18, « Tablette … », arrêtée à 43 mm du dos
     — le fond et 40 mm d'air —, sauf posé sur un autre ou sur le dessous, `columnShelves` ; plus d'étagère répartie

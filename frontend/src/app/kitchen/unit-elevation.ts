@@ -4,7 +4,7 @@
  * depuis ses cotes, sans le noyau. Les tons viennent du thème ; les poignées gardent leur laiton.
  */
 import { KINDS, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
-import { WALL_MICRO, columnFronts, columnOf, columnSlots, underOf } from "../../features/appliance-columns";
+import { WALL_MICRO, columnFronts, columnOf, columnSlots, lifts, underOf } from "../../features/appliance-columns";
 import { drawerHeights } from "../../features/fronts-parts";
 
 /** Laiton : the one colour that does not follow the theme, on the handles and what is chosen. */
@@ -122,9 +122,11 @@ export function elevationBody(e: CatalogEntry, open = false): { body: string; wi
   const column = columnIn(e);
   if (column) {
     const y = (z: number) => H - z;
-    const all = columnFronts(column, plinth, H, underOf(e.layout));
-    const fronted = all.map((f, i) => fronts({ ...e, layout: f.drawers ? "drawers" : "door", drawers: f.drawers, drawerShares: f.shares, ...(i < all.length - 1 ? { side: undefined } : {}) }, x0, x1, y(f.rise[1]), y(f.rise[0])));
-    inside = (open ? "" : fronted.join("")) + columnSlots(column).map((a) => builtIn(a.appliance, x0, x1, y(a.bottom + a.size[1]), a.size[1])).join("");
+    const all = columnFronts(column, H, underOf(e.layout), { plinth, base: KINDS.base.height });
+    // The top one as chosen, lift-up or a flap only where its fittings take it; the others on a side.
+    const sideOf = (f: (typeof all)[number], i: number) => (i < all.length - 1 || ((e.side === "top" || e.side === "bottom") && !lifts(f.rise)) ? { side: undefined } : {});
+    const fronted = all.map((f, i) => fronts({ ...e, layout: f.drawers ? "drawers" : "door", drawers: f.drawers, drawerShares: f.shares, ...sideOf(f, i) }, x0, x1, y(f.rise[1]), y(f.rise[0])));
+    inside = (open ? "" : fronted.join("")) + columnSlots(column, { plinth, base: KINDS.base.height }).map((a) => builtIn(a.appliance, x0, x1, y(a.bottom + a.size[1]), a.size[1])).join("");
   } else if (hasMicrowave(e)) {
     // On the wall unit's bottom board, a lift-up door over it (features/appliance-columns.ts).
     const at = H - WALL_MICRO.front - WALL_MICRO.height;

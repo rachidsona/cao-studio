@@ -12,7 +12,7 @@ import { KINDS, type CatalogEntry } from "../../document/kitchen-catalog";
 import { MAX_DIVIDERS, MIN_BAY } from "../../features/cabinet-parts";
 import { styleChange, type DoorStyle } from "../../features/glass-door";
 import { hasInside } from "../../features/kitchen-run-items";
-import { UNDER_DRAWERS, columnFronts, columnOf, underOf, type ApplianceColumn } from "../../features/appliance-columns";
+import { columnFronts, columnOf, layoutOfUnder, lifts, underChoices, underOf, type ApplianceColumn, type ColumnUnder } from "../../features/appliance-columns";
 import { el } from "../../ui/dom";
 import { kitchenFromPlan, type KitchenRoomInfo } from "../../document/kitchen-plan-build";
 import { findFeature } from "../../document/operations";
@@ -94,23 +94,25 @@ export function insideRows(host: InsideHost): HTMLElement | null {
 }
 
 /**
- * An appliance column's: what goes under its appliances (a door, a drawer and two pan drawers, or its model's drawers),
- * how its top door opens, the style of its fronts.
+ * An appliance column's: what goes under its appliances (at the base units' joints: a door, a drawer over a door, a
+ * drawer over two pan drawers — or what its block allows), how its top door opens (lift-up or a flap only where its
+ * fittings take that height), the style of its fronts.
  */
 function columnRows(host: InsideHost, column: ApplianceColumn, select: (label: string, value: string, options: [string, string][], change: (v: string) => void, attr: string) => HTMLElement): HTMLElement {
   const { item, entry, replace } = host;
-  const low = columnFronts(column, entry.plinth ?? KINDS.tall.plinth, entry.height ?? KINDS.tall.height)[0];
-  const room = low ? low.rise[1] - low.rise[0] : 0;
-  const options: [string, string][] = [...(column.under ? [["model", `${column.under} tiroirs`] as [string, string]] : []), ["door", "Une porte"], ...(room >= UNDER_DRAWERS ? [["drawers", "Un tiroir et deux casseroliers"] as [string, string]] : [])];
-  const under = underOf(item.layout) ?? (column.under ? "model" : "door");
+  const { block, choices } = underChoices(column);
+  const label: Record<ColumnUnder, string> = { door: "Une porte", "drawer-door": "Un tiroir et une porte", drawers: block === "whole" ? "Un tiroir et deux casseroliers" : block === "less" ? "Deux casseroliers" : "Un tiroir" };
+  const under = underOf(item.layout) ?? column.under ?? "door";
+  const top = columnFronts(column, entry.height ?? KINDS.tall.height).at(-1);
+  const sides: [string, string][] = [["left", "Charnières à gauche"], ["right", "Charnières à droite"], ...(top && lifts(top.rise) ? ([["top", "Relevante (charnières en haut)"], ["bottom", "Abattant (charnières en bas)"]] as [string, string][]) : [])];
   const back = el("button", { type: "button", class: SMALL, disabled: item.layout === undefined && item.side === undefined, title: "Les façades de son modèle", "data-inside-reset": "" }, "Comme le modèle");
   back.addEventListener("click", () => replace({ layout: undefined, side: undefined }));
   return el(
     "div",
     { class: "space-y-1.5 border border-gray-200 p-1.5 dark:border-gray-700", "data-unit-inside": item.id },
     el("p", { class: "font-medium" }, "Façades et intérieur"),
-    select("Sous les appareils", under, options, (v) => replace({ layout: v === "model" ? undefined : (v as "door" | "drawers") }), "data-inside-under"),
-    select("Porte du haut", item.side ?? entry.side ?? "left", [["left", "Charnières à gauche"], ["right", "Charnières à droite"], ["top", "Relevante (charnières en haut)"], ["bottom", "Abattant (charnières en bas)"]], (v) => replace({ side: v as KitchenRunItem["side"] }), "data-inside-side"),
+    select("Sous les appareils", under, choices.map((c) => [c, label[c]]), (v) => replace({ layout: layoutOfUnder(v as ColumnUnder) }), "data-inside-under"),
+    select("Porte du haut", sides.some(([v]) => v === (item.side ?? entry.side)) ? (item.side ?? entry.side ?? "left") : "left", sides, (v) => replace({ side: v as KitchenRunItem["side"] }), "data-inside-side"),
     select("Style", item.facade?.style ?? entry.facade?.style ?? "flat", [["flat", "Plates"], ["frame", "À cadre"], ["fluted", "Cannelées"], ["slats", "À tasseaux"], ["glass", "Vitrées (cadre alu)"]], (v) => replace({ facade: styleChange(v as DoorStyle, item.facade ?? entry.facade ?? {}) as FrontStyle }), "data-inside-style"),
     el("div", { class: "flex justify-end" }, back),
   );
