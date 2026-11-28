@@ -48,10 +48,10 @@ export const APPLIANCE_COLUMNS: ApplianceColumn[] = [
 
 export const columnOf = (model: string): ApplianceColumn | undefined => APPLIANCE_COLUMNS.find((c) => c.model === model);
 
-/** Each appliance of a column with its size (width, height, depth) and its bottom, from the lowest. */
-export function columnSlots(column: ApplianceColumn): { appliance: string; bottom: number; size: [number, number, number] }[] {
+/** Each appliance of a column with its name, its size (width, height, depth) and its bottom, from the lowest. */
+export function columnSlots(column: ApplianceColumn): { appliance: string; name: string; bottom: number; size: [number, number, number] }[] {
   return column.stack
-    .map((s) => ({ appliance: s.appliance, bottom: s.bottom, size: (applianceDef(s.appliance)?.sizes[s.size ?? 0] ?? [595, 595, 548]) as [number, number, number] }))
+    .map((s) => ({ appliance: s.appliance, name: applianceDef(s.appliance)?.name ?? s.appliance, bottom: s.bottom, size: (applianceDef(s.appliance)?.sizes[s.size ?? 0] ?? [595, 595, 548]) as [number, number, number] }))
     .sort((a, b) => a.bottom - b.bottom);
 }
 
@@ -89,4 +89,19 @@ export function columnUnit(column: ApplianceColumn, plinth: number, height: numb
   const under = side === "right" ? ("right" as const) : ("left" as const);
   const drawers = (f: ColumnFront) => (f.drawers ? { layout: "drawers" as const, drawers: f.drawers } : {});
   return { layout: "door", rise: top.rise, ...drawers(top), more: fronts.slice(0, -1).map((f) => ({ side: under, rise: f.rise, ...drawers(f) })) };
+}
+
+/**
+ * A wall unit's microwave: the shallow model (38 cm high, 31,8 deep), on the unit's bottom board, its front `front` over
+ * the unit's bottom; a lift-up door over it from `door`; its bottom over `reach` from the floor is out of easy reach (mm).
+ */
+export const WALL_MICRO = { front: 4, height: 382, depth: 318, door: 389, board: 18, reach: 1372 };
+
+/** A wall unit's microwave, `z` the unit's bottom from the floor and `height` its own: where it goes, the door over it, and a note when it is too high to reach. */
+export function wallMicrowave(z: number, height: number, side: KitchenUnit["side"] | undefined, name: string): { fronts: Pick<KitchenUnit, "layout" | "side" | "rise">; at: [number, number]; note: string | null } {
+  const top = height - 1.5;
+  const fronts = top - WALL_MICRO.door >= LEAST ? { layout: "door" as const, side: side ?? ("top" as const), rise: [WALL_MICRO.door, top] as [number, number] } : { layout: "none" as const };
+  const bottom = z + WALL_MICRO.board;
+  const note = bottom > WALL_MICRO.reach ? `${name} : le micro-ondes a son bas à ${String(bottom / 10).replace(".", ",")} cm du sol, plus haut que les 137 cm conseillés ; une colonne micro-ondes le met à portée.` : null;
+  return { fronts, at: [z + WALL_MICRO.front, z + WALL_MICRO.front + WALL_MICRO.height], note };
 }

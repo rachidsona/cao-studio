@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend/src/document/kitchen-floor";
 import { kitchenPlan } from "../../frontend/src/document/kitchen-plan";
+import { kitchenFromPlan } from "../../frontend/src/document/kitchen-plan-build";
 import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature } from "../../frontend/src/document/types";
 import { frontsParts } from "../../frontend/src/features/fronts-parts";
@@ -57,6 +58,26 @@ describe("portes de cuisine en façades", () => {
         expect(s.bottom, column.name).toBeLessThanOrEqual(1372);
       }
     }
+  });
+
+  it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {
+    const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [newItem([], "base-bas-1-porte", 600), newItem([], "app-microwave", 600)] }, made: {} });
+    const built = withKitchenBuilt(base.doc, base.id, {});
+    if (typeof built === "string") throw new Error(built);
+    const doc = built.doc;
+    const cab = doc.features.find((f): f is CabinetFeature => f.type === "cabinet" && f.name.startsWith("Micro-ondes"))!;
+    const micro = doc.features.find((f) => f.type === "appliance" && f.model === "microwave-builtin")!;
+    if (micro.type !== "appliance") throw new Error("pas de micro-ondes");
+    // On its bottom board (its front 4 mm over the unit's bottom), shallow enough for the unit, flush with its front.
+    expect(micro.origin[2]).toBeCloseTo(cab.origin[2] + 4, 3);
+    expect([micro.height, micro.depth]).toEqual([382, 318]);
+    expect(micro.depth).toBeLessThanOrEqual(cab.depth);
+    const fr = doc.features.find((f): f is FrontsFeature => f.type === "fronts" && f.cabinet === cab.id)!;
+    expect(fr).toMatchObject({ layout: "door", side: "top" });
+    const door = doorOf(fr, cab);
+    expect(door[0][2]).toBeGreaterThanOrEqual(micro.origin[2] + micro.height);
+    // Its bottom at 146,8 cm: out of easy reach, said.
+    expect(kitchenFromPlan(kitchenPlanIn(doc, base.id)!).notes.some((n) => /micro-ondes a son bas à 146,8 cm/.test(n))).toBe(true);
   });
 
   it("le meuble d'angle de l'Implantation a sa porte en façade, contre son panneau, ses charnières loin de l'angle", () => {

@@ -14,8 +14,7 @@ import { ergonomics } from "../features/kitchen-appliances";
 import { originOf, type KitchenBox, type KitchenLayout, type KitchenUnit } from "../features/kitchen-layout";
 import { applianceOf, fillRun, heldUnits, isFiller, itemSize, openRoom, SURROUND, surroundFridge, type Placed, type RunFill } from "../features/kitchen-run-items";
 import { diagonalCorner, lCorner, roundTerminal, roundedWorktop } from "./kitchen-shaped";
-import { columnOf, columnSlots, columnUnit } from "../features/appliance-columns";
-import { applianceDef } from "../features/appliance-library";
+import { WALL_MICRO, columnOf, columnSlots, columnUnit, wallMicrowave } from "../features/appliance-columns";
 import type { RunInfo } from "../features/room-runs";
 import { WALL_THICKNESS } from "./joinery-defaults";
 import { kitchenCap } from "./kitchen-cap";
@@ -118,8 +117,9 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
           put("Hotte", "hood-chimney", band(at + 1, at + w - 1, 0, 500, p.worktopHeight + HOOD, Math.max(p.worktopHeight + 900, ceiling)));
           continue;
         }
-        cabinet(name, at, w, depth, z, height, { plinth: 0, ...look });
-        if (role === "microwave") put("Micro-ondes", "microwave-builtin", band(at + (w - 595) / 2, at + (w + 595) / 2, Math.max(0, depth - 400), depth, z + 160, z + 550));
+        const micro = role === "microwave" ? wallMicrowave(z, height, look.side, name) : null;
+        cabinet(name, at, w, depth, z, height, { plinth: 0, ...look, ...micro?.fronts });
+        if (micro) put("Micro-ondes", "microwave-builtin", band(at + (w - 595) / 2, at + (w + 595) / 2, Math.max(0, depth - WALL_MICRO.depth), depth, ...micro.at)), micro.note && out.notes.push(micro.note);
         continue;
       }
       if (role === "fridge-surround") {
@@ -147,7 +147,7 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
           put("Réfrigérateur", "fridge-builtin", band(at + (w - 540) / 2, at + (w + 540) / 2, Math.max(0, size.depth - 545), size.depth, plinth + 18, plinth + 18 + fh), "white");
         }
         // Each appliance in its niche, its front flush with the column's.
-        if (column) for (const { appliance, bottom, size: [aw, ah, ad] } of columnSlots(column)) put(appliance === "oven-pyro" ? "Four (colonne)" : (applianceDef(appliance)?.name ?? appliance), appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad, D, bottom, bottom + ah));
+        if (column) for (const { appliance, name, bottom, size: [aw, ah, ad] } of columnSlots(column)) put(appliance === "oven-pyro" ? "Four (colonne)" : name, appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad, D, bottom, bottom + ah));
         continue;
       }
       if (role === "washer") continue;
