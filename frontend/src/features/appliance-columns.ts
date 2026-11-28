@@ -122,3 +122,18 @@ export function wallMicrowave(z: number, height: number, side: KitchenUnit["side
   const note = bottom > WALL_MICRO.reach ? `${name} : le micro-ondes a son bas à ${String(bottom / 10).replace(".", ",")} cm du sol, plus haut que les 137 cm conseillés ; une colonne micro-ondes le met à portée.` : null;
   return { fronts, at: [z + WALL_MICRO.front, z + WALL_MICRO.front + WALL_MICRO.height], note };
 }
+
+/** A column's shelf under an appliance: 18 mm, stopped this far from the column's back (its back panel's 3 mm and 40 mm of air) — the notch behind it the air rises through (mm). */
+export const SHELF_VENT = 43;
+
+/**
+ * The shelves a column's appliances stand on (from and to up it, mm from the floor): one under each, but where it sits
+ * on the one below (a compact oven on its warming drawer) or on the column's bottom board.
+ */
+export function columnShelves(column: ApplianceColumn, plinth: number): [number, number][] {
+  const slots = columnSlots(column);
+  return slots
+    // (An oven's front frame comes over the shelf of the niche above it, as in its notice: 590 of niche for 595 of front.)
+    .filter((s, i) => s.bottom - 18 >= plinth + 18 && !(i > 0 && Math.abs(s.bottom - (slots[i - 1]!.bottom + slots[i - 1]!.size[1])) < 1))
+    .map((s): [number, number] => [s.bottom - 18, s.bottom]);
+}

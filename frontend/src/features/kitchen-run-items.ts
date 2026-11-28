@@ -41,8 +41,8 @@ export const APPLIANCES: ApplianceModel[] = [
   { model: "app-oven", role: "oven", name: "Four sous plan", kind: "base", widths: [600], cabinet: { layout: "none", shelves: 0 } },
   { model: "app-fridge", role: "fridge", name: "Colonne réfrigérateur", kind: "tall", widths: [600], cabinet: { layout: "door", shelves: 0 } },
   { model: "app-fridge-surround", role: "fridge-surround", name: "Habillage réfrigérateur américain", kind: "tall", widths: [700, 800, 900, 968, 1000, 1100, 1200], cabinet: null },
-  // The columns of built-in appliances (features/appliance-columns.ts), the plain oven column with its shelf as before.
-  ...APPLIANCE_COLUMNS.map((c): ApplianceModel => ({ model: c.model, role: "oven-column", name: c.name, kind: "tall", widths: [600], cabinet: { layout: "none", shelves: c.model === "app-oven-column" ? 1 : 0 } })),
+  // The columns of built-in appliances (features/appliance-columns.ts): no shelf spaced evenly, each appliance on its own.
+  ...APPLIANCE_COLUMNS.map((c): ApplianceModel => ({ model: c.model, role: "oven-column", name: c.name, kind: "tall", widths: [600], cabinet: { layout: "none", shelves: 0 } })),
   { model: "app-hood", role: "hood", name: "Hotte", kind: "wall", widths: [600, 900], cabinet: null },
   { model: "app-microwave", role: "microwave", name: "Micro-ondes", kind: "wall", widths: [600], cabinet: { layout: "none", shelves: 0 } },
 ];

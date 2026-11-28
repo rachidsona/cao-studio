@@ -2978,7 +2978,9 @@ opération existante.
     casseroliers, 1 : 2 : 2, là où 45 cm le permettent — `underOf`, gardé comme `layout` du meuble, que la 3D ne
     réécrit pas ; le fond découpé derrière les appareils, du bas du premier au haut du dernier, 1 cm en retrait des
     côtés — « Aération … », un usinage du fond, `ventCut` de `document/kitchen-plan.ts` —, pour la lame d'air que
-    les notices demandent derrière eux), hotte, micro-ondes (en meuble haut : posé sur son dessous, le modèle de 318 mm de
+    les notices demandent derrière eux ; chaque appareil sur sa tablette de 18, « Tablette … », arrêtée à 43 mm du dos
+    — le fond et 40 mm d'air —, sauf posé sur un autre ou sur le dessous, `columnShelves` ; plus d'étagère répartie
+    qui passait au milieu du four), hotte, micro-ondes (en meuble haut : posé sur son dessous, le modèle de 318 mm de
     profondeur, une porte relevable au-dessus, `wallMicrowave` ; son bas au-dessus de 1372 mm, le plan le signale),
     **habillage de réfrigérateur américain** (aussi dans
     l'onglet Colonnes : deux côtés toute hauteur dans la matière des façades, un caisson à portes de 40 cm en haut, le

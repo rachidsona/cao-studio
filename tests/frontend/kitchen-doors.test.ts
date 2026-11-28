@@ -11,7 +11,7 @@ import { cabinetPartNames } from "../../frontend/src/features/cabinet-parts";
 import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
 import { newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
-import { APPLIANCE_COLUMNS, columnSlots } from "../../frontend/src/features/appliance-columns";
+import { APPLIANCE_COLUMNS, SHELF_VENT, columnSlots } from "../../frontend/src/features/appliance-columns";
 
 /** A cabinet's door, as it stands in the model. */
 const doorOf = (fr: FrontsFeature, cab: CabinetFeature) => {
@@ -105,6 +105,23 @@ describe("portes de cuisine en façades", () => {
       expect(op.to[across]! - op.from[across]!, column.name).toBeCloseTo(cab.width - 2 * cab.thickness - 20, 3);
       expect(op.to[1 - across]! - op.from[1 - across]!, column.name).toBeCloseTo(cab.backThickness + 2, 3);
     }
+  });
+
+  it("chaque appareil d'une colonne sur sa tablette, arrêtée avant le fond pour l'air ; plus d'étagère au milieu du four", () => {
+    const shelves = (model: string) => {
+      const p = { ...KITCHEN_PLAN, model: "I" as const, lengthA: 3600, rest: { A: "end" as const }, runs: { A: [newItem([], model, 600)] } };
+      const layout = kitchenFromPlan(p);
+      return { unit: layout.units[0]!, boards: layout.boxes.filter((b) => b.name.startsWith("Tablette")) };
+    };
+    const oven = shelves("app-oven-column");
+    expect(oven.unit.shelves).toBe(0);
+    expect(oven.boards.map((b) => [b.from[2], b.to[2], b.carcass])).toEqual([[882, 900, true]]);
+    // Short of the back by its back panel and 40 mm of air (wall A: the back towards +y).
+    const [y0, y1] = [oven.boards[0]!.from[1], oven.boards[0]!.to[1]];
+    expect(Math.round(Math.abs(y1 - y0))).toBe(oven.unit.depth - SHELF_VENT - 2);
+    // A compact oven on its warming drawer: one shelf, under the drawer; the oven and the microwave over it: two.
+    expect(shelves("app-compact-warmer-column").boards.map((b) => b.to[2])).toEqual([900]);
+    expect(shelves("app-oven-microwave-column").boards.map((b) => b.to[2])).toEqual([720, 1328]);
   });
 
   it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {
