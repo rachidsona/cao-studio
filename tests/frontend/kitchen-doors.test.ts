@@ -10,7 +10,8 @@ import { frontsParts } from "../../frontend/src/features/fronts-parts";
 import { drillings } from "../../frontend/src/features/fronts-drillings";
 import { cabinetPartNames } from "../../frontend/src/features/cabinet-parts";
 import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
-import { newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
+import { modelOf, newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
+import { CATALOG } from "../../frontend/src/document/kitchen-catalog";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
 import { APPLIANCE_COLUMNS, SHELF_VENT, columnFronts, columnLines, columnSlots, columnUnit, lifts } from "../../frontend/src/features/appliance-columns";
 
@@ -180,6 +181,20 @@ describe("portes de cuisine en façades", () => {
     const handle = drillings(door, top, [], 0).filter((h) => h.radius < 5).map((h) => h.at[2]);
     expect(handle.length).toBe(2);
     expect((handle[0]! + handle[1]!) / 2).toBeCloseTo(door.from[2] + 150, 3);
+  });
+
+  it("le bas tiroir et 2 casseroliers du catalogue a les joints du bloc sous le four de la colonne voisine", () => {
+    const entry = CATALOG.find((e) => e.name === "Bas tiroir et 2 casseroliers" && e.width === 600)!;
+    expect(entry).toMatchObject({ kind: "base", layout: "drawers", drawers: 3, drawerShares: [1, 2, 2] });
+    const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [newItem([], modelOf(entry), 600), { ...newItem([], "app-oven-column", 600), layout: "drawers" }] }, made: {} });
+    const built = withKitchenBuilt(base.doc, base.id, {});
+    if (typeof built === "string") throw new Error(built);
+    const cabs = built.doc.features.filter((f): f is CabinetFeature => f.type === "cabinet");
+    const parts = cabs.map((c) => {
+      const fr = built.doc.features.find((f): f is FrontsFeature => f.type === "fronts" && f.cabinet === c.id && f.layout === "drawers")!;
+      return frontsParts(fr, c).filter((x) => x.role?.kind === "drawer").map((x) => [Math.round(x.from[2] * 10) / 10, Math.round(x.to[2] * 10) / 10]);
+    });
+    expect(parts[1]).toEqual(parts[0]);
   });
 
   it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {

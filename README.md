@@ -3295,7 +3295,8 @@ opération existante.
     portes, tiroirs, poignées, four, robinet de l'évier — tout calculé depuis ses cotes, aux tons du thème, les
     poignées en laiton), ce qu'il contient et ses cotes (« L 80 · H 87 · P 58 cm ») ; survoler une largeur redessine
     le meuble à cette largeur (`app/kitchen/unit-elevation.ts`).
-  - **Bas** : 1 porte (15 à 60 cm), 2 portes, 3, 4 et 5 tiroirs, 2 tiroirs et casserolier (deux petits tiroirs sur un grand,
+  - **Bas** : 1 porte (15 à 60 cm), 2 portes, 3, 4 et 5 tiroirs, tiroir et 2 casseroliers (1 : 2 : 2, aux joints du bloc sous le four d'une colonne d'appareils), 2 tiroirs et
+    casserolier (deux petits tiroirs sur un grand,
     `drawerShares` 1, 1, 2 : les tiroirs se partagent la hauteur selon leurs parts) et le même **sans dessus**, deux
     traverses de 9 cm reliant les côtés (`top: "rails"`, `railWidth` 90 ; le plan n'y découpe pas d'évier) ; sur tout
     caisson à traverses, celle de devant est couchée, celle de derrière **debout** (sur chant, de la largeur d'une

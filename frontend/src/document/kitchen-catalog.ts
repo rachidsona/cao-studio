@@ -81,6 +81,8 @@ export const CATALOG: CatalogEntry[] = [
   ...entries("base", "Bas 4 tiroirs", [300, 400, 500, 600, 800, 900], { layout: "drawers", drawers: 4, shelves: 0 }),
   ...entries("base", "Bas 5 tiroirs", [400, 600], { layout: "drawers", drawers: 5, shelves: 0 }),
   ...entries("base", "Bas casseroliers", [600, 800, 900], { layout: "drawers", drawers: 2, shelves: 0 }),
+  // A drawer over two pan drawers (1 : 2 : 2): the fronts under a column's oven have the same joints (features/appliance-columns.ts).
+  ...entries("base", "Bas tiroir et 2 casseroliers", [400, 500, 600, 800, 900], { layout: "drawers", drawers: 3, drawerShares: [1, 2, 2], shelves: 0 }),
   ...entries("base", "Bas tiroir et porte", [300, 400, 450, 500, 600], { layout: "door", shelves: 1, topDrawer: 150 }),
   ...entries("base", "Bas tiroir et 2 portes", [800, 900, 1000, 1200], { layout: "doors", shelves: 1, topDrawer: 150 }),
   ...entries("base", "Bas tiroirs à l'anglaise", [400, 500, 600, 800, 900], { layout: "doors", shelves: 0, innerDrawers: 3 }),
