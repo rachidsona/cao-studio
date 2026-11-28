@@ -58,14 +58,17 @@ export const kitchenStarted = (p: KitchenFloorPlan): boolean => Object.values(p.
 
 /**
  * The work done by hand on what the plan made, in its order: a cut under a hob or a sink placed from Électroménager,
- * a face pulled from a filler… — what takes one of its pieces as its target, and nothing else of it.
+ * a face pulled from a filler, a front of a unit deformed, pushed or turned on its own (« cb3#2 », « fr1#0 ») — what
+ * takes one of its pieces as its target, and nothing else of it. Made again, the kitchen keeps it: what one changes by
+ * hand on a unit stays its own.
  */
 function handWork(doc: CadDocument, made: Set<string>): Feature[] {
   const on = new Set(made);
   const work: Feature[] = [];
   for (const f of doc.features) {
     const target = "target" in f && typeof f.target === "string" ? f.target : undefined;
-    if (made.has(f.id) || !target || !on.has(target) || featureInputs(f).some((id) => id !== target && on.has(id))) continue;
+    const owner = target ? featureOfBody(target) : undefined;
+    if (made.has(f.id) || !target || !owner || !on.has(owner) || featureInputs(f).some((id) => featureOfBody(id) !== owner && on.has(featureOfBody(id)))) continue;
     work.push(f);
     on.add(f.id);
   }
@@ -77,13 +80,15 @@ function withWorkBack(doc: CadDocument, before: CadDocument, work: Feature[], ma
   const again = new Map<string, string>();
   let next = doc;
   for (const f of work) {
-    const old = (f as { target: string }).target;
+    const was = (f as { target: string }).target;
+    // A piece of it (« cb3#2 »): the same piece of the one made again.
+    const [old, part] = [featureOfBody(was), was.slice(featureOfBody(was).length)];
     const name = findFeature(before, old)?.name;
     const target = again.get(old) ?? made.find((id) => findFeature(next, id)?.name === name);
     if (!target) continue;
     const id = findFeature(next, f.id) ? uniqueId(next, f.id.replace(/\d+$/, "")) : f.id;
     again.set(f.id, id);
-    next = { ...next, features: [...next.features, { ...f, id, target: latestBody(next, target) } as Feature] };
+    next = { ...next, features: [...next.features, { ...f, id, target: part ? `${target}${part}` : latestBody(next, target) } as Feature] };
     // Its name and its look, as they were.
     const own = (key: string) => featureOfBody(key) === f.id;
     const moved = <T>(record: Record<string, T> | undefined) => Object.fromEntries(Object.entries(record ?? {}).filter(([key]) => own(key)).map(([key, v]) => [id + key.slice(f.id.length), v]));

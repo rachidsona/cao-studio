@@ -23,11 +23,13 @@ export function bindStripHover(root: HTMLElement, viewport: Viewport, editor: Ed
     // A corner unit (its panel, its door) or a casquette caisson: the cabinet the plan made of that name, and its fronts.
     const named = node?.dataset.unitName ?? node?.dataset.capName;
     const cabinet = named && open ? (kitchenPlanIn(editor.doc, open.plan)?.made?.[open.run] ?? []).find((id) => findFeature(editor.doc, id)?.type === "cabinet" && findFeature(editor.doc, id)?.name === named) : undefined;
+    // A corner in L, made board by board (« … — côté »): all its boards, of each run.
+    const boards = named && open ? Object.values(kitchenPlanIn(editor.doc, open.plan)?.made ?? {}).flat().filter((id) => findFeature(editor.doc, id)?.name.startsWith(`${named} — `)) : [];
     const cabinets = item && open ? runCabinets(editor.doc, open.plan, open.run).filter((c) => c.item === item) : [];
     // A caisson in Répartition: its panels, doors and drawers, made on its sketch.
     const sketch = item && open ? kitchenPlanIn(editor.doc, open.plan)?.runs?.[open.run]?.find((i) => i.id === item)?.furnished : undefined;
     const held = sketch ? viewport.displayedBodies.filter((id) => (findFeature(editor.doc, featureOfBody(bodyOrigin(editor.doc, id))) as { sketch?: string } | undefined)?.sketch === sketch) : [];
-    const bodies = [...cabinets.flatMap((c) => cabinetBodies(editor.doc, viewport.displayedBodies, c.cabinet)), ...held, ...(cabinet ? cabinetBodies(editor.doc, viewport.displayedBodies, cabinet) : [])];
+    const bodies = [...cabinets.flatMap((c) => cabinetBodies(editor.doc, viewport.displayedBodies, c.cabinet)), ...held, ...(cabinet ? cabinetBodies(editor.doc, viewport.displayedBodies, cabinet) : []), ...viewport.displayedBodies.filter((id) => boards.includes(featureOfBody(bodyOrigin(editor.doc, id))))];
     if (!bodies.length && !lit) return;
     viewport.setHoverHighlight(bodies.length ? { bodies } : null);
     lit = bodies.length > 0;
@@ -54,7 +56,7 @@ export function bindStripHover(root: HTMLElement, viewport: Viewport, editor: Ed
       const strip = owner && owner.plan === open?.plan ? root.querySelector(`[data-run-strip="${CSS.escape(owner.run)}"]`) : null;
       // A corner unit or a casquette caisson: by the name of its cabinet.
       const f = feature ? findFeature(editor.doc, feature) : undefined;
-      const name = (f?.type === "fronts" ? findFeature(editor.doc, f.cabinet) : f)?.name;
+      const name = (f?.type === "fronts" ? findFeature(editor.doc, f.cabinet) : f)?.name.split(" — ")[0];
       ring((owner?.item ? strip?.querySelector<SVGElement>(`[data-item="${CSS.escape(owner.item)}"], [data-held="${CSS.escape(owner.item)}"]`) : null) ?? (name && strip ? strip.querySelector<SVGElement>(`[data-unit-name="${CSS.escape(name)}"], [data-cap-name="${CSS.escape(name)}"]`) : null) ?? null);
     });
   });

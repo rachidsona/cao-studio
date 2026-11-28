@@ -263,9 +263,8 @@ export class MoveTool extends PanelTool {
     if (this.sketch) return moveSketchPlane(this.sketch, this.translate);
     if (this.cabinet) return { ...this.cabinet, origin: this.cabinet.origin.map((v, i) => Number((v + this.translate[i]!).toFixed(3))) as Vec3 };
     const translate = this.translate.map((x) => Number(x.toFixed(6))) as Vec3;
-    // A piece alone of what a plan made (but a shelf of a Répartition, moved in its division): its plan would make it again where it was.
-    const doc = this.ctx.doc();
-    const owned = !this.editing && !shelfMovedBy(doc, this.subject.id, translate) && plannedRefusal(doc, [this.subject.id], this.copies > 0 ? "sa copie" : "son déplacement seul");
+    // A copy of a piece a plan made: the plan would make the piece again, its copy gone with it (a move alone, it keeps).
+    const owned = this.copies > 0 && !this.editing && plannedRefusal(this.ctx.doc(), [this.subject.id], "sa copie");
     if (owned) return owned;
     if (this.copies > 0 && !this.editing) return { ...this.copy, type: "array", targets: [this.subject.id], step: translate, count: this.copies };
     return { id: this.id, type: "move", name: this.name, target: this.subject.id, translate } satisfies MoveFeature;

@@ -82,7 +82,7 @@ export function wallReach(p: KitchenFloorPlan, run: KitchenRun, side: Joint): nu
   const joint = jointOf(run, side);
   const kind = wallCornerKind(p, joint);
   if (kind === "none") return kitchenSizes(p).corner;
-  if (kind === "l") return wallArm(p, joint);
+  if (kind === "l" || kind === "lcase") return wallArm(p, joint);
   return wallCorner(p) + (run[side] === "pass" ? wallCornerDoor(p, joint) : 0);
 }
 

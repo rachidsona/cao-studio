@@ -218,7 +218,7 @@ export interface KitchenFloorPlan {
   /** By corner (document/kitchen-corners.ts): dead, a blind corner unit with a shelf or LeMans trays, an L unit 90 × 90. */
   corners?: Partial<Record<"left" | "right", "dead" | "unit" | "lemans" | "magic" | "l" | "lcase" | "carousel" | "diagonal">>;
   /** By corner, up in the wall row: nothing, a wall corner unit with a door, or an L (document/kitchen-corners.ts). */
-  wallCorners?: Partial<Record<"left" | "right", "none" | "unit" | "l">>;
+  wallCorners?: Partial<Record<"left" | "right", "none" | "unit" | "l" | "lcase">>;
   /** By corner, its sizes as set (mm): the base corner unit's door or its L's side, the wall one's door or side; the look of its door, low and up, as set in Façades. */
   cornerSizes?: Partial<Record<"left" | "right", { door?: number; arm?: number; wallDoor?: number; wallArm?: number; shelves?: number; wallShelves?: number; divider?: boolean; look?: CornerDoorLook; wallLook?: CornerDoorLook }>>;
   room?: { id: string; wall: number };

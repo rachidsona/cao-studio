@@ -81,7 +81,7 @@ export function cornerChoice(plan: KitchenFloorPlan, run: KitchenRun, unit: Disp
       const [low, up] = [cornerSide(plan, run, side), wallCornerSide(plan, run, side)];
       // Its size: the door of a blind corner unit, the side of an L.
       const lowSize = isDoorCorner(chosen) ? sizeField("Porte du meuble d'angle", "door", cornerDoor(plan, joint), limits.door, unit, (mm) => set({ door: mm }), refresh) : isLCorner(chosen) ? sizeField("Côté du L, depuis le mur", "arm", lArm(plan, joint), limits.arm, unit, (mm) => set({ arm: mm }), refresh) : null;
-      const highSize = high === "unit" ? sizeField("Porte du haut d'angle", "wallDoor", wallCornerDoor(plan, joint), limits.wallDoor, unit, (mm) => set({ wallDoor: mm }), refresh) : high === "l" ? sizeField("Côté du L haut, depuis le mur", "wallArm", wallArm(plan, joint), limits.wallArm, unit, (mm) => set({ wallArm: mm }), refresh) : null;
+      const highSize = high === "unit" ? sizeField("Porte du haut d'angle", "wallDoor", wallCornerDoor(plan, joint), limits.wallDoor, unit, (mm) => set({ wallDoor: mm }), refresh) : high === "l" || high === "lcase" ? sizeField("Côté du L haut, depuis le mur", "wallArm", wallArm(plan, joint), limits.wallArm, unit, (mm) => set({ wallArm: mm }), refresh) : null;
       return el(
         "div",
         { class: "space-y-1 border border-gray-200 p-1.5 dark:border-gray-700", "data-corner-choice": joint },

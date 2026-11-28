@@ -120,7 +120,7 @@ export function diagonalCorner(name: string, at: At, arm: number, depth: number,
  * end of the arm of the run that passes, and of the other's; 0: square). Its folding door and its plinth are the runs'
  * (document/kitchen-plan-build.ts, from its corner's fronts), as the L corner unit's.
  */
-export function lCorner(name: string, at: At, arm: number, depth: number, [z0, z1]: [number, number], notch: [number, number], { shelves, divider }: { shelves: number; divider?: boolean }, box: BoxOf): void {
+export function lCorner(name: string, at: At, arm: number, depth: number, [z0, z1]: [number, number], notch: [number, number], { shelves, divider }: { shelves: number; divider?: boolean }, box: BoxOf, hung = false): void {
   const put: BoxOf = (label, kind, where, extra) => box(`${name} — ${label}`, kind, where, { ...extra, corner: true, carcass: true });
   const plate = (label: string, z: number, inner = 0, back = 0) => {
     const s = shaped(at, [[back, back], [arm - inner, back], [arm - inner, depth], [depth, depth], [depth, arm - inner], [back, arm - inner]], z, z + T);
@@ -152,9 +152,11 @@ export function lCorner(name: string, at: At, arm: number, depth: number, [z0, z
     const [q0, q1] = [p(0, 0), p(depth, T)];
     const axis = Math.abs(p(1, 0)[0] - p(0, 0)[0]) > 0.5 ? 0 : 1;
     const x = (w: number) => p(w, 0)[axis]!;
-    const n = z0 > 0 && cut > 0 ? Math.min(cut, depth - T) : 0;
-    const points: [number, number][] = n ? [[x(0), 0], [x(depth - n), 0], [x(depth - n), z0], [x(depth), z0], [x(depth), z1 - T], [x(0), z1 - T]] : [[x(0), 0], [x(depth), 0], [x(depth), z1 - T], [x(0), z1 - T]];
-    put(label, "panel", [[Math.min(q0[0], q1[0]), Math.min(q0[1], q1[1]), 0], [Math.max(q0[0], q1[0]), Math.max(q0[1], q1[1]), z1 - T]], { profile: { along: axis as 0 | 1, points } });
+    // Down to the floor, notched for the plinth; a wall unit's (`hung`) from its bottom to under its top.
+    const foot = hung ? z0 : 0;
+    const n = !hung && z0 > 0 && cut > 0 ? Math.min(cut, depth - T) : 0;
+    const points: [number, number][] = n ? [[x(0), 0], [x(depth - n), 0], [x(depth - n), z0], [x(depth), z0], [x(depth), z1 - T], [x(0), z1 - T]] : [[x(0), foot], [x(depth), foot], [x(depth), z1 - T], [x(0), z1 - T]];
+    put(label, "panel", [[Math.min(q0[0], q1[0]), Math.min(q0[1], q1[1]), foot], [Math.max(q0[0], q1[0]), Math.max(q0[1], q1[1]), z1 - T]], { profile: { along: axis as 0 | 1, points } });
   };
   side("côté", true, arm - T, notch[0]);
   side("côté (2)", false, arm - T, notch[1]);

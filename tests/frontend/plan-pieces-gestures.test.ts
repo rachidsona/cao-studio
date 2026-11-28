@@ -79,3 +79,33 @@ describe("copie liée et pièce seule sur une pièce du plan", () => {
     expect(plannedRefusal(zone.doc, [panel.id], "sa copie liée")).toMatch(/Plan de dressing : ce geste \(sa copie liée\) serait perdu/);
   });
 });
+
+describe("une modification faite sur une pièce d'un meuble du plan reste la sienne", () => {
+  it("une façade déformée seule, puis déplacée : la cuisine refaite, elle l'est toujours, sur la façade du même meuble", () => {
+    const { doc, plan } = kitchen(false);
+    const fronts = doc.features.find((f) => f.type === "fronts")!;
+    const shaped = { ...doc, features: [...doc.features,
+      { id: "md1", type: "modifier", name: "Déformation 1", target: `${fronts.id}#0`, kind: "face-scale", amount: 0, face: { ref: { normal: [0, -1, 0], point: [0, 0, 0] }, scale: [0.9, 1] } },
+      { id: "mv9", type: "move", name: "Déplacement 9", target: "md1", translate: [0, -5, 0] },
+    ] } as unknown as CadDocument;
+    const again = withKitchenBuilt(shaped, plan, { worktopHeight: 910 });
+    if (typeof again === "string") throw new Error(again);
+    const now = again.doc.features.find((f) => f.type === "fronts" && f.name === fronts.name)!;
+    const md = again.doc.features.find((f) => f.type === "modifier") as { target: string } | undefined;
+    expect(md?.target).toBe(`${now.id}#0`);
+    const mv = again.doc.features.find((f) => f.type === "move") as { target: string } | undefined;
+    expect(mv?.target).toBe((again.doc.features.find((f) => f.type === "modifier") as { id: string }).id);
+  });
+
+  it("un panneau d'un caisson en Répartition déplacé seul le reste quand son caisson est refait plus large", () => {
+    const { doc, plan } = kitchen(true);
+    const sketch = kitchenPlanIn(doc, plan)!.runs!.A!.find((i) => i.id === "u1")!.furnished!;
+    const shelf = doc.features.find((f) => f.type === "extrude" && f.sketch === sketch && /^Étagère/.test(f.name))!;
+    const moved = { ...doc, features: [...doc.features, { id: "mv1", type: "move", name: "Déplacement 1", target: shelf.id, translate: [0, -20, 0] }] } as CadDocument;
+    const wide = withKitchenBuilt(moved, plan, { runs: { ...kitchenPlanIn(moved, plan)!.runs, A: kitchenPlanIn(moved, plan)!.runs!.A!.map((i) => (i.id === "u1" ? { ...i, width: 700 } : i)) } });
+    if (typeof wide === "string") throw new Error(wide);
+    const mv = wide.doc.features.find((f) => f.id === "mv1") as { target: string } | undefined;
+    expect(mv).toBeDefined();
+    expect(wide.doc.features.find((f) => f.id === mv!.target)?.name).toMatch(/^Étagère/);
+  });
+});

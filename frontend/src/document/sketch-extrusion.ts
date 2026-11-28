@@ -12,8 +12,11 @@ import { withModulesFollowing } from "./module-follow";
 import { syncPartitionDoors } from "./partition-doors";
 import { featureInputs, featureOfBody, PART_SEPARATOR, type BodyInfo, type CadDocument, type Feature, type NicheFeature, type SketchFeature } from "./types";
 
-/** What the workshop puts on a panel — drillings, chamfers, fillets, machinings —: carried to the panel made again in its place. */
-const WORK = new Set<Feature["type"]>(["hole", "chamfer", "fillet", "machining"]);
+/**
+ * What is done by hand on a panel — drillings, chamfers, fillets, machinings, a move, a turn, an alignment, a
+ * deformation —: carried to the panel made again in its place, so that a change made on a piece stays its own.
+ */
+const WORK = new Set<Feature["type"]>(["hole", "chamfer", "fillet", "machining", "move", "rotate", "align", "modifier"]);
 
 /**
  * The work done on the bodies a step makes again (a hole, then a chamfer on the holed panel…), in its order, with what

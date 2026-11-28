@@ -31,6 +31,7 @@ export const WALL_CORNER_KINDS: Record<WallCornerKind, { label: string; summary:
   none: { label: "Rien en haut", summary: "Les meubles hauts s'arrêtent avant l'angle." },
   unit: { label: "Haut d'angle à porte", summary: "Un panneau devant l'angle et une porte (30 cm d'origine), sur le mur qui passe." },
   l: { label: "Haut d'angle en L", summary: "Un caisson sur chaque mur (60 cm d'origine), porte pliante." },
+  lcase: { label: "Caisson haut d'angle en L", summary: "Un seul caisson en L sur les deux murs (60 cm d'origine), comme le caisson d'angle en L du bas : dessous, étagères et dessus en L, un fond contre chaque mur, un côté au bout de chaque bras, porte pliante ouverte à plat (180°)." },
 };
 
 /** A corner's settings, as the plan keeps them. */
@@ -189,7 +190,13 @@ export function wallCornerSide(p: KitchenFloorPlan, run: KitchenRun, side: Joint
     return { kind: k, name: `${name} ${tag}`, from, to };
   };
   const out: CornerSide = { kind, name: `${WALL_CORNER_KINDS[kind].label} ${tag}`, cabinet: null, shelves: 2, fronts: [], trays: [] };
-  if (kind === "l") {
+  if (kind === "lcase") {
+    // One caisson in L, as the low one (document/kitchen-shaped.ts): its boards made by the run that passes.
+    const arm = wallArm(p, joint);
+    out.span = span(end === "pass" ? 0 : W, arm);
+    out.name = `Caisson haut d'angle en L ${tag}`;
+    out.fronts.push(front("door", "Porte pliante haute", W + FRONT + 1.5, arm - 1.5));
+  } else if (kind === "l") {
     const arm = wallArm(p, joint);
     out.cabinet = span(end === "pass" ? 0 : W, arm);
     out.name = `Haut d'angle en L ${tag}`;
@@ -201,8 +208,8 @@ export function wallCornerSide(p: KitchenFloorPlan, run: KitchenRun, side: Joint
     out.fronts.push(front("blind", "Panneau d'angle haut", 0, wc), front("door", "Porte d'angle haute", wc + 1.5, wc + door - 1.5));
   } else out.fronts.push(front("filler", "Fileur d'angle haut", W + FRONT, wc));
   const own = p.cornerSizes?.[joint]?.wallShelves;
-  if (out.cabinet && own !== undefined) out.shelves = Math.max(0, Math.min(CORNER_SHELVES, own));
-  return out;
+  if ((out.cabinet || out.span) && own !== undefined) out.shelves = Math.max(0, Math.min(CORNER_SHELVES, own));
+  return out.cabinet ? { ...out, span: out.cabinet } : out;
 }
 
 const WALL = 'class="stroke-gray-500 dark:stroke-gray-400" stroke-width="5" stroke-linecap="square"';

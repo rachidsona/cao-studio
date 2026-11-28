@@ -12,8 +12,9 @@
  * haut des caissons (features/kitchen-run-items.ts `itemSize`). Pur.
  */
 import { wallCornerSide } from "./kitchen-corners";
-import { CAP, capProblem, FRONT, kitchenSizes, type KitchenRun } from "./kitchen-plan-shapes";
-import type { KitchenFloorPlan } from "./types";
+import { CAP, capProblem, FRONT, jointOf, kitchenSizes, runAt, wallArm, type KitchenRun } from "./kitchen-plan-shapes";
+import { lCorner } from "./kitchen-shaped";
+import type { KitchenFloorPlan, Vec3 } from "./types";
 import { applianceOf, isFiller, itemSize, type RunFill } from "../features/kitchen-run-items";
 import type { Band, BoxOf, CabinetOf } from "./kitchen-plan-build";
 
@@ -111,7 +112,11 @@ export function kitchenCap(p: KitchenFloorPlan, run: KitchenRun, fill: RunFill, 
 }
 
 /** One caisson of a casquette in caissons: its key (`capSkip`), its name, along the run, how deep, from where up, its folding door. */
-export interface CapUnit { key: string; name: string; u: number; w: number; d: number; z: number; fold: boolean; over: string }
+export interface CapUnit {
+  key: string; name: string; u: number; w: number; d: number; z: number; fold: boolean; over: string;
+  /** Over a « Caisson haut d'angle en L »: a caisson in L too — its corner (`pass`: the run that carries it), its arm from the corner's wall. */
+  ell?: { side: "left" | "right"; arm: number; pass: boolean };
+}
 
 /**
  * Where the caissons of a casquette in caissons stand over a run (`ceiling`: none where it is too low, said in `notes`),
@@ -124,7 +129,14 @@ export function capUnitSpans(p: KitchenFloorPlan, run: KitchenRun, fill: RunFill
   const skip = new Set(p.capSkip ?? []);
   // Against the run that passes in a corner up there: its corner caisson, as deep as the others, takes the room before
   // its door; this run's caissons start beyond it.
-  const taken = (["left", "right"] as const).filter((side) => run[side] === "stop" && wallRow && wallCornerSide(p, run, side)).map((side): [number, number] => (side === "left" ? [-Infinity, deep + FRONT] : [L - deep - FRONT, Infinity]));
+  // Over a caisson in L up there, the casquette's corner is one too, as deep as the others: its arms longer by what it
+  // has over the wall unit's depth, its door as wide as the one under it; on both runs, the caissons start beyond it.
+  const ells = (["left", "right"] as const).filter((side) => wallRow && wallCornerSide(p, run, side)?.kind === "lcase");
+  const armOf = (side: "left" | "right") => wallArm(p, jointOf(run, side)) + Math.max(0, deep - p.wallDepth);
+  const taken = [
+    ...(["left", "right"] as const).filter((side) => run[side] === "stop" && wallRow && wallCornerSide(p, run, side) && !ells.includes(side)).map((side): [number, number] => (side === "left" ? [-Infinity, deep + FRONT] : [L - deep - FRONT, Infinity])),
+    ...ells.map((side): [number, number] => (side === "left" ? [-Infinity, armOf(side)] : [L - armOf(side), Infinity])),
+  ];
   const out: CapUnit[] = [];
   /** The caisson over `u0`…`u0 + w0` (out of the room a corner caisson takes), unless taken away. */
   const put = (key: string, name: string, u0: number, w0: number, d: number, z: number, over: string, fold = false) => {
@@ -142,8 +154,19 @@ export function capUnitSpans(p: KitchenFloorPlan, run: KitchenRun, fill: RunFill
   // shortcut: one lift-up door across the whole arm, the part behind the other run's caissons included; a door over
   // the open part alone would come with a front of its own.
   const top = kitchenSizes(p).wallTop;
+  for (const side of ells) {
+    const arm = armOf(side);
+    const [u, w] = run[side] === "pass" ? [side === "left" ? 0 : L - arm, arm] : [side === "left" ? deep + FRONT : L - arm, arm - deep - FRONT];
+    const key = `${run.id}:angle-${side}`;
+    if (w < 100 || skip.has(key)) continue;
+    if (top + h > ceiling + 0.5) {
+      notes.push(`Casquette ${run.id} : ${Math.round(ceiling - top)} mm entre le haut d'angle et le plafond, moins que les ${h} mm d'un caisson — pas de caisson là.`);
+      continue;
+    }
+    out.push({ key, name: `Casquette d'angle en L ${Math.round(arm)} (${run.id}${side === "right" ? " droite" : ""})`, u, w, d: deep, z: top, fold: false, over: "le caisson haut d'angle en L", ell: { side, arm, pass: run[side] === "pass" } });
+  }
   for (const side of ["left", "right"] as const) {
-    const arm = wallRow ? wallCornerSide(p, run, side)?.cabinet : null;
+    const arm = wallRow && !ells.includes(side) ? wallCornerSide(p, run, side)?.cabinet : null;
     if (arm) put(`angle-${side}`, `Casquette d'angle ${Math.round(arm[1] - arm[0])} (${run.id}${side === "right" ? " droite" : ""})`, arm[0], arm[1] - arm[0], deep, top, "le meuble haut d'angle", true);
   }
   for (const pl of fill.placed) {
@@ -167,8 +190,20 @@ function capUnits(p: KitchenFloorPlan, run: KitchenRun, fill: RunFill, wallRow: 
   if (!cabinet) return;
   const [h, gap] = [p.capHeight ?? CAP.unit, p.capGap ?? 0];
   // Each on its finishing panel when there is a gap.
+  const [o, e] = [runAt(run, 0, 0), runAt(run, 1, 0)];
+  const along: Vec3 = [e[0] - o[0], e[1] - o[1], 0];
+  const out: Vec3 = [run.zone.run.normal[0], run.zone.run.normal[1], 0];
   for (const c of capUnitSpans(p, run, fill, wallRow, ceiling, notes)) {
     if (gap > 0) box(`Panneau sous ${c.name}`, "panel", band(c.u, c.u + c.w, 0, c.d + FRONT, c.z, c.z + gap));
+    if (c.ell) {
+      // As the caisson in L under it: its boards on the run that carries the corner, a leaf of its folding door (opening flat) on each run.
+      const { side, arm, pass } = c.ell;
+      const L = run.length;
+      if (pass) lCorner(c.name, (u, a) => runAt(run, side === "left" ? u : L - u, run.back + a), arm, c.d, [c.z + gap, c.z + h], [0, 0], { shelves: 0 }, box, true);
+      const [a, b] = side === "left" ? [c.d + FRONT + 1.5, arm - 1.5] : [L - arm + 1.5, L - c.d - FRONT - 1.5];
+      box(`Porte pliante ${c.name}`, "panel", band(a, b, c.d, c.d + FRONT, c.z + gap + 1.5, c.z + h - 1.5), { corner: true, door: { hinge: (side === "left" ? along : along.map((v) => -v)) as Vec3, out, angle: 180 } });
+      continue;
+    }
     cabinet(c.name, c.u, c.w, c.d, c.z + gap, h - gap, { plinth: 0, shelves: 0, layout: "door", side: "top", ...(c.fold ? { fold: true } : {}) });
   }
 }

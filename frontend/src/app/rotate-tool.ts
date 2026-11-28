@@ -12,7 +12,6 @@
  * Whole pieces of furniture turned around the vertical (the smart snapping on) do not land in another body nor in a
  * wall, as Déplacer: the pivot is moved so that they arrive flush beside the nearest (features/turn-clear.ts).
  */
-import { plannedRefusal } from "../document/plan-owned";
 import { bodyLabel, findFeature } from "../document/operations";
 import { roomKeepOuts, wallBody } from "../document/cabinet-clear";
 import { PART_SEPARATOR, type Axis, type Feature, type RotateFeature, type SketchFeature, type Vec3 } from "../document/types";
@@ -104,8 +103,6 @@ export class RotateTool extends PanelTool {
   protected feature(): Feature | string {
     if (this.targets.length === 0 && this.sketches.length === 0) return "Cliquez les corps ou les esquisses à tourner.";
     if (Math.abs(this.angle) < 1e-6) return "Donnez un angle.";
-    const owned = !this.editing && plannedRefusal(this.ctx.doc(), [...this.targets, ...this.sketches], "sa rotation");
-    if (owned) return owned;
     return this.features()[0] ?? "Ces esquisses ne tournent que dans leur plan : choisissez l'axe perpendiculaire à leur plan.";
   }
 

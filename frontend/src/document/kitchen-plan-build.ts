@@ -8,7 +8,7 @@
  */
 import { cabinetAxes } from "./kitchen-catalog";
 import { cornerNotches, cornerSide, kickOf, wallCornerSide, type CornerSide } from "./kitchen-corners";
-import { FRONT, jointOf, kitchenRuns, kitchenSizes, lArm, runAt, runGeometry, skewNotes, wallCorner, zoneSpan, type KitchenRun } from "./kitchen-plan-shapes";
+import { FRONT, jointOf, kitchenRuns, kitchenSizes, lArm, runAt, runGeometry, skewNotes, wallArm, wallCorner, zoneSpan, type KitchenRun } from "./kitchen-plan-shapes";
 import type { CornerDoorLook, KitchenFloorPlan, Vec3 } from "./types";
 import { ergonomics } from "../features/kitchen-appliances";
 import { originOf, type KitchenBox, type KitchenLayout, type KitchenUnit } from "../features/kitchen-layout";
@@ -139,7 +139,7 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
         const size = itemSize(p, pl.item, entry);
         // A column of appliances (features/appliance-columns.ts): fronts round them, each on its shelf, notched for the air.
         const column = role === "oven-column" ? columnOf(pl.item.model) : undefined;
-        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, size.height, look.side, underOf(pl.item.layout), { plinth: s.plinth, base: s.base }) : {}) });
+        cabinet(name, at, w, size.depth, 0, size.height, { plinth, ...look, ...(column ? columnUnit(column, size.height, look.side, underOf(pl.item.layout), { plinth: s.plinth, base: s.base, gorge: p.frontLook?.handles === "gorge" }, at + w / 2 < run.length / 2 ? "left" : "right") : {}) });
         if (role === "fridge") {
           places.fridge ??= front(pl);
           // The built-in fridge in its column, behind the column's door.
@@ -302,14 +302,14 @@ function corners(p: KitchenFloorPlan, run: KitchenRun, off: [number, number], wa
     const high = wallRow ? wallCornerSide(p, run, side) : null;
     if (high) {
       const [W, H] = [p.wallDepth, s.wallTop - s.wallBottom];
-      const mark = high.cabinet ? { corner: true } : {};
-      const highEdit = high.kind === "l" ? { joint, key: "wallArm" as const, less: pass ? 0 : -W } : { joint, key: "wallDoor" as const, less: wallCorner(p) };
+      const mark = high.cabinet || high.kind === "lcase" ? { corner: true } : {};
+      const highEdit = high.kind === "l" || high.kind === "lcase" ? { joint, key: "wallArm" as const, less: pass ? 0 : -W } : { joint, key: "wallDoor" as const, less: wallCorner(p) };
       const highDoor = hung(high, own?.wallLook);
-      if (high.cabinet) cabinet(high.name, high.cabinet[0], high.cabinet[1] - high.cabinet[0], W, s.wallBottom, H, { plinth: 0, shelves: high.shelves, ...highDoor, corner: true, cornerEdit: highEdit });
+      if (high.cabinet) cabinet(high.name, high.cabinet[0], high.cabinet[1] - high.cabinet[0], W, s.wallBottom, H, { plinth: 0, shelves: high.shelves, ...highDoor, corner: true, cornerEdit: highEdit }); else if (high.kind === "lcase" && pass) lCorner(high.name, (u, a) => runAt(run, side === "left" ? u : run.length - u, run.back + a), wallArm(p, joint), W, [s.wallBottom, s.wallTop], [0, 0], high, box, true);
       for (const f of high.fronts) {
         if (f.kind === "door" && highDoor.layout === "door") continue;
         const inset = f.kind === "door" ? 1.5 : 0;
-        box(f.name, f.kind === "filler" ? "filler" : "panel", band(f.from, f.to, W, W + FRONT, s.wallBottom + inset, s.wallTop - inset), f.kind === "door" ? { ...mark, ...door } : mark);
+        box(f.name, f.kind === "filler" ? "filler" : "panel", band(f.from, f.to, W, W + FRONT, s.wallBottom + inset, s.wallTop - inset), f.kind === "door" ? { ...mark, ...door, ...(high.kind === "lcase" ? { door: { ...door.door, angle: 180 } } : {}) } : mark);
       }
     }
     // Two trays, low and half way up, on their fitting.

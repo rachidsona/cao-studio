@@ -2783,8 +2783,13 @@ opération existante.
     calque « Quincaillerie », hors débit et devis. Le meuble d'angle choisi se bâtit même sur un linéaire
     encore vide, et la bande de face le dessine. Ses cotes se règlent : la **porte** du meuble d'angle (30 à 60 cm)
     ou le **côté du L** depuis le mur. **En haut**, chaque angle reçoit aussi, au choix, rien, un **haut d'angle à
-    porte** (panneau devant l'angle et porte de 30 cm, sur le mur qui passe ; un fileur sur l'autre) ou un **haut
-    d'angle en L** (60 × 60), porte ou côté réglables ; les hauts des deux murs s'arrêtent contre lui.
+    porte** (panneau devant l'angle et porte de 30 cm, sur le mur qui passe ; un fileur sur l'autre), un **haut
+    d'angle en L** (60 × 60), porte ou côté réglables, ou un **caisson haut d'angle en L** (`lcase`), comme celui du
+    bas : un seul caisson en L bâti planche par planche (`lCorner`, ses côtés du bas des hauts au dessus), étagères en
+    L (deux d'origine), un fond contre chaque mur, sa porte pliante ouverte à plat ; les hauts des deux murs s'arrêtent
+    contre lui. Avec une **casquette en caissons**, au-dessus d'un caisson haut d'angle en L se pose un **caisson de
+    casquette en L** (`capUnitSpans` de `document/kitchen-cap.ts`), aussi profond que les autres (58 cm), ses bras
+    allongés d'autant pour que sa porte pliante soit aussi large que celle du dessous.
   - **Réglages de l'Implantation** : le plan a aussi le **socle**, l'**épaisseur du plan de travail**, la
     **crédence** et les **plinthes** (bâtis), le **retour du plan aux bouts libres** (le côté qui se voit d'un
     linéaire, d'une péninsule ou d'un îlot couvert jusqu'au sol dans la matière du plan, là où les meubles vont
@@ -2873,13 +2878,14 @@ opération existante.
   - **La longueur d'un caisson changée dans la 3D** (Prolonger élément, l'outil Répartition) passe à sa place dans le
     linéaire (`caissonsResized`), le vide gardé après lui prenant la différence ; refusée si elle ferait sortir un
     meuble (le caisson reprend alors sa largeur).
-  - **Les gestes de la 3D sur les pièces d'un plan** (`document/plan-owned.ts`) : une pièce cachée le reste quand son
-    plan la refait (un meuble, un panneau d'un caisson en Répartition). Tourner, Miroir et Déformer refusent une pièce
-    d'un plan de cuisine ou de dressing, en disant où la changer : le plan effaçait leur effet sans un mot. Un meuble
-    du plan n'a plus « ↻ » ni le glisser libre (Maj) : il regarde toujours la pièce, le long de son mur. La copie
-    liée et « La pièce seule » (Déplacer, Coller par face, Aligner) sont refusées de même sur une pièce d'un plan —
-    pour un autre meuble pareil : « ⧉ Dupliquer », Ctrl + C / Ctrl + V sur la bande ; une étagère d'une Répartition
-    se déplace toujours seule, dans sa division.
+  - **Une modification faite sur une pièce d'un plan reste la sienne** (`handWork`, `document/kitchen-floor.ts` ;
+    `document/sketch-extrusion.ts`) : une façade, un côté, une planche déformés, poussés, tournés, alignés ou
+    déplacés seuls — ou percés, chanfreinés, usinés — le restent quand le plan refait la cuisine ou la Répartition :
+    sur la même pièce du même meuble, refaite. Une pièce cachée le reste aussi. Miroir, la copie liée et les copies de
+    Déplacer refusent une pièce d'un plan, en disant où faire (`document/plan-owned.ts`) : une copie partirait avec
+    l'original refait — pour un autre meuble pareil : « ⧉ Dupliquer », Ctrl + C / Ctrl + V sur la bande. Un meuble du
+    plan n'a plus « ↻ » ni le glisser libre (Maj) : il regarde toujours la pièce, le long de son mur. La hauteur (d'un
+    haut, d'une colonne) et la profondeur d'un caisson en Répartition changées dans la 3D passent au plan.
   - **Le travail d'atelier tient sur une Répartition refaite** (`document/sketch-extrusion.ts`) : perçages, chanfreins,
     congés et usinages posés sur ses panneaux passent au panneau refait à leur place (même sorte, même rang), avec
     leur matière, leur nom et leur état caché — une zone de dressing allongée, un caisson élargi les gardent.
