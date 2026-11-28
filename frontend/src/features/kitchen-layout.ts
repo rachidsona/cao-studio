@@ -95,12 +95,13 @@ export interface KitchenUnit {
   facade?: FrontStyle;
   /** Its door on part of its width only, from and to across it (a corner unit's, beside its panel: features/fronts-parts.ts). */
   span?: [number, number];
-  /** The back opened behind its appliances, from and to up it (mm from its bottom): the air they need behind them. */
+  /** The back opened behind its appliances, from and to up it (mm from its bottom): the air they need behind them. An
+   * appliance column's: handleless only where it says, under its appliances (document/kitchen-plan.ts). */
   vent?: [number, number];
   /** Its door on part of its height only (an oven column's, over its oven). */
   rise?: [number, number];
   /** More fronts on the same cabinet, each its own (a column's, under or between its appliances): doors, or drawers. */
-  more?: (Pick<KitchenUnit, "side" | "span" | "rise" | "drawerShares"> & { layout?: "drawers"; drawers?: number })[];
+  more?: (Pick<KitchenUnit, "side" | "span" | "rise" | "drawerShares" | "grip"> & { layout?: "drawers"; drawers?: number })[];
   /** A second door on its left or right side, that side left without its board. */
   sideDoor?: "left" | "right";
   /** Two rails instead of a top: the sink goes through. */

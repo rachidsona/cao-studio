@@ -223,7 +223,7 @@ export function furnitureLayout(ask: FurnitureAsk): FurnitureLayout | string {
       // The oven and the microwave in their niches, flush with the column's front, in the middle of its width.
       const [cx, floor] = [2 * t + inner, OVEN_COLUMN.plinth + t];
       const set = (model: string, size: Vec3, bottom: number): FurnitureAppliance => ({ model, size, at: [cx + (OVEN_COLUMN.width - size[0]) / 2, D - size[2], bottom] });
-      const appliances = withColumn(ask) ? [set("oven-pyro", [595, 595, 548], floor + OVEN_COLUMN.niches[0]! + t), set("microwave-builtin", [595, 390, 400], floor + OVEN_COLUMN.niches[0]! + OVEN_COLUMN.niches[1]! + 2 * t)] : [];
+      const appliances = withColumn(ask) ? [set("oven-pyro", [595, 595, 548], floor + OVEN_COLUMN.niches[0]! + t), set("microwave-builtin", [595, 382, 400], floor + OVEN_COLUMN.niches[0]! + OVEN_COLUMN.niches[1]! + 2 * t)] : [];
       return {
         appliances,
         pieces: [{ name: "Caisson du haut", at: [t, 0, z], width: inner, height: top - z, spec: spec(carcass(inner, top - z, t, n, 0), Array.from({ length: n }, () => structuredClone(EMPTY)), option.startsWith("doors") ? { doors } : {}) }, ...oven],

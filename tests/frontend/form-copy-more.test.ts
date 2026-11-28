@@ -55,7 +55,8 @@ describe("pipette de forme, portes de tout genre", () => {
     // units' line (their fronts' top, 5 mm under the oven); lift-up only where its fittings take that height.
     const s = kitchenSizes(column());
     expect(unit(column())).toMatchObject({ layout: "door", rise: [s.base - 1.5 + 5 + 595 + 5, expect.any(Number)], more: [{ side: "left", rise: [s.plinth + 1.5, s.base - 1.5] }] });
-    expect(unit(column()).side).toBeUndefined();
+    // By default, hinged by the end of the run it stands nearer (at its left end here).
+    expect(unit(column()).side).toBe("left");
     expect(unit(column("top"))).toMatchObject({ side: "left", more: [{ side: "left" }] });
     const high = (side: "top"): KitchenFloorPlan => ({ ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], "app-oven-column-high", 600), side }] } });
     expect(kitchenFromPlan(high("top")).units[0]).toMatchObject({ side: "top" });

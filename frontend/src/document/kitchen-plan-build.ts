@@ -146,7 +146,7 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
           const fh = size.height - plinth - 36 >= 1770 ? 1770 : 1220;
           put("Réfrigérateur", "fridge-builtin", band(at + (w - 540) / 2, at + (w + 540) / 2, Math.max(0, size.depth - 545), size.depth, plinth + 18, plinth + 18 + fh), "white");
         }
-        if (column) for (const { appliance, name, bottom, size: [aw, ah, ad] } of columnSlots(column, { plinth: s.plinth, base: s.base })) put(appliance === "oven-pyro" ? "Four (colonne)" : name, appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad, D, bottom, bottom + ah));
+        if (column) for (const { appliance, name, bottom, behind, size: [aw, ah, ad] } of columnSlots(column, { plinth: s.plinth, base: s.base })) put(appliance === "oven-pyro" ? "Four (colonne)" : name, appliance, band(at + (w - aw) / 2, at + (w + aw) / 2, D - ad - (behind ? 40 : 0), D - (behind ? 40 : 0), bottom, bottom + ah));
         if (column) for (const [z0, z1] of columnShelves(column, { plinth: s.plinth, base: s.base })) box(`Tablette ${name}`, "panel", band(at + 18, at + w - 18, SHELF_VENT, size.depth - 2, z0, z1), { carcass: true });
         continue;
       }

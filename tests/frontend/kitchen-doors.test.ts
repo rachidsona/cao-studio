@@ -5,13 +5,14 @@ import { kitchenPlan } from "../../frontend/src/document/kitchen-plan";
 import { syncKitchenPlans } from "../../frontend/src/document/kitchen-sync";
 import { kitchenFromPlan } from "../../frontend/src/document/kitchen-plan-build";
 import { KITCHEN_PLAN, kitchenSizes } from "../../frontend/src/document/kitchen-plan-shapes";
-import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature } from "../../frontend/src/document/types";
+import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature, type KitchenFloorPlan } from "../../frontend/src/document/types";
 import { frontsParts } from "../../frontend/src/features/fronts-parts";
+import { drillings } from "../../frontend/src/features/fronts-drillings";
 import { cabinetPartNames } from "../../frontend/src/features/cabinet-parts";
 import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
 import { newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
-import { APPLIANCE_COLUMNS, SHELF_VENT, columnFronts, columnLines, columnSlots, lifts } from "../../frontend/src/features/appliance-columns";
+import { APPLIANCE_COLUMNS, SHELF_VENT, columnFronts, columnLines, columnSlots, columnUnit, lifts } from "../../frontend/src/features/appliance-columns";
 
 /** A cabinet's door, as it stands in the model. */
 const doorOf = (fr: FrontsFeature, cab: CabinetFeature) => {
@@ -46,8 +47,10 @@ describe("portes de cuisine en façades", () => {
       const cab = doc.features.find((f): f is CabinetFeature => f.type === "cabinet" && f.name.startsWith(column.name))!;
       expect(cab, column.name).toBeDefined();
       const doors = doc.features.filter((f): f is FrontsFeature => f.type === "fronts" && f.cabinet === cab.id).map((f) => doorOf(f, cab));
-      const apps = doc.features.filter((f) => f.type === "appliance").map((f) => (f.type === "appliance" ? [f.origin[2], f.origin[2] + f.height] : [0, 0]));
-      expect(apps.length, column.name).toBe(column.stack.length);
+      const all = doc.features.filter((f) => f.type === "appliance");
+      expect(all.length, column.name).toBe(column.stack.length);
+      // (A freestanding microwave stands behind its lift-up door: that one is meant to be in front of it.)
+      const apps = all.filter((f) => f.type === "appliance" && f.model !== "microwave-free").map((f) => (f.type === "appliance" ? [f.origin[2], f.origin[2] + f.height] : [0, 0]));
       // Every front built (none refused), none over an appliance or another front; all within the column.
       expect(doors.length, column.name).toBeGreaterThanOrEqual(1);
       const spans: [number, number][] = [...doors.map((d): [number, number] => [d[0][2], d[1][2]]), ...apps.map(([a, b]): [number, number] => [a!, b!])].sort((a, b) => a[0] - b[0]);
@@ -144,11 +147,39 @@ describe("portes de cuisine en façades", () => {
     for (const column of APPLIANCE_COLUMNS) {
       const slots = columnSlots(column);
       const fronts = columnFronts(column, 2150);
-      const [low, high] = [slots[0]!.bottom, Math.max(...slots.map((x) => x.bottom + x.size[1]))];
+      const [low, high] = [slots[0]!.bottom, Math.max(...slots.filter((x) => !x.behind).map((x) => x.bottom + x.size[1]))];
       expect(Math.max(...fronts.filter((f) => f.rise[1] <= low).map((f) => f.rise[1])), column.name).toBeCloseTo(low - 5, 3);
-      expect(fronts.at(-1)!.rise[0], column.name).toBeCloseTo(high + 5, 3);
+      // Over the highest, or over the lift-up door before a niche (3 mm, between two fronts).
+      const niche = fronts.find((f) => f.side === "top");
+      expect(fronts.at(-1)!.rise[0], column.name).toBeCloseTo(niche ? niche.rise[1] + 3 : high + 5, 3);
     }
     expect(lifts(columnFronts(APPLIANCE_COLUMNS[0]!, 2150).at(-1)!.rise)).toBe(false);
+  });
+
+  it("priorités 3 et 4 : charnières par le bout du linéaire, cuisine à gorge, micro-ondes posable derrière sa porte relevable", () => {
+    const unitOf = (patch: Partial<KitchenFloorPlan>, model: string) => kitchenFromPlan({ ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [newItem([], model, 600)] }, ...patch }).units[0]!;
+    // Alone at the left end of its run: hinged on the left, its lower door too.
+    expect(unitOf({}, "app-oven-column")).toMatchObject({ side: "left", more: [{ side: "left" }] });
+    // A handleless kitchen: the block under the oven stops under its gorge, as the base units; the oven stays on its line.
+    const s = kitchenSizes(KITCHEN_PLAN);
+    const gorge = unitOf({ frontLook: { handles: "gorge" } }, "app-oven-column");
+    expect(gorge.more![0]).toMatchObject({ grip: "gorge", rise: [s.plinth + 1.5, s.base - 18 - 30] });
+    expect(gorge.grip).toBeUndefined();
+    // The oven and a freestanding microwave: its niche of 370 behind a lift-up door of 429, a flap over it.
+    const free = APPLIANCE_COLUMNS.find((c) => c.model === "app-oven-free-microwave-column")!;
+    expect(columnSlots(free).map((x) => x.bottom)).toEqual([728.3, 1336.3]);
+    expect(columnFronts(free, 2150).slice(-2).map((f) => [f.rise, f.side])).toEqual([[[1328.3, 1757.3], "top"], [[1760.3, 2148.5], undefined]]);
+    expect(columnUnit(free, 2150)).toMatchObject({ side: "bottom", more: [{ side: "left" }, { side: "top" }] });
+    // The top door of a column, over the appliances: its handle near its bottom edge, within reach.
+    const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [newItem([], "app-microwave-column", 600)] }, made: {} });
+    const built = withKitchenBuilt(base.doc, base.id, {});
+    if (typeof built === "string") throw new Error(built);
+    const cab = built.doc.features.find((f): f is CabinetFeature => f.type === "cabinet")!;
+    const top = built.doc.features.find((f): f is FrontsFeature => f.type === "fronts" && f.cabinet === cab.id && f.layout === "door" && (f.rise?.[0] ?? 0) > 1200)!;
+    const door = frontsParts(top, cab)[0]!;
+    const handle = drillings(door, top, [], 0).filter((h) => h.radius < 5).map((h) => h.at[2]);
+    expect(handle.length).toBe(2);
+    expect((handle[0]! + handle[1]!) / 2).toBeCloseTo(door.from[2] + 150, 3);
   });
 
   it("le micro-ondes d'un meuble haut : sur le dessous, au modèle peu profond, une porte relevable au-dessus ; trop haut, le plan le dit", () => {

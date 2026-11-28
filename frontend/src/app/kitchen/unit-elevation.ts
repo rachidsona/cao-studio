@@ -124,9 +124,11 @@ export function elevationBody(e: CatalogEntry, open = false): { body: string; wi
     const y = (z: number) => H - z;
     const all = columnFronts(column, H, underOf(e.layout), { plinth, base: KINDS.base.height });
     // The top one as chosen, lift-up or a flap only where its fittings take it; the others on a side.
-    const sideOf = (f: (typeof all)[number], i: number) => (i < all.length - 1 || ((e.side === "top" || e.side === "bottom") && !lifts(f.rise)) ? { side: undefined } : {});
+    // (The drawing knows only lift-up and flap: a side door is drawn with its handle on the right.)
+    const lift = (v: string | undefined) => (v === "top" || v === "bottom" ? v : undefined);
+    const sideOf = (f: (typeof all)[number], i: number) => ({ side: lift(f.side) ?? (i < all.length - 1 || ((e.side === "top" || e.side === "bottom") && !lifts(f.rise)) ? undefined : (e.side ?? lift(column.opens))) });
     const fronted = all.map((f, i) => fronts({ ...e, layout: f.drawers ? "drawers" : "door", drawers: f.drawers, drawerShares: f.shares, ...sideOf(f, i) }, x0, x1, y(f.rise[1]), y(f.rise[0])));
-    inside = (open ? "" : fronted.join("")) + columnSlots(column, { plinth, base: KINDS.base.height }).map((a) => builtIn(a.appliance, x0, x1, y(a.bottom + a.size[1]), a.size[1])).join("");
+    inside = (open ? "" : fronted.join("")) + columnSlots(column, { plinth, base: KINDS.base.height }).filter((a) => open || !a.behind).map((a) => builtIn(a.appliance, x0, x1, y(a.bottom + a.size[1]), a.size[1])).join("");
   } else if (hasMicrowave(e)) {
     // On the wall unit's bottom board, a lift-up door over it (features/appliance-columns.ts).
     const at = H - WALL_MICRO.front - WALL_MICRO.height;

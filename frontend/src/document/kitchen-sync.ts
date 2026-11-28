@@ -39,6 +39,9 @@ function frontStyle(f: FrontsFeature): FrontStyle | undefined {
 /** A style as the plan compares it: plain fronts, none. */
 const frontStyleOf = (f: FrontStyle | undefined): FrontStyle | undefined => (f && f.style && f.style !== "flat" ? f : undefined);
 
+/** Whether this item of the run is an appliance column (features/appliance-columns.ts). */
+const isColumnItem = (items: readonly KitchenRunItem[] | undefined, id: string | undefined): boolean => !!columnOf(items?.find((it) => it.id === id)?.model ?? "");
+
 /** `next` with every kitchen plan following the units of it changed in the 3D (none: `next` itself). */
 export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocument {
   let doc = next;
@@ -72,7 +75,9 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
         const u = own[i]!;
         // The side of its door, turned in the 3D (its menu): the plan keeps it.
         const fronts = doc.features.find((f) => f.type === "fronts" && f.cabinet === c.id);
-        const side = fronts?.type === "fronts" && fronts.layout === "door" ? (fronts.side ?? "left") : null;
+        // An appliance column's top door: only when turned from how the plan made it (its own default, by the wall).
+        const builtSide = isColumnItem(runs[run.id], u.item) ? (u.side ?? "left") : null;
+        const side = fronts?.type === "fronts" && fronts.layout === "door" && (fronts.side ?? "left") !== builtSide ? (fronts.side ?? "left") : null;
         const k0 = (runs[run.id] ?? []).findIndex((it) => it.id === u.item);
         // What its model gives (a lift-up door, glazed fronts): kept by the model, not written on the item.
         const model = k0 >= 0 ? itemEntry(runs[run.id]![k0]!) : undefined;
@@ -84,7 +89,8 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
         // (The kitchen's own handles, « Poignées » of the plan, are none of the unit's.)
         const grip = fronts?.type === "fronts" ? fronts.grip : undefined;
         const planGrip = plan.frontLook?.handles === "gorge" ? "gorge" : undefined;
-        if (fronts && k0 >= 0 && (runs[run.id]![k0]!.grip ?? planGrip) !== grip) {
+        // (Not an appliance column's: handleless only under its appliances, as the plan makes it.)
+        if (fronts && k0 >= 0 && !builtSide && (runs[run.id]![k0]!.grip ?? planGrip) !== grip) {
           runs[run.id] = runs[run.id]!.map((it, j) => (j === k0 ? (grip && grip !== planGrip ? { ...it, grip } : (({ grip: _gone, ...rest }) => rest)(it)) : it));
           changed = true;
         }

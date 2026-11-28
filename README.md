@@ -2978,7 +2978,8 @@ opération existante.
     colonne réfrigérateur, **colonnes d'appareils** (`features/appliance-columns.ts`, d'après l'étude
     `docs/reports/Fours et micro ondes en colonne.md` et `Portes des colonnes four micro ondes.md` : four, four basse,
     four haute, four et micro-ondes, compact et micro-ondes, compact et tiroir chauffant, four et tiroir chauffant,
-    four et compact, micro-ondes seul, micro-ondes sous four ; un appareil posé sur une des trois lignes des meubles bas
+    four et compact, micro-ondes seul, micro-ondes sous four, four et micro-ondes posable (niche de 370 derrière une
+    porte relevante de 429, `behind`, l'appareil 40 mm en retrait ; un abattant au-dessus) ; un appareil posé sur une des trois lignes des meubles bas
     du plan, 5 mm au-dessus de leurs façades — basse, au joint sous leur tiroir du haut (728,3 avec un socle de 150
     et des bas de 870), milieu, sur leurs façades (873,5), haute, un tiroir de plus (1018,7), `columnLines` —, les
     autres dans leur niche (four 590, compact 450, micro-ondes 380, tiroir chauffant 140) sur leur tablette ; le
@@ -2986,7 +2987,12 @@ opération existante.
     « Meuble choisi » une porte, un tiroir et une porte, ou un tiroir et deux casseroliers 1 : 2 : 2 (moins le tiroir
     du haut sur la ligne basse, un tiroir de plus sous la haute) — `underOf`, gardé comme `layout` du meuble, que la
     3D ne réécrit pas ; rien entre deux appareils ; au-dessus, une porte comme choisie, relevable ou abattant
-    seulement de 180 à 600 mm de haut (`LIFT`, les ferrures) ; 5 mm d'air entre un appareil et une façade ; le fond découpé derrière les appareils, du bas du premier au haut du dernier, 1 cm en retrait des
+    seulement de 180 à 600 mm de haut (`LIFT`, les ferrures) ; 5 mm d'air entre un appareil et une façade ; ses
+    portes du côté du bout du linéaire le plus proche, sauf choix (`columnUnit`, `end`) ; cuisine à gorge : seul le
+    bloc du bas a sa gorge, arrêté comme les bas (822 avec des bas de 870), les appareils sur leurs lignes ; la porte
+    du haut, dont le bas passe 1200 mm, a sa poignée 150 mm au-dessus de son bord bas (`fronts-drillings.ts`) ; le
+    micro-ondes encastrable de la bibliothèque à 382 mm de haut ; à la colonne, des façades voisines qui tiennent
+    70 °C, un caisson 90 °C (95 °C pour un compact micro-ondes), aucune baguette qui ferme les jeux ; le fond découpé derrière les appareils, du bas du premier au haut du dernier, 1 cm en retrait des
     côtés — « Aération … », un usinage du fond, `ventCut` de `document/kitchen-plan.ts` —, pour la lame d'air que
     les notices demandent derrière eux ; chaque appareil sur sa tablette de 18, « Tablette … », arrêtée à 43 mm du dos
     — le fond et 40 mm d'air —, sauf posé sur un autre ou sur le dessous, `columnShelves` ; plus d'étagère répartie

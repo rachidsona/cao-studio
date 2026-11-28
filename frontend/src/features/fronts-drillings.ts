@@ -13,6 +13,9 @@ export function shelvesOf(cabinet: CabinetFeature | undefined): [number, number]
   return (cabinet ? cabinetParts(cabinet) : []).filter((p) => p.name.startsWith("Étagère")).map((p): [number, number] => [Math.min(p.from[2], p.to[2]), Math.max(p.from[2], p.to[2])]);
 }
 
+/** A column's door starting this high over its bottom (mm) has its handle near its bottom edge. */
+const HIGH_DOOR = 1200;
+
 /** Where the drill goes in a front: hinge cups on the inside face, handle holes through. */
 export function drillings(part: FrontPart, f: FrontsFeature, shelves: [number, number][], index?: number): { at: Vec3; radius: number; depth: number }[] {
   const role = part.role;
@@ -49,9 +52,10 @@ export function drillings(part: FrontPart, f: FrontsFeature, shelves: [number, n
       const zc = top ? z0 + handleInset(f) : z1 - handleInset(f);
       for (const dx of pair) out.push({ at: [(x0 + x1) / 2 + dx, inside, zc], radius, depth: y1 - y0 });
     } else if (role.kind === "door") {
-      // Vertical pair near the opening edge, in the upper part of the door.
+      // Vertical pair near the opening edge, in the upper part of the door; a door high in a column (its bottom over
+      // 120 cm, over the appliances), in its lower part, within reach.
       const x = role.hinge === "left" ? x1 - handleInset(f) : x0 + handleInset(f);
-      const zc = Math.max(z0 + 100, z1 - 150);
+      const zc = f.rise && f.rise[0] >= HIGH_DOOR ? Math.min(z1 - 100, z0 + 150) : Math.max(z0 + 100, z1 - 150);
       for (const dz of pair) out.push({ at: [x, inside, zc + dz], radius, depth: y1 - y0 });
     } else {
       // Horizontal pair in the middle of the drawer front; a glazed one's in the middle of its frame's top rail.
