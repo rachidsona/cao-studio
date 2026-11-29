@@ -130,3 +130,26 @@ test("une cote se tape en calcul : (190+100)/2 donne 145, que le rectangle prend
   await expect.poll(async () => (await sketch()).constraints.filter((c) => c.kind === "length").map((c) => c.value), { timeout: 30_000 }).toEqual(expect.arrayContaining([1450, 1400]));
   expect(errors).toEqual([]);
 });
+
+test("Décaler l'arête : la touche 5 d'un clavier AZERTY sans Maj (« ( ») commence la distance par 5", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await newProject(page, "zz-decaler-azerty");
+  await page.locator('details:not([data-bodies]) [data-menu="sk1"]').click();
+  await page.getByRole("button", { name: /^Modifier/ }).first().click();
+  await expect(page.locator("#editor")).toHaveAttribute("data-mode", "sketch");
+  const box = (await page.locator('[data-ref="viewport"] canvas').boundingBox())!;
+  const at = (x: number, y: number): [number, number] => [box.x + box.width * x, box.y + box.height * y];
+  // A line, then its copy: the arrow of the distance shown.
+  await page.locator('[data-sketch-tool="line"]').click();
+  await page.mouse.click(...at(0.3, 0.5));
+  await page.mouse.click(...at(0.7, 0.5));
+  await page.keyboard.press("Escape");
+  await page.locator('[data-sketch-tool="offsetEdge"]').click();
+  await page.mouse.click(...at(0.5, 0.5));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "(", code: "Digit5", bubbles: true, cancelable: true })));
+  await expect(page.getByRole("textbox", { name: "Distance du décalage" })).toHaveValue("5");
+  expect(errors).toEqual([]);
+});

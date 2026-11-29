@@ -3,7 +3,7 @@
  * toolbar, keyboard shortcuts, and synchronisation with the document
  * (undo/redo, properties panel).
  */
-import { keyChar } from "../ui/digit-keys";
+import { expressionKey, keyChar } from "../ui/digit-keys";
 import { importDxf } from "./sketch-import";
 import { openUnderlay } from "./sketch-underlay";
 import { autoDimensions } from "../sketcher/auto-dimensions";
@@ -500,8 +500,9 @@ export class SketchController {
       this.finish();
       return true;
     }
-    // « Décaler l'arête »: a digit or a minus sign types the distance of the copy shown.
-    const typed = typedDigit(event) ?? (/^[.,\-(]$/.test(event.key) ? event.key : null);
+    // « Décaler l'arête »: a digit or a minus sign types the distance of the copy shown; the 5 of an AZERTY keyboard without Maj (« ( ») a 5.
+    const first = expressionKey(event) ?? typedDigit(event);
+    const typed = first !== null && /^[0-9.,\-(]$/.test(first) ? first : null;
     if (mode.edgeOffset && typed !== null && mode.edgeOffset.typeValue(typed)) return true;
     // Polygon tool: a digit sets its number of sides.
     const sides = keyChar(event);
