@@ -39,7 +39,7 @@ test("caissons en Répartition : la place libre dans la 3D, tapée ; les flèche
   expect(before).toBeGreaterThan(100);
   // Typed: 50 left on its right, it slides that far.
   await right.click();
-  const typed = page.locator("[data-room-typed]");
+  const typed = page.locator("[data-dim-editor]");
   await typed.fill(String(50 * unit));
   await typed.press("Enter");
   await expect.poll(async () => Math.round((await cm()) / unit), { timeout: 20_000 }).toBe(50);

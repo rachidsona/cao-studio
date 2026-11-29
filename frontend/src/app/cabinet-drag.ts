@@ -27,8 +27,8 @@ import { alignBox, middleOfRoom, pulledEdge, roomAlong, type Box } from "../feat
 import { cabinetKeptClear } from "../document/cabinet-clear";
 import { cabinetProblem } from "../features/cabinet-parts";
 import { heldAsCabinet, heldBodies, heldSlid, heldWidened, selectedHeld, type Held } from "./kitchen/held-drag";
-import { formatLength, fromDisplay, parseNumber, toDisplay, trim } from "../measurements/units";
-import { askName } from "./door-menu";
+import { formatLength } from "../measurements/units";
+import { editValue } from "./dim-editor";
 import { RoomLabels } from "./kitchen/room-labels";
 import { dropMode, dropText, planRoom, unitOfDrag, withDrop, type DropMode } from "./kitchen/unit-drop";
 import type { PlanItem } from "../document/kitchen-plan-add";
@@ -360,17 +360,23 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
   let current: { cabinet: CabinetFeature; held?: Held } | null = null;
 
   /** Slid by `delta` along its wall, flush against what is in the way, as a drag let go. */
-  const slideBy = async (cabinet: CabinetFeature, held: Held | undefined, wanted: Vec3) => {
+  /** The document with the caisson slid by `wanted` along its wall, kept in its room; or why it cannot go. */
+  const slid = (cabinet: CabinetFeature, held: Held | undefined, wanted: Vec3): CadDocument | string => {
     const c = context(cabinet, held);
-    if (!c) return;
+    if (!c) return `${cabinet.name} n'est plus là.`;
     // Within its room along its wall, and never into a body.
     const by = Math.min(Math.max(wanted[c.axis]!, c.room[0] - c.box[0][c.axis]!), c.room[1] - c.box[1][c.axis]!);
     const kept: Vec3 = [0, 0, 0];
     kept[c.axis] = by;
     // A unit of a plan: its room on the run says it all (the plan keeps units out of one another); else the bodies of the 3D.
     const delta = c.planned ? kept : keepInRoom(editor.doc, c.box, clearOf(c.box, c.solid, kept, [c.axis]) ?? [0, 0, 0]);
-    if (Math.hypot(delta[0], delta[1]) < 0.5) return editor.notify(`${cabinet.name} ne peut pas aller plus loin de ce côté.`, "info");
-    await editor.change(held ? heldSlid(editor.doc, held, delta) : updateFeature(editor.doc, cabinet.id, (f) => (f.type === "cabinet" ? slideCabinet(f, delta) : f)));
+    if (Math.hypot(delta[0], delta[1]) < 0.5) return `${cabinet.name} ne peut pas aller plus loin de ce côté.`;
+    return held ? heldSlid(editor.doc, held, delta) : updateFeature(editor.doc, cabinet.id, (f) => (f.type === "cabinet" ? slideCabinet(f, delta) : f));
+  };
+  const slideBy = async (cabinet: CabinetFeature, held: Held | undefined, wanted: Vec3) => {
+    const made = slid(cabinet, held, wanted);
+    if (typeof made === "string") return editor.notify(made, "info");
+    await editor.change(made);
   };
 
   /** The free room on each side of the caisson chosen, clicked to type it (it slides by the difference). */
@@ -379,15 +385,12 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (!c || !current) return labels.hide();
     const { cabinet, held } = current;
     labels.show(roomLabels(c.box, [0, 0, 0], c.axis, c.room, (side, free, event) => {
-      askName(event.clientX, event.clientY + 12, trim(toDisplay(free, editor.unit), 4), (text) => {
-        const typed = parseNumber(text);
-        if (typed === null || typed < 0) return editor.notify("Tapez une longueur.", "error");
-        // What stays free on the left grows: it goes towards the right, and the other way round.
-        const by = (fromDisplay(typed, editor.unit) - free) * (side === 0 ? 1 : -1);
+      // Typed in its place, as the other dimensions of the view: what stays free on the left grows, it goes right.
+      editValue(editor, event.currentTarget as HTMLElement, free, (mm) => {
         const wanted: Vec3 = [0, 0, 0];
-        wanted[c.axis] = by;
-        void slideBy(cabinet, held, wanted);
-      }, { label: `Place libre ${side === 0 ? "à gauche" : "à droite"} (${editor.unit})`, attr: "data-room-typed" });
+        wanted[c.axis] = (mm - free) * (side === 0 ? 1 : -1);
+        return slid(cabinet, held, wanted);
+      });
     }));
   };
 

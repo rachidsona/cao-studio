@@ -10,8 +10,8 @@ import type { Vec3 } from "../../document/types";
 import { disposeFat, fatSegments } from "../../viewport/fat-lines";
 import type { Viewport } from "../../viewport/viewport";
 
-/** The colour of the arrowed line of the free room: the amber of the distances of the view (.cad-measure-gap). */
-const LINE = 0xf59e0b;
+/** The colour of the arrowed line of the free room: the colour of the dimensions of the view (--color-dimension). */
+const LINE = 0xf8500a;
 
 export interface RoomLabel {
   at: Vec3;
@@ -29,7 +29,7 @@ export class RoomLabels {
   constructor(private readonly viewport: Viewport) {
     this.objects = [0, 1].map((side) => {
       const span = document.createElement("span");
-      span.className = "cad-measure";
+      span.className = "cad-room-dim";
       span.dataset.roomLabel = side ? "right" : "left";
       span.addEventListener("pointerdown", (event) => event.stopPropagation());
       const o = new CSS2DObject(span);
@@ -52,7 +52,7 @@ export class RoomLabels {
       span.textContent = label.text;
       span.style.pointerEvents = label.click ? "auto" : "none";
       span.style.cursor = label.click ? "pointer" : "";
-      span.title = label.click ? "Cliquer pour taper la place libre de ce côté : le caisson glisse d'autant" : "";
+      span.title = label.click ? "Cliquer pour taper la place libre de ce côté (une valeur ou un calcul) : le caisson glisse d'autant" : "";
       span.onclick = label.click ? (event) => (event.stopPropagation(), label.click!(event)) : null;
     });
   }
