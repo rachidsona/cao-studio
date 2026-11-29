@@ -179,9 +179,9 @@ describe("une colonne supprimée", () => {
     return { doc: asCaissons ? withCaissonsPlaced(built.doc, made.id).doc : built.doc, plan: made.id };
   };
 
-  it("meuble : les hauts d'après gardent leur place, sa place libre en bas et en haut", () => {
+  it("meuble : les hauts et les bas d'après gardent leur place, sa place libre en bas et en haut", () => {
     const { doc } = withColumn(false);
-    const highs = (d: CadDocument) => d.features.filter((f): f is CabinetFeature => f.type === "cabinet" && f.name.startsWith("Haut")).map((c) => Math.round(c.origin[0]));
+    const highs = (d: CadDocument) => d.features.filter((f): f is CabinetFeature => f.type === "cabinet" && (f.name.startsWith("Haut") || f.name.startsWith("Bas"))).map((c) => Math.round(c.origin[0]));
     const was = highs(doc);
     const column = cabinet(doc, "Colonne")!;
     const freed = withDeletedFreed(doc, deleteFeatures(doc, [column.id]).next);
@@ -189,12 +189,12 @@ describe("une colonne supprimée", () => {
     expect(highs(freed)).toEqual(was);
   });
 
-  it("caisson en Répartition : les caissons hauts d'après gardent leur place", () => {
+  it("caisson en Répartition : les caissons hauts et bas d'après gardent leur place", () => {
     const { doc, plan } = withColumn(true);
     const items = kitchenPlanIn(doc, plan)!.runs!.A!;
     const sketchX = (d: CadDocument, id: string) => Math.round((d.features.find((f) => f.id === id) as { frame: { origin: number[] } }).frame.origin[0]!);
-    const highs = items.filter((i) => i.model === "space-wall" && i.furnished).map((i) => i.furnished!);
-    expect(highs).toHaveLength(3);
+    const highs = items.filter((i) => i.furnished && i.from !== "tall-colonne-garde-manger").map((i) => i.furnished!);
+    expect(highs).toHaveLength(4);
     const was = highs.map((id) => sketchX(doc, id));
     const column = items.find((i) => i.from === "tall-colonne-garde-manger")!.furnished!;
     const freed = withCaissonRemoved(doc, column);
