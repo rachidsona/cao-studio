@@ -246,6 +246,14 @@ test("plan de cuisine : les façades de toute la cuisine — style, poignées, c
   const thick = tool.locator("[data-front-thickness]");
   await thick.fill(await thick.evaluate((f) => ((f as HTMLInputElement).getAttribute("aria-label") ?? "").includes("(mm)") ? "22" : "2,2"));
   await thick.press("Enter");
+  // The gap at the top of each front, its own (« Jeu dessus »), the other edges at half the gap.
+  const top = tool.locator("[data-front-edge-top]");
+  const mm = (await top.getAttribute("aria-label"))!.includes("(mm)");
+  await expect(top).toHaveValue(mm ? "1,5" : "0,15");
+  await top.fill(mm ? "4" : "0,4");
+  await top.press("Enter");
+  await expect(tool.locator("[data-front-edge-top]")).toHaveValue(mm ? "4" : "0,4");
+  await expect(tool.locator("[data-front-edge-bottom]")).toHaveValue(mm ? "1,5" : "0,15");
   await expect(tool.locator("[data-front-style]")).toHaveValue("frame");
   await expect(tool.locator("[data-front-handles]")).toHaveValue("none");
   await expect(tool.locator("[data-front-color-clear]")).toBeEnabled();

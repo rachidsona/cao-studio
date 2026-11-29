@@ -7,7 +7,7 @@
  * next. Coordinates are in millimetres in the sketch plane; angles in degrees.
  */
 import type { ModuleFormula } from "./module-program";
-import type { GlassKind, ProfileFinish } from "./types";
+import type { FrontEdges, GlassKind, ProfileFinish } from "./types";
 
 /** Implicit, fixed references available in every sketch. */
 export const ORIGIN = "origin";
@@ -208,6 +208,8 @@ export interface ShelfParams {
 /** The doors of a partition: the gap round each one (mm), their thickness, handle holes. */
 export interface DoorSettings {
   gap: number;
+  /** The gaps at the outer edges of its doors (the first one's left, the last one's right, all their tops and bottoms). */
+  edges?: FrontEdges;
   thickness: number;
   handles: boolean;
   /** Their handles drilled only, none drawn (NicheFeature.bareHandles). */

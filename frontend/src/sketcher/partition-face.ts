@@ -163,7 +163,7 @@ export function partitionFace(draft: FaceDraft, g: SketchGeometry, equipment: { 
   };
   // The doors of the step itself (« Une porte par case »), hinged left, right… unless chosen.
   if (draft.doors && draft.depth !== undefined) {
-    const doors = partitionDoors(input, origin, draft.doors.gap, draft.doors.joined, draft.doors.skipped);
+    const doors = partitionDoors(input, origin, draft.doors.gap, draft.doors.joined, draft.doors.skipped, draft.doors.edges);
     // Only « left » or « right » goes into the drawing, whatever a file imported holds.
     const side = (i: number) => (draft.doors?.hinges?.[i] === "right" ? "right" : draft.doors?.hinges?.[i] === "left" ? "left" : i % 2 === 0 ? "left" : "right");
     if (typeof doors !== "string") doors.forEach(([x0, y0, x1, y1], i) => face.doors.push({ ...rect({ x0, y0, x1, y1 }), hinge: side(i) }));

@@ -25,7 +25,7 @@
  * des panneaux est à w = profondeur.
  */
 import type { PartitionParams } from "../document/sketch";
-import type { NicheFeature, SketchFeature, Vec3 } from "../document/types";
+import type { FrontEdges, NicheFeature, SketchFeature, Vec3 } from "../document/types";
 import { FLAP_STAY, hingeCount, LIFT_CLASSES, liftStay } from "./fronts-parts";
 import { partitionLayout } from "../sketcher/partition";
 import { frameOf, toWorld, type SketchFrame } from "../sketcher/frame";
@@ -170,7 +170,7 @@ function caseFronts(input: PartitionParams, caseWidths: readonly number[]): [num
  * joined without a side (they then meet in the middle of the side's place), `gap` mm apart and `gap` / 2 in from the
  * outer edges. The doors starting on a case of `skipped` are left out.
  */
-export function partitionDoors(input: PartitionParams, origin: [number, number], gap: number, joined: readonly number[] = [], skipped: readonly number[] = []): [number, number, number, number][] | string {
+export function partitionDoors(input: PartitionParams, origin: [number, number], gap: number, joined: readonly number[] = [], skipped: readonly number[] = [], edges: FrontEdges = {}): [number, number, number, number][] | string {
   const layout = partitionLayout(input);
   if (typeof layout === "string") return layout;
   const [ox, oy] = origin;
@@ -182,7 +182,10 @@ export function partitionDoors(input: PartitionParams, origin: [number, number],
     else all.push([a, b, i]);
     return all;
   }, []);
-  return fronts.filter(([, , first]) => !skipped.includes(first)).map(([a, b]): [number, number, number, number] => [ox + a + gap / 2, oy + bottom + gap / 2, ox + b - gap / 2, oy + input.height - gap / 2]);
+  // Its outer edges their own gaps when given: the first door's left, the last one's right, every top and bottom.
+  const [l, r] = [fronts[0]?.[0], fronts[fronts.length - 1]?.[1]];
+  const half = gap / 2;
+  return fronts.filter(([, , first]) => !skipped.includes(first)).map(([a, b]): [number, number, number, number] => [ox + a + (a === l ? (edges.left ?? half) : half), oy + bottom + (edges.bottom ?? half), ox + b - (b === r ? (edges.right ?? half) : half), oy + input.height - (edges.top ?? half)]);
 }
 
 /**
@@ -243,7 +246,7 @@ export function nicheProblem(f: Omit<NicheFeature, "id" | "type" | "name" | "ske
   if (f.fill === "doors") {
     if (!(f.thickness > 0)) return "L'épaisseur des portes doit être positive.";
     if (!(f.gap >= 0)) return "Le jeu ne peut pas être négatif.";
-    const doors = n.step ? partitionDoors(n.step.input, n.step.origin, f.gap, f.joined, f.skipped) : "La répartition manque.";
+    const doors = n.step ? partitionDoors(n.step.input, n.step.origin, f.gap, f.joined, f.skipped, f.edges) : "La répartition manque.";
     if (typeof doors === "string") return doors;
     if (doors.some(([x0, , x1]) => x1 - x0 < 50)) return "Le jeu est trop grand pour ces portes.";
     return styleProblem(f, doors.map(([x0, y0, x1, y1]) => ({ width: x1 - x0, height: y1 - y0 })));
@@ -282,7 +285,7 @@ export function nicheParts(f: NicheFeature, n: NicheGeometry): NichePart[] {
     // An inset door: a gap all round in its niches, its face flush with the panels'; else half a gap to its neighbours.
     const inset = f.fill === "door" && f.mount === "inset";
     const g = inset ? f.gap : f.gap / 2;
-    const doors = f.fill === "door" ? [[x0 + g, y0 + g, x1 - g, y1 - g] as const] : n.step ? partitionDoors(n.step.input, n.step.origin, f.gap, f.joined, f.skipped) : [];
+    const doors = f.fill === "door" ? [[x0 + g, y0 + g, x1 - g, y1 - g] as const] : n.step ? partitionDoors(n.step.input, n.step.origin, f.gap, f.joined, f.skipped, f.edges) : [];
     if (typeof doors === "string") return [];
     const [w0, w1] = inset ? [D - f.thickness, D] : [D, D + f.thickness];
     // In front of the panels; hinged on the side chosen, else on the left, then on the right, in turn (a pair opens from

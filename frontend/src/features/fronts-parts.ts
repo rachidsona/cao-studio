@@ -126,13 +126,16 @@ export function frontsProblem(f: Pick<FrontsFeature, "layout" | "drawers" | "gap
  * Where the fronts of a cabinet go, relative to its origin: the area they cover across (x) and up (z), the height of
  * each drawer front and what lies between two of them (the gap, or a handleless front's finger space).
  */
-export function frontArea(f: Pick<FrontsFeature, "layout" | "drawers" | "gap"> & Partial<Pick<FrontsFeature, "mount" | "grip" | "span" | "rise">>, cabinet: CabinetFeature): { x0: number; x1: number; z0: number; z1: number; h: number; between: number } {
+export function frontArea(f: Pick<FrontsFeature, "layout" | "drawers" | "gap"> & Partial<Pick<FrontsFeature, "mount" | "grip" | "span" | "rise" | "edges">>, cabinet: CabinetFeature): { x0: number; x1: number; z0: number; z1: number; h: number; between: number } {
   const { width: W, height: H, thickness: t, plinth: p } = cabinet;
   const g = f.gap;
   const gorge = f.grip === "gorge";
   // Handleless: the fronts stop under the top board, a finger space under it.
   const s = sideOf(cabinet);
-  const [x0, x1, z0, z1] = f.mount === "inset" ? [s + g, W - s - g, p + t + g, H - t - g] : [g / 2, W - g / 2, p + g / 2, gorge ? H - t - GORGE.space : H - g / 2];
+  // Each edge its own gap when one is given (« Jeu dessus »…), else half the gap (in front) or the whole of it (inside).
+  const e = f.edges ?? {};
+  const edge = (side: keyof NonNullable<FrontsFeature["edges"]>) => e[side] ?? (f.mount === "inset" ? g : g / 2);
+  const [x0, x1, z0, z1] = f.mount === "inset" ? [s + edge("left"), W - s - edge("right"), p + t + edge("bottom"), H - t - edge("top")] : [edge("left"), W - edge("right"), p + edge("bottom"), gorge ? H - t - GORGE.space : H - edge("top")];
   const between = gorge ? GORGE.space : g;
   const n = f.layout === "drawers" ? f.drawers : 1;
   // Part of the width or of the height only (a corner unit's door, an oven column's): its edges as given.

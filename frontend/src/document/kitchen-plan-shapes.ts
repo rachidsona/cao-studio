@@ -303,6 +303,7 @@ export function kitchenPlanProblem(p: KitchenFloorPlan): string | null {
   const front = p.frontLook;
   if (front?.thickness !== undefined && !(front.thickness >= 10 && front.thickness <= 40)) return "Les façades ont de 10 à 40 mm d'épaisseur.";
   if (front?.gap !== undefined && !(front.gap >= 0 && front.gap <= 6)) return "Le jeu des façades va de 0 à 6 mm.";
+  if (front?.edges && !Object.values(front.edges).every((v) => v === undefined || (typeof v === "number" && v >= 0 && v <= 10))) return "Le jeu d'un bord des façades va de 0 à 10 mm.";
   if (p.baseDepth !== undefined && !(p.baseDepth >= 300 && p.baseDepth <= p.depth - FRONT)) return "Les caissons bas ont de 30 cm de profondeur à celle du plan de travail moins les façades.";
   if (!(p.wallDepth >= 200 && p.wallDepth <= 500)) return "La profondeur des meubles hauts va de 20 à 50 cm.";
   if (p.wallGap !== undefined && !(p.wallGap >= 400 && p.wallGap <= 900)) return "Entre le plan de travail et les meubles hauts : de 40 à 90 cm.";

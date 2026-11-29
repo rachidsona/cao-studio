@@ -86,7 +86,7 @@ export function layoutPlan(doc: CadDocument, layout: KitchenLayout, frontThickne
     [{ ...u, layout: u.layout, face: undefined }, ...(u.more ?? []).map((m) => ({ ...u, ...m, layout: m.layout ?? ("door" as const), face: undefined })), ...sideDoor].forEach((u, k) => {
       const fronts: FrontsFeature = {
         id: uniqueId(probe, "fr"), type: "fronts", name: `Façades ${u.name}${k ? ` (${k + 1})` : ""}`, cabinet: cabinet.id, layout: u.layout, ...(u.side ? { side: u.side } : {}), ...(u.fold && u.side === "top" ? { fold: true } : {}), ...((u.grip ?? (look.handles === "gorge" && !u.vent ? "gorge" : undefined)) ? { grip: "gorge" as const } : {}), ...(u.facade ?? look.style ?? {}), drawers: u.drawers ?? 3, ...(u.drawerShares ? { drawerShares: u.drawerShares } : {}), ...(u.topDrawer ? { topDrawer: u.topDrawer } : {}), ...(u.innerDrawers ? { innerDrawers: u.innerDrawers } : {}), ...(u.span ? { span: u.span } : {}), ...(u.rise ? { rise: u.rise } : {}), ...(u.face ? { face: u.face } : {}),
-        mount: look.mount ?? "overlay", gap: look.gap ?? 3, thickness: look.thickness ?? frontThickness, hinges: true, handles: u.handles !== false && look.handles !== "none", ...(k ? {} : u.keep?.fronts),
+        mount: look.mount ?? "overlay", gap: look.gap ?? 3, ...(look.edges ? { edges: look.edges } : {}), thickness: look.thickness ?? frontThickness, hinges: true, handles: u.handles !== false && look.handles !== "none", ...(k ? {} : u.keep?.fronts),
       };
       push(fronts);
       const names = k ? [] : frontsPartNames(fronts, cabinet);

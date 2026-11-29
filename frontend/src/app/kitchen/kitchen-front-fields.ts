@@ -1,10 +1,11 @@
 /**
  * Les façades de toute la cuisine, dans « Matières et finitions » du Plan de cuisine (kitchen-plan-tool.ts) : leur
  * pose (en applique ou encastrées), leur style (plate, à cadre, rainurée, à lattes, vitrée), leurs poignées (avec,
- * sans, sur profil gorge), la couleur de leur laque, leur épaisseur et leur jeu (`KitchenFloorPlan.frontLook`). Le
+ * sans, sur profil gorge), la couleur de leur laque, leur épaisseur, le jeu entre deux façades et celui de chaque bord
+ * — dessus, dessous, côté gauche, côté droit — comme pour les tiroirs (`KitchenFloorPlan.frontLook`). Le
  * style ou les poignées donnés à un meuble seul (outil Façades, dans la 3D) passent avant.
  */
-import type { DisplayUnit, KitchenFloorPlan, KitchenFrontLook } from "../../document/types";
+import type { DisplayUnit, FrontEdges, KitchenFloorPlan, KitchenFrontLook } from "../../document/types";
 import { DECOR_LABELS } from "../../features/door-decor";
 import { styleChange, type DoorStyle } from "../../features/glass-door";
 import { fromDisplay, parseNumber, toDisplay, trim, UNIT_LABELS } from "../../measurements/units";
@@ -15,6 +16,21 @@ const FIELD = "h-8 w-full min-w-0 border border-gray-300 bg-white px-2 text-righ
 const ROW = "grid grid-cols-[8rem_1fr] items-center gap-1.5";
 /** The fronts' usual thickness and gap (mm), as the plan makes them. */
 export const FRONT_LOOK = { thickness: 19, gap: 3 };
+
+type Length = (label: string, attr: string, value: number, range: [number, number], change: (mm: number) => void) => HTMLElement;
+
+/** « Jeu dessus », « Jeu dessous », « Jeu côté gauche », « Jeu côté droit »: each edge's room, else that of the gap. */
+function edgeFields(look: KitchenFrontLook, length: Length, put: (patch: Partial<KitchenFrontLook>) => void): HTMLElement[] {
+  const gap = look.gap ?? FRONT_LOOK.gap;
+  const usual = look.mount === "inset" ? gap : gap / 2;
+  const sides: [keyof FrontEdges, string][] = [["top", "Jeu dessus"], ["bottom", "Jeu dessous"], ["left", "Jeu côté gauche"], ["right", "Jeu côté droit"]];
+  return sides.map(([side, label]) =>
+    length(label, `edge-${side}`, look.edges?.[side] ?? usual, [0, 10], (mm) => {
+      const edges = Object.fromEntries(Object.entries({ ...look.edges, [side]: mm === usual ? undefined : mm }).filter(([, v]) => v !== undefined)) as FrontEdges;
+      put({ edges: Object.keys(edges).length ? edges : undefined });
+    }),
+  );
+}
 
 export function frontFields(plan: KitchenFloorPlan, unit: DisplayUnit, set: (patch: Partial<KitchenFloorPlan>) => void): HTMLElement[] {
   const look = plan.frontLook ?? {};
@@ -54,6 +70,7 @@ export function frontFields(plan: KitchenFloorPlan, unit: DisplayUnit, set: (pat
     select("Poignées", "handles", look.handles ?? "on", [["on", "Avec poignées"], ["gorge", "Sans, sur profil gorge"], ["none", "Sans poignée (pousser-ouvrir)"]], (v) => put({ handles: v === "none" || v === "gorge" ? v : undefined })),
     el("div", { class: ROW }, el("span", {}, "Couleur (laque)"), el("div", { class: "flex items-center gap-1.5" }, color, plain)),
     length("Épaisseur", "thickness", look.thickness ?? FRONT_LOOK.thickness, [10, 40], (mm) => put({ thickness: mm === FRONT_LOOK.thickness ? undefined : mm })),
-    length("Jeu", "gap", look.gap ?? FRONT_LOOK.gap, [0, 6], (mm) => put({ gap: mm === FRONT_LOOK.gap ? undefined : mm })),
+    length("Jeu entre façades", "gap", look.gap ?? FRONT_LOOK.gap, [0, 6], (mm) => put({ gap: mm === FRONT_LOOK.gap ? undefined : mm })),
+    ...edgeFields(look, length, put),
   ];
 }

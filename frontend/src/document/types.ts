@@ -182,10 +182,23 @@ export interface KitchenRunItem {
   ownFrom?: { id: string; version?: number };
 }
 
+/**
+ * The room left between a cabinet's outline and its fronts, at each edge (mm); missing: half the gap in front of the
+ * cabinet (« en applique »), the whole gap inside it (« encastrées »). The gap stays the one between two fronts.
+ */
+export interface FrontEdges {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+}
+
 /** How all the fronts of a kitchen plan are made and look (`KitchenFloorPlan.frontLook`). */
 export interface KitchenFrontLook {
   mount?: FrontsFeature["mount"];
   gap?: number;
+  /** The gaps at the top, the bottom and the sides of each front, when not that of the gap (« Jeu dessus »…). */
+  edges?: FrontEdges;
   thickness?: number;
   style?: FrontStyle;
   handles?: "none" | "gorge";
@@ -895,6 +908,8 @@ export interface FrontsFeature extends FeatureBase {
   drawerShares?: number[];
   mount: "overlay" | "inset";
   gap: number;
+  /** The gaps at its edges, when not that of the gap (« Jeu dessus », « Jeu dessous », « Jeu côté gauche / droit »). */
+  edges?: FrontEdges;
   /** Door or doors under a drawer: the height of its front, at the top of the cabinet (mm). */
   topDrawer?: number;
   /** Door or doors with drawers behind them, without fronts (« à l'anglaise »): how many. */
@@ -969,6 +984,8 @@ export interface NicheFeature extends FeatureBase {
   accessory?: { model: string; lift: number };
   /** Door: the other niches it covers. */
   span?: number[][];
+  /** Doors of a partition: the gaps at their outer edges (DoorSettings.edges). */
+  edges?: FrontEdges;
   /** Rod: its diameter, and the distance from the top of the niche to its axis (mm). */
   diameter: number;
   drop: number;

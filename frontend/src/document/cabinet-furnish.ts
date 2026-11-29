@@ -69,9 +69,11 @@ function cabinetSpec(doc: CadDocument, c: CabinetFeature, fronts: FrontsFeature 
   const back = c.back === "none" ? 0 : c.backThickness;
   const inside: NicheRecipe = { steps: c.shelves > 0 ? [{ at: [], input: { count: c.shelves, thickness: shelfOf(c), mode: "equal", fixed: 0 } }] : [], equipment: [] };
   if (fronts?.layout === "drawers" && c.shelves === 0) {
-    const { gap, drawers, thickness, handles, drawerShares: shares } = fronts;
-    // As the cabinet's: in front of the carcass, each at its height, their handles drilled only.
-    inside.equipment.push({ at: [], title: "Tiroirs", feature: { type: "niche", fill: "drawers", diameter: 25, drop: 60, drawers, gap, bottomGap: gap, betweenGap: gap, sideGap: gap, thickness, handles, bareHandles: true, mount: "overlay", ...(shares ? { shares } : {}) } });
+    const { gap, drawers, thickness, handles, drawerShares: shares, edges = {} } = fronts;
+    // As the cabinet's: in front of the carcass, each at its height, their handles drilled only. In front, a drawer's
+    // gaps count twice its edge's room (features/niche-parts.ts drawerFronts); its sides share one.
+    const twice = (mm: number | undefined) => (mm === undefined ? gap : mm * 2);
+    inside.equipment.push({ at: [], title: "Tiroirs", feature: { type: "niche", fill: "drawers", diameter: 25, drop: 60, drawers, gap: twice(edges.top), bottomGap: twice(edges.bottom), betweenGap: gap, sideGap: twice(edges.left ?? edges.right), thickness, handles, bareHandles: true, mount: "overlay", ...(shares ? { shares } : {}) } });
   }
   // A sink unit's top: two rails in place of the board (the pipes and the sink come through), its top open.
   const rails = c.top === "rails" && c.shelves === 0;
@@ -83,7 +85,7 @@ function cabinetSpec(doc: CadDocument, c: CabinetFeature, fronts: FrontsFeature 
     input: { length: c.width, height: c.height, thickness: c.thickness, ...(c.sideThickness !== undefined ? { sideThickness: c.sideThickness } : {}), cases: 2, dividers: ["none"], boards: true, ...(rails ? { openTop: true } : {}), plinth: c.plinth, outer: c.construction === "sides-through" ? "side" : "board", single: "board", double: "side" },
     depth: c.depth - back,
     ...(back > 0 ? { back: { thickness: back, split: "whole" as const } } : {}),
-    ...(fronts && fronts.layout !== "drawers" ? { doors: { gap: fronts.gap, thickness: fronts.thickness, handles: fronts.handles, bareHandles: true, ...(pair ? {} : { joined: [0], ...(fronts.side === "right" ? { hinges: ["right" as const] } : {}) }) } } : {}),
+    ...(fronts && fronts.layout !== "drawers" ? { doors: { gap: fronts.gap, ...(fronts.edges ? { edges: fronts.edges } : {}), thickness: fronts.thickness, handles: fronts.handles, bareHandles: true, ...(pair ? {} : { joined: [0], ...(fronts.side === "right" ? { hinges: ["right" as const] } : {}) }) } } : {}),
     cases: [inside],
     carcass,
     ...(facing ? { facing } : {}),
