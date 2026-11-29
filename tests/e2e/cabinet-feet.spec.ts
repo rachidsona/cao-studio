@@ -13,7 +13,10 @@ test("Caisson sur pieds : Terminer le garde avec ses pieds réglables", async ({
   await click(page, '[data-action="cabinet"]');
   await tool.getByRole("combobox", { name: "Modèle" }).selectOption("base");
   await tool.getByRole("combobox", { name: "Construction" }).selectOption("sides-to-bottom");
-  await expect(tool.getByText("ses pieds réglables sont posés dessous")).toBeVisible();
+  await expect(tool.getByText("sont posés dessous à l'OK")).toBeVisible();
+  // The socle is the feet's height, set here.
+  await tool.getByRole("textbox", { name: "Hauteur des pieds" }).fill("10");
+  await tool.getByRole("textbox", { name: "Hauteur des pieds" }).press("Enter");
   await page.waitForTimeout(900);
   await tool.getByRole("button", { name: "Terminer", exact: true }).click();
   await page.keyboard.press("Control+s");
@@ -24,5 +27,6 @@ test("Caisson sur pieds : Terminer le garde avec ses pieds réglables", async ({
   const feet = features.filter((f) => f.type === "trim" && f.feetOf === cabinet.id);
   expect(feet).toHaveLength(1);
   expect(feet[0]!.parts!.length).toBeGreaterThanOrEqual(4);
+  expect((feet[0]!.parts as unknown as { from: number[]; to: number[] }[]).every((p) => p.to[2]! - p.from[2]! === 100)).toBe(true);
   expect(errors).toEqual([]);
 });

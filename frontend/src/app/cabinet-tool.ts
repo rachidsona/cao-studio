@@ -258,7 +258,7 @@ export class CabinetTool extends PanelTool {
       length("Profondeur", "depth"),
       length("Épaisseur", "thickness"),
       own("Ép. des côtés", "sideThickness"),
-      this.numberRow("Socle", s.plinth, unit, (v) => this.set({ plinth: Math.max(0, v) }), true),
+      this.numberRow(s.construction === "sides-to-bottom" ? "Hauteur des pieds" : "Socle", s.plinth, unit, (v) => this.set({ plinth: Math.max(0, v) }), true),
       this.selectRow("Étagères", String(s.shelves), Array.from({ length: 11 }, (_, n): [string, string] => [String(n), n === 0 ? "Aucune" : String(n)]), (v) =>
         this.set({ shelves: Number(v) }),
       ),
@@ -284,7 +284,7 @@ export class CabinetTool extends PanelTool {
         ],
         (v) => this.set({ construction: v as Settings["construction"] }),
       ),
-      s.construction === "sides-to-bottom" && s.plinth > 0 ? this.info("Ses côtés s'arrêtent sous le dessous ; ses pieds réglables sont posés dessous à l'OK et le suivent.") : null,
+      s.construction === "sides-to-bottom" && s.plinth > 0 ? this.info("Ses côtés s'arrêtent sous le dessous ; ses pieds réglables, de la « Hauteur des pieds », sont posés dessous à l'OK et le suivent.") : null,
       this.selectRow(
         "Haut du caisson",
         s.top ?? "panel",
