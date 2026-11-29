@@ -3458,8 +3458,9 @@ opération existante.
   - **Mes caissons** : un caisson aménagé se garde pour tous les projets, avec son intérieur.
     - Clic droit dans une de ses niches → « Garder ce caisson dans Mes caissons… », puis son nom. D'un mur de dressing,
       seule la case cliquée est gardée, ses côtés autour d'elle.
-    - Il est gardé : cotes, construction, fond, portes, étagères, cloisons, penderie, tiroirs, matières
-      (`document/caisson-spec.ts`). Il rejoint « Mes meubles » (bas, haut ou colonne d'après sa place et sa hauteur),
+    - Il est gardé : cotes, construction, fond, portes (celles des cases et celles posées sur ses niches, « Porte sur
+      niches »), étagères, cloisons, penderie, tiroirs, accessoires, matières (`document/caisson-spec.ts`,
+      `niche-recipe.ts`). Reposé à une autre hauteur, ses étagères posées à des hauteurs données gardent leurs proportions. Il rejoint « Mes meubles » (bas, haut ou colonne d'après sa place et sa hauteur),
       marqué « Caisson aménagé ». Sous un nom déjà pris, celui de la liste est mis à jour, sa version montant.
     - **Un habillage réfrigérateur se garde entier** : garder le caisson du haut d'un habillage garde l'habillage — ses
       deux côtés, sa largeur, sa hauteur, sa profondeur, la hauteur du réfrigérateur — avec ce caisson aménagé ; reposé,

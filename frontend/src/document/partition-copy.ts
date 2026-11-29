@@ -61,8 +61,9 @@ export function withOrganisationCopied(doc: CadDocument, from: string, to: strin
     if (typeof filled === "string") return `Case ${i + 1} : ${filled}`;
     next = filled;
   }
-  // Its doors over niches, as they are (their niches the same ones, the organisation being the same).
-  for (const door of doc.features.filter((f): f is NicheFeature => f.type === "niche" && f.sketch === from && f.fill === "door")) {
+  // Its doors over niches of two cases or more, as they are (their niches the same ones, the organisation being the same);
+  // a door within its case came with its case's recipe.
+  for (const door of doc.features.filter((f): f is NicheFeature => f.type === "niche" && f.sketch === from && f.fill === "door" && (f.span ?? []).some((p) => p[0] !== f.niche[0]))) {
     next = { ...next, features: [...next.features, { ...structuredClone(door), id: uniqueId(next, "pn"), name: uniqueName(next, "Porte"), sketch: to, partition }] };
   }
   return syncPartitionDoors(next, to);

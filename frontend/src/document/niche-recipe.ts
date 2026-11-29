@@ -1,6 +1,7 @@
 /**
  * Ce que contient une niche, relu dans ses étapes pour être reposé ailleurs : ses divisions (Étagères, Cloisons) et ses
- * équipements (Penderie, Tiroirs), avec des chemins relatifs à la niche. Une recette se pose dans une autre niche, d'une
+ * équipements (Penderie, Tiroirs, portes de niche, accessoires), avec des chemins relatifs à la niche. Reposée dans une
+ * niche d'une autre hauteur, ses hauteurs d'étagères suivent en proportion. Une recette se pose dans une autre niche, d'une
  * autre zone au besoin, où ses cotes s'adaptent ; elle se retourne en miroir pour le mur d'en face ; et les hauteurs
  * d'une niche se reportent sur une autre pour que les étagères s'alignent d'une colonne à l'autre. Pur.
  */
@@ -18,6 +19,8 @@ type Equipment = Omit<NicheFeature, "id" | "name" | "sketch" | "partition" | "ni
 export interface NicheRecipe {
   steps: { at: number[]; input: ShelfParams }[];
   equipment: { at: number[]; feature: Equipment; title: string }[];
+  /** The height of the niche it was read in (mm): set heights follow it in a niche of another height. */
+  height?: number;
 }
 
 /** A place in a sketch: this niche of this partition. */
@@ -30,7 +33,13 @@ export interface NichePlace {
 const inside = (path: number[], root: number[]) => path.length >= root.length && pathKey(path.slice(0, root.length)) === pathKey(root);
 type Division = OffsetRecord & { step: Extract<OffsetRecord["step"], { kind: "shelves" }> };
 const divisionsIn = (sketch: SketchFeature, { partition, path }: Pick<NichePlace, "partition" | "path">) => (sketch.offsets ?? []).filter((r): r is Division => isShelves(r) && r.step.of === partition && inside(r.step.niche, path));
-const fillsIn = (doc: CadDocument, { sketch, partition, path }: NichePlace) => doc.features.filter((f): f is NicheFeature => f.type === "niche" && f.sketch === sketch && f.partition === partition && (f.fill === "rod" || f.fill === "drawers") && inside(f.niche, path));
+const fillsIn = (doc: CadDocument, { sketch, partition, path }: NichePlace) => doc.features.filter((f): f is NicheFeature => f.type === "niche" && f.sketch === sketch && f.partition === partition && (f.fill === "rod" || f.fill === "drawers" || f.fill === "door" || f.fill === "accessory") && inside(f.niche, path) && (f.span ?? []).every((p) => inside(p, path)));
+/** The height of a niche as its partition makes it now (mm), or undefined. */
+const heightOf = (g: SketchFeature, { partition, path }: Pick<NichePlace, "partition" | "path">): number | undefined => {
+  const made = rebuildChain(g, partition);
+  const box = typeof made === "string" ? undefined : made.niches.get(pathKey(path))?.box;
+  return box ? box.y1 - box.y0 : undefined;
+};
 
 /** The column a niche is part of: from a niche between two shelves, the whole of what those shelves divide. */
 export const columnOf = (doc: CadDocument, place: NichePlace): NichePlace => ({ ...place, path: columnPath(findFeature(doc, place.sketch) as SketchFeature, place.partition, place.path) });
@@ -39,9 +48,12 @@ export const columnOf = (doc: CadDocument, place: NichePlace): NichePlace => ({ 
 export function readRecipe(doc: CadDocument, place: NichePlace): NicheRecipe {
   const sketch = findFeature(doc, place.sketch) as SketchFeature;
   const relative = (path: number[]) => path.slice(place.path.length);
+  const height = heightOf(sketch, place);
   return {
     steps: divisionsIn(sketch, place).map((r) => ({ at: relative(r.step.niche), input: r.step.input })),
-    equipment: fillsIn(doc, place).map(({ id: _id, name, sketch: _sketch, partition: _partition, niche, ...feature }) => ({ at: relative(niche), feature, title: name.replace(/\s*\d+$/, "") })),
+    // A door over several niches keeps them, relative too.
+    equipment: fillsIn(doc, place).map(({ id: _id, name, sketch: _sketch, partition: _partition, niche, ...feature }) => ({ at: relative(niche), feature: feature.span ? { ...feature, span: feature.span.map(relative) } : feature, title: name.replace(/\s*\d+$/, "") })),
+    ...(height ? { height } : {}),
   };
 }
 
@@ -83,7 +95,11 @@ export function withRecipe(base: CadDocument, place: NichePlace, recipe: NicheRe
   const depth = (g.offsets ?? []).find((r) => r.id === place.partition && isPartition(r))?.step;
   const ids = idsFrom(uniqueOffsetId(start), recipe.steps.length);
   const offsets = [...(g.offsets ?? [])];
-  recipe.steps.forEach((s, i) => offsets.push(shelvesRecord(ids[i] as string, stepName(offsets, s.input.vertical), place.partition, [...place.path, ...s.at], s.input, depth?.kind === "partition" ? depth.depth : undefined)));
+  // Another height: the shelves set at heights keep their proportions (the last niche still takes what is left).
+  const there = heightOf(g, place);
+  const k = recipe.height && there && Math.abs(there - recipe.height) > 1 ? there / recipe.height : 1;
+  const scaled = (input: ShelfParams): ShelfParams => (k === 1 || input.vertical || !input.heights ? input : { ...input, heights: input.heights.map((h) => (h === null ? null : Math.round(h * k * 10) / 10)) });
+  recipe.steps.forEach((s, i) => offsets.push(shelvesRecord(ids[i] as string, stepName(offsets, s.input.vertical), place.partition, [...place.path, ...s.at], scaled(s.input), depth?.kind === "partition" ? depth.depth : undefined)));
   const rebuilt = rebuildChain({ ...g, offsets }, place.partition);
   if (typeof rebuilt === "string") return rebuilt;
   if (rebuilt.problems.length) return rebuilt.problems.join(" ");
@@ -92,7 +108,7 @@ export function withRecipe(base: CadDocument, place: NichePlace, recipe: NicheRe
   const features: NicheFeature[] = [];
   let probe = doc;
   for (const { at, feature, title } of recipe.equipment) {
-    const f = { ...feature, id: uniqueId(probe, feature.fill === "rod" ? "pd" : feature.fill === "accessory" ? "ac" : "td"), name: uniqueName(probe, title), sketch: place.sketch, partition: place.partition, niche: [...place.path, ...at] } as NicheFeature;
+    const f = { ...feature, ...(feature.span ? { span: feature.span.map((p) => [...place.path, ...p]) } : {}), id: uniqueId(probe, feature.fill === "rod" ? "pd" : feature.fill === "accessory" ? "ac" : feature.fill === "door" ? "pn" : "td"), name: uniqueName(probe, title), sketch: place.sketch, partition: place.partition, niche: [...place.path, ...at] } as NicheFeature;
     const here = nicheGeometry(f, sketch);
     if (typeof here === "string") return here;
     const problem = nicheProblem(f, here);
