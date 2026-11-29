@@ -8,7 +8,8 @@ import { kitchenPlanIn, withKitchenBuilt } from "../../document/kitchen-floor";
 import { kitchenFromPlan } from "../../document/kitchen-plan-build";
 import { kitchenRoomInfo } from "../../document/kitchen-plan-room";
 import { absorbed, pushedOut } from "../../features/kitchen-run-absorb";
-import { bodyOrigin, findFeature, updateFeature } from "../../document/operations";
+import { bodyOrigin, deleteFeatures, findFeature, updateFeature } from "../../document/operations";
+import { withCaissonRemoved } from "../../document/kitchen-delete-sync";
 import { isPartition } from "../../sketcher/partition-history";
 import { featureOfBody, type CabinetFeature, type CadDocument, type SketchFeature, type Vec3 } from "../../document/types";
 
@@ -51,6 +52,17 @@ export function selectedLoose(doc: CadDocument, bodies: readonly string[]): Sket
   if (sketch?.type !== "sketch" || !sketch.name.startsWith("Caisson —") || !(sketch.offsets ?? []).some(isPartition) || heldOf(doc, id)) return null;
   return sketch;
 }
+
+/** A caisson alone as the grips take one (no plan: it slides freely, its sketch's frame moved). */
+export function selectedLooseHeld(doc: CadDocument, bodies: readonly string[]): Held | null {
+  const sketch = selectedLoose(doc, bodies);
+  const record = sketch ? (sketch.offsets ?? []).find(isPartition) : undefined;
+  return sketch && record && isPartition(record) ? { sketch, plan: "", run: "", item: "", width: record.step.input.length } : null;
+}
+
+/** Taken away: of a plan, its room left free (kitchen-delete-sync.ts); alone, its panels, doors and sketch. */
+export const heldRemoved = (doc: CadDocument, held: Held): CadDocument =>
+  held.plan ? withCaissonRemoved(doc, held.sketch.id) : deleteFeatures(doc, [...doc.features.filter((f) => (f.type === "extrude" || f.type === "niche") && f.sketch === held.sketch.id).map((f) => f.id), held.sketch.id]).next;
 
 /** The caisson in Répartition of a plan on this sketch, or null. */
 function heldOf(doc: CadDocument, id: string): Held | null {

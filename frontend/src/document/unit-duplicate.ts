@@ -11,11 +11,12 @@ import { kitchenPlanIn, withKitchenBuilt } from "./kitchen-floor";
 import { kitchenFromPlan } from "./kitchen-plan-build";
 import { addToKitchenPlan, planItemOf, runCabinets } from "./kitchen-plan-add";
 import { kitchenRoomInfo } from "./kitchen-plan-room";
-import { findFeature, uniqueId, uniqueName } from "./operations";
+import { findFeature, uniqueId, uniqueName, updateFeature } from "./operations";
 import { featureOfBody, type CabinetFeature, type CadDocument, type FrontsFeature, type Vec3 } from "./types";
 import { insertItem, itemEntry, newItem, rowOf, widestRoom } from "../features/kitchen-run-items";
 import { withCaissonsPlaced } from "./cabinet-furnish";
-import { caissonEntry } from "./caisson-spec";
+import { caissonEntry, caissonSpecOf, withCaissonPlaced } from "./caisson-spec";
+import { isPartition } from "../sketcher/partition-history";
 import { held, withSurroundKept } from "./caisson-unit";
 
 const cm = (mm: number) => `${Number((mm / 10).toFixed(1)).toLocaleString("fr-FR")} cm`;
@@ -182,4 +183,23 @@ export function withHeldDuplicated(doc: CadDocument, sketchId: string): { doc: C
   if (typeof added === "string") return `Pas de place pour une copie de « ${name} » : ${added}`;
   const placed = withCaissonsPlaced(added.doc, at.planId);
   return { doc: placed.doc, note: [`« ${name} » dupliqué ${added.run.id === at.run ? "juste après lui" : `sur le ${added.run.label}`}, avec son intérieur.`, ...placed.problems].join(" ") };
+}
+
+/**
+ * A caisson in Répartition alone (no plan holds its room) duplicated: the same caisson — its inside, doors and
+ * materials — set just beside it on its right, as « Mes caissons » puts one down.
+ */
+export function withLooseDuplicated(doc: CadDocument, sketchId: string): { doc: CadDocument; note: string } | string {
+  const s = findFeature(doc, sketchId);
+  const record = s?.type === "sketch" ? (s.offsets ?? []).find(isPartition) : undefined;
+  if (s?.type !== "sketch" || !s.frame || !record || !isPartition(record)) return "Ce caisson n'existe plus.";
+  const spec = caissonSpecOf(doc, sketchId);
+  if (typeof spec === "string") return spec;
+  const { length: width, height } = record.step.input;
+  const frame = { ...s.frame, origin: s.frame.origin.map((v, k) => v + s.frame!.xDir[k]! * width) as Vec3 };
+  const name = uniqueName(doc, s.name);
+  const placed = withCaissonPlaced(doc, spec, { frame, width, height, name });
+  if (typeof placed === "string") return placed;
+  const out = s.hidden ? updateFeature(placed.doc, placed.sketch, (f) => ({ ...f, hidden: true })) : placed.doc;
+  return { doc: out, note: `« ${s.name.replace(/^Caisson — /, "")} » dupliqué à sa droite, avec son intérieur.` };
 }

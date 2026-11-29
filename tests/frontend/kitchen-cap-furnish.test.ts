@@ -6,7 +6,8 @@ import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type KitchenRunItem } from "../../frontend/src/document/types";
 import { partitionOf } from "../../frontend/src/document/caisson-follow";
 import { newItem } from "../../frontend/src/features/kitchen-run-items";
-import { selectedHeld, selectedLoose } from "../../frontend/src/app/kitchen/held-drag";
+import { heldRemoved, selectedHeld, selectedLoose, selectedLooseHeld } from "../../frontend/src/app/kitchen/held-drag";
+import { withLooseDuplicated } from "../../frontend/src/document/unit-duplicate";
 
 describe("casquette en caisson de Répartition", () => {
   it("le caisson de casquette devient un caisson en Répartition à sa place ; le plan ne le refait plus, les autres restent", () => {
@@ -33,6 +34,17 @@ describe("casquette en caisson de Répartition", () => {
     const panel = done.doc.features.find((f) => f.type === "extrude" && f.sketch === done.sketch)!.id;
     expect(selectedLoose(done.doc, [panel])?.id).toBe(done.sketch);
     expect(selectedHeld(done.doc, [panel])).toBeNull();
+    // Its grips: duplicated just on its right, with its inside; taken away whole, its sketch too.
+    const alone = selectedLooseHeld(done.doc, [panel])!;
+    expect(alone).toMatchObject({ plan: "", width: cap.width });
+    const copy = withLooseDuplicated(done.doc, done.sketch);
+    if (typeof copy === "string") throw new Error(copy);
+    const twins = copy.doc.features.filter((f): f is typeof sketch & { type: "sketch" } => f.type === "sketch" && f.name.startsWith(`Caisson — ${cap.name}`));
+    expect(twins).toHaveLength(2);
+    expect(Math.round(twins[1]!.frame!.origin[0]! - twins[0]!.frame!.origin[0]!)).toBe(Math.round(cap.width));
+    expect(twins[1]!.hidden).toBe(true);
+    const gone = heldRemoved(done.doc, alone);
+    expect(gone.features.some((f) => f.id === done.sketch || (f.type === "extrude" && f.sketch === done.sketch))).toBe(false);
     // Not a casquette: unchanged path (no plan cap involved).
     expect(capUnitOf(built.doc, { ...cap, id: "nope" } as CabinetFeature)).toBeNull();
   });

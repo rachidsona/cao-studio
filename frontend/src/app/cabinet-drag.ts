@@ -20,15 +20,14 @@ import * as THREE from "three";
 import { keepInRoom, roomKeepOuts, wallBody } from "../document/cabinet-clear";
 import { cabinetAxes, slideCabinet, turnCabinet } from "../document/kitchen-catalog";
 import { bodyOrigin, deleteFeatures, findFeature, setHidden, updateFeature } from "../document/operations";
-import { withCabinetDuplicated, withHeldDuplicated } from "../document/unit-duplicate";
-import { withCaissonRemoved } from "../document/kitchen-delete-sync";
+import { withCabinetDuplicated, withHeldDuplicated, withLooseDuplicated } from "../document/unit-duplicate";
 import { elementOf, isolateElements } from "./zone-view";
 import { featureOfBody, type CabinetFeature, type CadDocument, type Vec3 } from "../document/types";
 import { clearOf } from "../features/box-clear";
 import { alignBox, middleOfRoom, pulledEdge, roomAlong, type Box } from "../features/smart-align";
 import { cabinetKeptClear } from "../document/cabinet-clear";
 import { cabinetProblem } from "../features/cabinet-parts";
-import { heldAsCabinet, heldBodies, heldSlid, heldWidened, selectedHeld, type Held } from "./kitchen/held-drag";
+import { heldAsCabinet, heldBodies, heldRemoved, heldSlid, heldWidened, selectedHeld, selectedLooseHeld, type Held } from "./kitchen/held-drag";
 import { formatLength } from "../measurements/units";
 import { bindOpenHand } from "./cabinet-hover";
 import { editValue } from "./dim-editor";
@@ -305,7 +304,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (drag) return;
     const own = root.dataset.tool ? null : selectedCabinet(editor);
     // A caisson in Répartition of a kitchen plan: slid and pulled as a unit of the plan.
-    const held = own || root.dataset.tool ? null : selectedHeld(editor.doc, editor.picked.selection.bodies);
+    const held = own || root.dataset.tool ? null : (selectedHeld(editor.doc, editor.picked.selection.bodies) ?? selectedLooseHeld(editor.doc, editor.picked.selection.bodies));
     const cabinet = own ?? (held ? heldAsCabinet(held) : null);
     current = cabinet ? { cabinet, held: held ?? undefined } : null;
     restLabels();
@@ -337,7 +336,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       return g;
     };
     const copy = act("⧉ Dupliquer", "Une copie du caisson à côté de lui ; sur un linéaire du Plan de cuisine, juste après lui s'il y a la place, avec son intérieur (Ctrl + D)", "Dupliquer le caisson", () => (held ? duplicateHeld(held) : duplicate(cabinet.id)));
-    const remove = act("✕ Supprimer", "Supprimer le caisson et ses façades ; sur un linéaire, sa place reste libre pour un autre meuble (Suppr)", "Supprimer le caisson", () => void editor.change(held ? withCaissonRemoved(editor.doc, held.sketch.id) : deleteFeatures(editor.doc, [cabinet.id]).next));
+    const remove = act("✕ Supprimer", "Supprimer le caisson et ses façades ; sur un linéaire, sa place reste libre pour un autre meuble (Suppr)", "Supprimer le caisson", () => void editor.change(held ? heldRemoved(editor.doc, held) : deleteFeatures(editor.doc, [cabinet.id]).next));
     const bodies = () => (held ? heldBodies(editor.doc, viewport.displayedBodies, held) : cabinetBodies(editor.doc, viewport.displayedBodies, cabinet.id));
     const hide = act("Cacher", "Cacher le caisson ; le navigateur (œil) ou « Tout montrer » le remontre", "Cacher le caisson", () => void editor.change(setHidden(editor.doc, [...new Set(bodies().map((b) => bodyOrigin(editor.doc, b)))], true)));
     const alone = act("Isoler", "Ne montrer que ce caisson ; « Tout montrer » rend le reste", "Isoler le caisson", () => isolateElements(new Set(bodies().map((b) => elementOf(editor.doc, b))), cabinet.name));
@@ -349,7 +348,8 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       start(cabinet, event, true, held ?? undefined);
     });
     // A unit of a plan always faces the room: no turning it (the plan would make it again unturned).
-    bar.grips.replaceChildren(...(held || kitchenRunOf(editor.doc, cabinet.id) ? [slide, wide, copy, hide, alone, remove] : [slide, wide, turn, copy, hide, alone, remove]));
+    // A caisson alone has no room of a plan to widen: its width is set in its Répartition.
+    bar.grips.replaceChildren(...(held && !held.plan ? [slide, copy, hide, alone, remove] : held || kitchenRunOf(editor.doc, cabinet.id) ? [slide, wide, copy, hide, alone, remove] : [slide, wide, turn, copy, hide, alone, remove]));
     bar.refresh();
     slider = slide;
     widener = wide;
@@ -467,7 +467,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
   bindOpenHand(viewport, () => (current && !drag && !root.dataset.tool && root.dataset.mode === "model" ? (current.held ? heldBodies(editor.doc, viewport.displayedBodies, current.held) : cabinetBodies(editor.doc, viewport.displayedBodies, current.cabinet.id)) : []));
 
   const duplicateHeld = (held: Held) => {
-    const made = withHeldDuplicated(editor.doc, held.sketch.id);
+    const made = held.plan ? withHeldDuplicated(editor.doc, held.sketch.id) : withLooseDuplicated(editor.doc, held.sketch.id);
     if (typeof made === "string") return editor.notify(made, "error");
     void editor.change(made.doc);
     editor.notify(made.note, "success");
