@@ -28,7 +28,7 @@ import { showAll } from "../zone-view";
 import { runStrip, type StripOther } from "./kitchen-run-strip";
 import { editStripWidth } from "./kitchen-strip-edit";
 import { handAppliances } from "../../document/kitchen-hand-appliances";
-import { myUnits } from "./my-units";
+import { applyOwnUnit, myUnits, ownApplyButton } from "./my-units";
 import { absorbed, pushedOut } from "../../features/kitchen-run-absorb";
 import { missingRows, noRoomFor } from "./kitchen-run-missing"; import { jointRows, misfitRows } from "./joint-rows";
 import { fillerFromGap, fillerRows } from "./kitchen-run-fillers";
@@ -491,7 +491,7 @@ export class RunEditor {
     let rows: HTMLElement[];
     if (family === "mine") {
       const own = myUnits().filter((e) => wall || e.kind !== "wall");
-      rows = own.length ? own.map((e) => modelRow([e], unit, add, "data-add", free, depth)) : [el("p", { class: "py-2 text-gray-500 dark:text-gray-400" }, "Aucun meuble à vous : décrivez-les dans « Meubles de cuisine », onglet « Mes meubles ».")];
+      rows = own.length ? own.map((e) => el("div", { class: "grid grid-cols-[1fr_auto] items-start gap-1" }, modelRow([e], unit, add, "data-add", free, depth), this.dirty ? null : ownApplyButton(this.host.editor.doc, e, (x) => void applyOwnUnit(this.host.editor, x)))) : [el("p", { class: "py-2 text-gray-500 dark:text-gray-400" }, "Aucun meuble à vous : décrivez-les dans « Meubles de cuisine », onglet « Mes meubles ».")];
     } else rows = familyModels(family, wall).map((entries) => modelRow(entries, unit, add, "data-add", free, depth));
     const box = el("div", {}, tabs, depthChoice(() => this.host.redraw()), caissonsChoice(!!plan.asCaissons, (on) => ((this.asCaissons = on), this.touched())), el("div", { "aria-label": "Modèles à ajouter" }, ...rows));
     box.style.setProperty("--brass", BRASS);

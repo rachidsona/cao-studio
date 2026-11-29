@@ -3420,8 +3420,9 @@ opération existante.
       « … » dans ma liste », son identifiant est gardé et sa version monte (« v2 » dans la liste). Les meubles déjà
       posés gardent leur copie ; pour garder les deux, on tape un autre nom : le bouton devient « Garder « … » comme
       nouveau » (`withOwnKept`, `document/kitchen-catalog.ts`).
-    - **« ↻ » sur un de ses meubles** : quand des meubles des linéaires ont été posés d'une version plus ancienne, il
-      les refait comme lui, dans une seule annulation ; ce qu'on avait réglé sur place sur chacun reste
+    - **« ↻ » sur un de ses meubles** (ici, et dans le Plan de cuisine, Ajouter des meubles › Mes meubles, quand le
+      linéaire ouvert n'est pas en cours de modification) : quand des meubles des linéaires ont été posés d'une version
+      plus ancienne, il les refait comme lui, dans une seule annulation ; ce qu'on avait réglé sur place sur chacun reste
       (`withOwnApplied`, `document/kitchen-floor.ts`). Sur un de « Mes caissons », il refait entier chaque caisson posé
       depuis dans un linéaire, à sa place et à sa largeur, l'ancien supprimé avec ce qu'on y avait changé à la main : la
       place garde lequel de « Mes caissons » elle tient et sa version (`ownFrom`, `withOwnCaissonsApplied`,

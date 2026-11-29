@@ -10,10 +10,10 @@
  * - Sinon il se pose, avec ses façades, à côté du caisson sélectionné (sinon du dernier), construit comme lui
  *   (document/kitchen-catalog.ts), et arrive sélectionné, prêt à être glissé par sa poignée « ✥ » (app/cabinet-drag.ts).
  */
-import { withCabinetFurnished, withCaissonsPlaced, withOwnCaissonsApplied } from "../../document/cabinet-furnish";
+import { withCabinetFurnished, withCaissonsPlaced } from "../../document/cabinet-furnish";
 import * as THREE from "three";
 import { KINDS, addKitchenUnit, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
-import { kitchenPlanIn, kitchenPlanOf, withKitchenBuilt, withOwnApplied } from "../../document/kitchen-floor";
+import { kitchenPlanIn, kitchenPlanOf, withKitchenBuilt } from "../../document/kitchen-floor";
 import { addToKitchenPlan, planItemOf, planSpace, type PlanItem } from "../../document/kitchen-plan-add";
 import { spaceLeft } from "../../features/kitchen-run-items";
 import { CORNER_KINDS, WALL_CORNER_KINDS, withCorner, type CornerChange } from "../../document/kitchen-corners";
@@ -27,7 +27,7 @@ import { selectedCabinet } from "../drivers-3d";
 import type { Editor } from "../editor";
 import { cornerChoice } from "./kitchen-corner-choice";
 import { kitchenRunOpen } from "./kitchen-plan-tool";
-import { myUnitsSection } from "./my-units";
+import { applyOwnUnit, myUnitsSection } from "./my-units";
 import { familyModels, modelRow } from "./kitchen-catalog-view";
 import { BRASS } from "./unit-elevation";
 import { floatingPanel } from "../workshop/workshop-ui";
@@ -148,11 +148,7 @@ export function bindKitchenUnits(root: HTMLElement, viewport: Viewport, editor: 
   /** One's own unit updated: the units put from it made again as it is now. */
   const applyOwn = async (entry: CatalogEntry) => {
     if (kitchenRunOpen()?.dirty) return editor.notify("Un linéaire est en train d'être enregistré au Plan de cuisine : un instant.", "error");
-    const made = entry.caisson ? withOwnCaissonsApplied(editor.doc, entry) : withOwnApplied(editor.doc, entry);
-    if (typeof made === "string") return editor.notify(made, "error");
-    await editor.change(made.doc);
-    const done = entry.caisson ? `Les caissons « ${entry.name} » posés sont refaits comme lui (Ctrl+Z pour revenir).` : `Les meubles « ${entry.name} » posés sont refaits comme lui ; ce que vous y aviez réglé reste.`;
-    editor.notify([done, ...made.problems].join(" "), made.problems.length ? "info" : "success");
+    await applyOwnUnit(editor, entry);
     render();
   };
 

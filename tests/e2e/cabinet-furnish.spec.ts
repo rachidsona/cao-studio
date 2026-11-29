@@ -170,18 +170,26 @@ test("caisson de cuisine : isolé et aménagé par le clic droit, étagères pos
   await page.locator("[data-caisson-name]").press("Enter");
   await expect(page.getByText(/« Mon caisson rangement » mis à jour dans vos meubles \(version 2\)/).first()).toBeVisible();
   expect(await putDepth()).toBe(deepPut);
+  // « ↻ » in « Meubles de cuisine › Mes meubles »…
   await tool.locator("[data-run-close]").click();
-  // « ↻ » in « Meubles de cuisine › Mes meubles ».
   await click(page, '[data-workshop="kitchen-units"]');
   await page.getByRole("tablist", { name: "Familles de meubles" }).getByRole("tab").filter({ hasText: "Mes meubles" }).click();
-  const refresh = page.locator("[data-my-units] [data-own-apply]");
+  const inPanel = page.locator("[data-my-units] [data-own-apply]");
+  await expect(inPanel).toHaveCount(1);
+  await expect(inPanel).toHaveAttribute("title", /Refaire les 1 caisson posé comme lui/);
+  await click(page, '[data-workshop="kitchen-units"]');
+  // … and in the Plan de cuisine's, under « Ajouter des meubles », where it is clicked.
+  if (!(await tool.isVisible())) await click(page, '[data-workshop="kitchen-plan"]');
+  await tool.locator('[data-open-run="A"]').click();
+  await unfold(tool, "add");
+  await tool.getByRole("tab", { name: "Mes meubles" }).click();
+  const refresh = tool.locator("[data-own-apply]");
   await expect(refresh).toHaveCount(1);
-  await expect(refresh).toHaveAttribute("title", /Refaire les 1 caisson posé comme lui/);
   await refresh.click();
   await expect(page.getByText(/Les caissons « Mon caisson rangement » posés sont refaits comme lui/).first()).toBeVisible({ timeout: 60_000 });
   await expect(refresh).toHaveCount(0);
   expect(await putDepth()).toBeCloseTo(deepPut - 50, 0);
-  await click(page, '[data-workshop="kitchen-units"]');
+  await tool.locator("[data-run-close]").click();
 
   // The rest of the wall sent to the other side: the furnished caissons go with their places.
   const caissons = async () => {
