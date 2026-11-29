@@ -35,7 +35,8 @@ export function bindWallLabels(viewport: Viewport, editor: Editor): void {
       for (let i = 0; i < mesh.vertices.length; i += 3) box.expandByPoint(new THREE.Vector3(mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]));
       if (box.isEmpty()) continue;
       const chip = document.createElement("div");
-      chip.className = "pointer-events-none select-none bg-gray-900/75 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-white";
+      // In the pill of the dimensions, as they are drawn in the view (app.css), not clicked.
+      chip.className = "cad-pill-dim pointer-events-none select-none";
       chip.textContent = name;
       chip.dataset.wallLabel = mesh.bodyId;
       const label = new CSS2DObject(chip);
