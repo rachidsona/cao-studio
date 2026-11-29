@@ -803,7 +803,10 @@ opération existante.
   (le caisson suivant, à côté du dernier) n'est qu'une proposition : rien n'est enregistré tant qu'on n'a rien réglé
   ni cliqué (`rest`, `touched`), ou redit OK. Un outil ouvert sur une sélection (Extrusion de faces, Tirer une face,
   Déplacer ce trait) revient sans elle : un clic dans la vue prend la face ou le trait suivant. **Seul « Terminer »**
-  (la croix ✕, Échap) ferme l'outil, en gardant ce qui est fait (un outil qui attend OK, comme Combiner, ne garde alors rien de plus). Une opération reprise depuis
+  (la croix ✕, Échap) ferme l'outil, en gardant ce qui est fait (un outil qui attend OK, comme Combiner, ne garde alors rien de plus). Exception :
+  Étagères, Cloisons et les équipements de niche (portes, tiroirs, penderie, accessoires) — leur bouton « Terminer » fait
+  d'abord ce qui est choisi et pas encore fait (l'aperçu montré), puis ferme ; Échap ferme sans rien faire
+  (`sketcher/shelves-tool.ts`, `app/dressing/niche-tool.ts`). Une opération reprise depuis
   l'Historique garde son outil ouvert après OK, Étagères, Cloisons et équipements de niche compris (l'outil reste
   sur elle pour la régler encore). Combiner et Prolonger élément ont « OK » et « Terminer » (au lieu
   d'« Annuler ») et restent ouverts de même ; la Répartition, le Module, la hauteur de Niche et le Réseau d'esquisse
@@ -1029,6 +1032,9 @@ opération existante.
   **nouvelle esquisse du plan XZ** (de face : le meuble est debout, ses niches ouvertes vers l'avant), qu'on n'a pas
   à ouvrir ; « Extruder les panneaux » est coché. C'est un rectangle de **hauteur × longueur** (par exemple 250 × 180 cm) divisé en
   **2 à 12 cases égales, une par porte**, avec ses côtés dessinés à leur épaisseur (deux traits, 18 mm par défaut).
+  « Cases » propose aussi **1 case (1 porte)**, **1 case (2 portes)** et **2 cases (1 porte)** : deux cases sans côté
+  entre elles pour une seule niche, sous une porte (jointes) ou deux ; ou deux cases et leur côté sous une seule porte
+  (`sketcher/partition-cases.ts`).
   « Épaisseur côtés » donne aux deux côtés extérieurs leur propre épaisseur (30 mm pour une niche à côtés épais) :
   les cases se partagent ce qui reste ; sur la face, la cote « côtés » en bas à droite se tape aussi sur place.
   Son panneau est rangé en **cartes**, comme les Propriétés : Dimensions et cases, Qui passe aux angles, Extrusion,
@@ -2831,7 +2837,9 @@ opération existante.
     en montant, son bord bas le long de la façade, une poignée sur le volet bas, une ferrure de porte relevante pliante au
     devis) ; sur la bande, chaque caisson est dessiné au-dessus de son meuble haut : un clic le choisit, « Ôter ce caisson »
     (ou Suppr) l'enlève de ce meuble seul (`capSkip` du plan, `capUnitSpans`), « Remettre les caissons de casquette » les
-    remet tous ; sous un
+    remet tous ; **clic droit › Modifier** sur un caisson de casquette le change en caisson en Répartition à sa place
+    (le plan ne le refait plus : `capSkip`, `capUnitOf`) et ouvre son panneau — cases, portes, étagères, niches comme les
+    autres caissons ; il reste alors où il est, sans suivre le meuble haut dessous ; sous un
     plafond trop bas, pas de caisson là et un mot (`capUnits`). Un « Panneau entre hauts et caissons » (0 : aucun ; 1,8 cm
     pour un panneau de finition, jusqu'à 5) se pose sous chaque caisson, de sa largeur, du mur au nu de sa porte, pris sur
     sa hauteur : le haut des caissons et des colonnes ne bouge pas ; sur la bande, ce panneau choisit la casquette, son
@@ -3006,8 +3014,10 @@ opération existante.
       toujours les caissons** : un caisson supprimé l'emporte avec lui, et un caisson posé sur un linéaire dont le plan
       de travail ou la plinthe avaient été ôtés les y remet (`withFollowing` de `document/kitchen-floor.ts`). **Seul ce
       qui est posé apparaît** : un morceau de plan de travail (et son retour au bout libre) ne se fait que sur un meuble,
-      un caisson aménagé ou un meuble d'angle ; un fileur du reste ne se met qu'à côté de l'un d'eux ou d'un angle, jamais
-      entre deux places gardées libres ; un linéaire qui n'a que des places libres ne bâtit que son mur (`fillRun`,
+      un caisson aménagé ou un meuble d'angle ; un fileur du reste ne se met qu'à côté de l'un d'eux, au bout de son
+      tronçon (un mur, un angle, une ouverture, le bout libre), jamais entre deux meubles — une colonne rétrécie ou
+      déplacée laisse là une place libre, hachurée comme les autres, pas un fileur qu'on n'a pas demandé — ni entre deux
+      places gardées libres ; en haut aussi, une place étroite est libre et hachurée ; un linéaire qui n'a que des places libres ne bâtit que son mur (`fillRun`,
       `worktopSpans`). Un
       **meuble d'angle seul** sur un linéaire sans autre meuble a lui aussi son plan de travail et sa crédence ; sauf
       s'ils sont ôtés dans le même changement.
@@ -3093,8 +3103,8 @@ opération existante.
     ou **partagé en deux** — une moitié contre chaque angle ou chaque bout —, ou, avec un meuble d'angle sur un
     linéaire qui va jusqu'au mur, **contre les murs** : le meuble d'angle s'écarte du mur et un **fileur mural** ferme
     l'écart. Des boutons placés sous « Place libre » font ce choix, chacun disant ce qu'il donnera (« 2 fileurs de
-    12,1 cm », « 2 fileurs muraux de 12,1 cm ») ; une colonne au bout reste contre lui : jusqu'à 15 cm, un **fileur** le ferme ; au-delà, la **place
-    reste libre**, sans panneau ni plinthe, dessinée en pointillés et **hachurée** avec sa largeur sur la bande (les angles,
+    12,1 cm », « 2 fileurs muraux de 12,1 cm ») ; une colonne au bout reste contre lui : la **place** qu'elle laisse entre elle et les meubles
+    **reste libre**, quelle que soit sa largeur (pas de fileur entre deux meubles), sans panneau ni plinthe, dessinée en pointillés et **hachurée** avec sa largeur sur la bande (les angles,
     pris par les meubles de l'angle, ne le sont pas), et « Place libre » dit
     combien il en reste en bas et en haut. Le bloc « À revoir » dit ce qui ne tient pas, la hotte hors de la plaque, la plaque sans 30 cm de plan de chaque côté ou sous
     une fenêtre, le lave-vaisselle loin de l'évier (`features/kitchen-run-items.ts`, `app/kitchen/kitchen-run-editor.ts`,
@@ -3839,7 +3849,9 @@ opération existante.
   un champ, Entrée reconstruit le caisson. Une cote liée à un paramètre (« largeur ») change le paramètre, et tout ce
   qui le suit ; une cote faite d'une formule plus longue reste à sa formule (`app/drivers-3d.ts`). Un caisson **agrandi contre
   un mur ou un voisin** (ici, ou dans l'outil Caisson rouvert) est décalé d'autant, au ras, au lieu d'y entrer ; sans
-  place pour le décaler, la cote est refusée avec le mur ou le meuble qu'il toucherait (`cabinetKeptClear`).
+  place pour le décaler, la cote est refusée avec le mur ou le meuble qu'il toucherait (`cabinetKeptClear`). Une
+  **profondeur changée** garde le dos du caisson où il est, contre son mur, et c'est l'avant qui bouge (`backKept`) —
+  dans l'outil Caisson, la barre ou les cotes tapées dans la 3D.
 - **Assistant meuble** (bouton du ruban, masqué d'office) : un meuble entier en quelques choix, à la largeur, la
   hauteur et la profondeur voulues, dans la matière et l'épaisseur voulues (`document/furniture-models.ts`, pur).
   - **Meuble TV** : une case tous les 60 cm environ, les extrémités à portes, à tiroirs ou ouvertes, le milieu
