@@ -373,8 +373,8 @@ export class SketchPartitionTool {
       // The side each door opens from.
       ...(extrusionOption.on && this.doors && typeof layout !== "string"
         ? layout.caseWidths.slice((this.doors.joined?.filter((c) => c < layout.caseWidths.length - 1).length ?? 0) + (this.doors.skipped?.length ?? 0)).map((_, i, doors) =>
-            select(`Porte ${i + 1}`, this.hinge(i), [["left", "S'ouvre à gauche (charnières à gauche)"], ["right", "S'ouvre à droite (charnières à droite)"]], (v) =>
-              this.setDoors({ hinges: doors.map((__, k) => (k === i ? (v as "left" | "right") : this.hinge(k))) }),
+            select(`Porte ${i + 1}`, this.hinge(i), [["left", "S'ouvre à gauche (charnières à gauche)"], ["right", "S'ouvre à droite (charnières à droite)"], ["top", "S'ouvre vers le haut (relevable)"], ["bottom", "S'ouvre vers le bas (abattant)"]], (v) =>
+              this.setDoors({ hinges: doors.map((__, k) => (k === i ? (v as "left" | "right" | "top" | "bottom") : this.hinge(k))) }),
             ),
           )
         : []),
@@ -463,7 +463,7 @@ export class SketchPartitionTool {
   }
 
   /** The side door i opens from: the one chosen, else left, right, left… in turn. */
-  private hinge(i: number): "left" | "right" {
+  private hinge(i: number): "left" | "right" | "top" | "bottom" {
     return this.doors?.hinges?.[i] ?? (i % 2 === 0 ? "left" : "right");
   }
 

@@ -213,7 +213,7 @@ export interface DoorSettings {
   /** Their handles drilled only, none drawn (NicheFeature.bareHandles). */
   bareHandles?: boolean;
   /** The side each door opens from (its hinges), from the left; missing: left, right, left… in turn. */
-  hinges?: ("left" | "right")[];
+  hinges?: ("left" | "right" | "top" | "bottom")[];
   /** The cases sharing one door with the next one (the index of the first of each pair). */
   joined?: number[];
   /** The cases left without a door (a door shared by several: its first case). Kept empty rather than removed. */

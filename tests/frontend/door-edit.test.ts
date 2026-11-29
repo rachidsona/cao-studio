@@ -138,3 +138,16 @@ describe("porte d'un caisson : vers le haut, le bas ou un côté", () => {
     expect(withDoorHinge(model(fronts("doors")), "fr1", "top")).toMatch(/porte seule/);
   });
 });
+
+describe("porte de Répartition : vers le haut ou le bas", () => {
+  it("réglée dans le panneau ou au clic droit, une porte s'ouvre vers le haut ou le bas, ses voisines comme avant ; sa poignée suit", () => {
+    // From the panel: « Porte 1 » vers le haut, « Porte 2 » vers le bas.
+    const set = partition({ gap: 4, thickness: 19, handles: true, hinges: ["top", "bottom", "left", "right"] });
+    expect(handles(set)).toEqual(["bottom", "top", "right", "left"]);
+    const id = doorsOf(set).id;
+    expect(doorOf(set, `${id}#0`)).toMatchObject({ kind: "partition", lift: "top" });
+    // From the menu of door 3: a flap; the others kept.
+    const flap = doc(withDoorHinge(set, `${id}#2`, "bottom"));
+    expect(handles(flap)).toEqual(["bottom", "top", "top", "left"]);
+  });
+});

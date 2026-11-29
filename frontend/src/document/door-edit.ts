@@ -108,6 +108,12 @@ export function withDoorHinge(doc: CadDocument, bodyId: string, hinge: "left" | 
   const door = doorOf(doc, bodyId);
   const f = door && findFeature(doc, door.feature);
   if (door?.kind === "fronts" && f?.type === "fronts" && f.layout === "door") return updateFeature(doc, f.id, () => ({ ...f, side: hinge }) satisfies FrontsFeature);
+  // One of a Répartition's doors: its own way, the others as they were.
+  if (door?.kind === "partition" && f?.type === "niche") {
+    const hinges = Array.from({ length: nicheDoors(f, doc) }, (_, i) => f.hinges?.[i] ?? inTurn(nicheDoors(f, doc))[i]!);
+    hinges[door.index] = hinge;
+    return withDoorSettings(doc, f.sketch, f.partition, { hinges });
+  }
   if (door?.kind !== "niche" || f?.type !== "niche") return "Seule une porte posée sur des niches, ou la porte seule d'un caisson, s'ouvre vers le haut ou le bas.";
   return updateFeature(doc, f.id, () => ({ ...f, hinges: [hinge] }) satisfies NicheFeature);
 }

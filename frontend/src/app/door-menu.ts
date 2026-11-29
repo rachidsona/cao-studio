@@ -97,8 +97,8 @@ export function openDoorMenu(event: MouseEvent, viewport: Viewport, editor: Edit
       disabled: pair,
       run: () => apply(withDoorFlipped(doc, bodyId), door.hinge ? `« ${name} » s'ouvre maintenant ${SIDE[door.hinge === "left" ? "right" : "left"]}.` : `« ${name} » s'ouvre maintenant de l'autre côté.`),
     },
-    // A door over niches, or a cabinet's one door: upwards (lift-up, on stays), downwards (a flap), or back on a side.
-    ...(door.kind === "niche" || (door.kind === "fronts" && (door.hinge || door.lift))
+    // A door over niches, of a Répartition, or a cabinet's one door: upwards (lift-up, on stays), downwards (a flap), or back on a side.
+    ...(door.kind === "niche" || door.kind === "partition" || (door.kind === "fronts" && (door.hinge || door.lift))
       ? ([["top", "S'ouvre vers le haut (relevable)", "s'ouvre maintenant vers le haut"], ["bottom", "S'ouvre vers le bas (abattant)", "s'ouvre maintenant vers le bas"], ["left", "S'ouvre sur le côté", "s'ouvre maintenant sur le côté"]] as const)
           .filter(([hinge]) => (hinge === "left" ? !!door.lift : door.lift !== hinge))
           .map(([hinge, label, done]) => ({ label, run: () => apply(withDoorHinge(doc, bodyId, hinge), `« ${name} » ${done}.`) }))

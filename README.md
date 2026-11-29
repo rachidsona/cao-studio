@@ -3666,7 +3666,7 @@ opération existante.
   celles d'une Répartition ou posées sur des niches rouvrent leur outil, réglé comme elles sont ; `app/door-panel.ts`,
   `withDoorsChanged`) ; Ouvrir / fermer la
   porte ; **Ouvrir de l'autre côté** (ses charnières passent à gauche ou à droite) ; la porte seule d'un caisson,
-  comme une porte sur niches, **s'ouvre vers le haut (relevable)**, **vers le bas (abattant)** ou **sur le côté**
+  comme une porte sur niches ou une porte de Répartition (aussi dans son panneau, « Porte n »), **s'ouvre vers le haut (relevable)**, **vers le bas (abattant)** ou **sur le côté**
   (`withDoorHinge`) — celle d'une casquette du plan reprend sa porte relevable quand la cuisine est refaite (passez-la
   en Répartition par « Modifier » pour garder son choix) ; Ôter ou mettre les poignées ;
   **Renommer…** (un champ au pointeur, Entrée garde) ; Sélectionner le meuble entier ; **Remplacer par des tiroirs**
