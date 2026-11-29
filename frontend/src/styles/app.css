@@ -581,8 +581,9 @@
   :root[data-carrying="width"] * {
     cursor: ew-resize !important;
   }
-  /* The free room beside the chosen caisson, on its arrowed line (app/kitchen/room-labels.ts): the pill of the dimensions, to click and type. */
-  .cad-room-dim {
+  /* A dimension written in the view in the pill of the dimensions: the free room beside the chosen caisson, on its arrowed
+     line (app/kitchen/room-labels.ts, clicked to type it), the length of a chosen edge (viewport/selection-layer.ts). */
+  .cad-pill-dim {
     @apply inline-flex min-h-5 cursor-pointer items-center justify-center rounded-full border border-dimension bg-white px-2 font-mono text-2xs leading-none font-semibold whitespace-nowrap text-dimension shadow-sm hover:bg-orange-50;
   }
   .cad-piece-dim,

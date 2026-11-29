@@ -29,7 +29,7 @@ export class RoomLabels {
   constructor(private readonly viewport: Viewport) {
     this.objects = [0, 1].map((side) => {
       const span = document.createElement("span");
-      span.className = "cad-room-dim";
+      span.className = "cad-pill-dim";
       span.dataset.roomLabel = side ? "right" : "left";
       span.addEventListener("pointerdown", (event) => event.stopPropagation());
       const o = new CSS2DObject(span);

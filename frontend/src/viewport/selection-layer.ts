@@ -275,7 +275,8 @@ export class SelectionLayer {
       const text = this.gap && this.edges.length === 2 ? undefined : this.labels.get(key(edge));
       if (text) {
         const label = document.createElement("span");
-        label.className = "cad-measure";
+        // The pill of the dimensions of the view (as a piece's, app/piece-dims.ts).
+        label.className = "cad-pill-dim";
         label.textContent = text;
         const object = new CSS2DObject(label);
         object.position.copy(edgeMidpoint(body.data, edge.edgeIndex));
