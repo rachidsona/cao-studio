@@ -10,7 +10,7 @@ import { itemsMoved } from "./kitchen-moves";
 import { runGeometry, type KitchenRun, type RestSide } from "./kitchen-plan-shapes";
 import type { KitchenFloorPlan, KitchenRunItem } from "./types";
 import { gapsAsItems } from "../features/kitchen-run-gaps";
-import { FILLER, FILLER_WALL, fillRun, openRoom, SPACE_WALL, type RunFill } from "../features/kitchen-run-items";
+import { FILLER, FILLER_WALL, fillRun, heldTall, openRoom, SPACE_WALL, type RunFill } from "../features/kitchen-run-items";
 import type { RunInfo } from "../features/room-runs";
 
 type Heights = Parameters<typeof fillRun>[2];
@@ -35,10 +35,11 @@ export function slideRoom(fill: RunFill, id: string): [number, number] {
  * the free room beside it; or why it cannot be.
  */
 export function itemSlid(plan: KitchenFloorPlan, run: KitchenRun, info: RunInfo | undefined, items: KitchenRunItem[], heights: Heights, id: string, by: number): { items: KitchenRunItem[]; rest: RestSide; by: number } | string {
-  // The caissons furnished by hand slide as units do: taken meanwhile for panels of their width (a filler put by hand).
+  // The caissons furnished by hand slide as units do: taken meanwhile for panels of their width (a filler put by hand),
+  // a column's or a fridge surround's for the column it was (it stays against the end of its run, as its caisson does).
   const held = new Map(items.filter((i) => i.furnished).map((i) => [i.id, i]));
   if (held.size) {
-    const plain = items.map((i) => (held.has(i.id) ? (({ furnished: _held, ...rest }) => ({ ...rest, model: i.model === SPACE_WALL ? FILLER_WALL : FILLER }))(i) : i));
+    const plain = items.map((i) => (held.has(i.id) ? (({ furnished: _held, ...rest }) => ({ ...rest, model: i.model === SPACE_WALL ? FILLER_WALL : heldTall(i) ? i.from! : FILLER }))(i) : i));
     const made = itemSlid(plan, run, info, plain, heights, id, by);
     return typeof made === "string" ? made : { ...made, items: made.items.map((i) => (held.has(i.id) ? { ...i, model: held.get(i.id)!.model, furnished: held.get(i.id)!.furnished } : i)) };
   }

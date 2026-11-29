@@ -57,6 +57,24 @@ describe("glisser un meuble dans la place vide", () => {
     expect(at({ ...p, rest: { A: "end" } }, start.items)).toEqual({ [unit.id]: 0 });
   });
 
+  it("un caisson de colonne en Répartition au bout du mur, le reste avant lui : il recule dans le reste, l'évier avance vers lui", () => {
+    const [sink, column] = units([["space", 1200], ["space", 600]]) as [KitchenRunItem, KitchenRunItem];
+    const items = [{ ...sink, from: "base-bas-1-porte", furnished: "sk1" }, { ...column, from: "tall-colonne-four", height: 2150, furnished: "sk2" }];
+    const p = plan("end", items, 4000);
+    const fill = fillOf(p, items);
+    // The column stays against the end, the rest of the run between it and the sink.
+    expect(slideRoom(fill, column.id)).toEqual([-2200, 0]);
+    expect(slideRoom(fill, sink.id)).toEqual([0, 2200]);
+    for (const [id, by] of [[column.id, -1000], [sink.id, 1000], [column.id, -2200]] as const) {
+      const made = itemSlid(p, run(p), undefined, items, heights(p), id, by);
+      if (typeof made === "string") throw new Error(made);
+      expect(made.by).toBe(by);
+      const moved = fillOf({ ...p, rest: { A: made.rest } }, made.items).spaces.find((sp) => sp.item.id === id)!;
+      expect(Math.round(moved.at)).toBe(Math.round(fill.spaces.find((sp) => sp.item.id === id)!.at + by));
+      expect(made.items.find((i) => i.id === id)).toMatchObject({ furnished: id === sink.id ? "sk1" : "sk2" });
+    }
+  });
+
   it("le reste partagé en deux en haut : un haut glissé contre l'angle, l'autre et les bas ne bougent pas", () => {
     const items = units([["base-bas-2-portes", 1200], ["base-bas-2-portes", 1200], ["base-bas-2-portes", 1200], ["wall-haut-1-porte", 600], ["wall-haut-1-porte", 600]]);
     const p = plan("both", items);
