@@ -3239,9 +3239,9 @@ opération existante.
       l'unité du projet (28,6 cm par exemple). Entrée l'ajoute, Échap le referme ; une largeur hors limites (10 à 240 cm
       pour un meuble) est refusée. « Place libre · 91,4 » ajoute le meuble à la largeur exacte de la plus grande place
       qui reste dans sa rangée, sans compter celles qu'un caisson aménagé tient (`widestRoom`). Les appareils gardent
-      leurs largeurs. Dans « Meubles de cuisine », « Autre… » y est aussi. Le ✕ d'une largeur la supprime de la carte pour de
-      bon, gardé avec le compte (`cao.hidden-widths`) ; le ✕ en haut d'une carte du catalogue, une fois confirmé,
-      supprime tout le modèle de la liste.
+      leurs largeurs. Dans « Meubles de cuisine », « Autre… » y est aussi. Le ✕ en haut d'une carte du catalogue retire le modèle
+      de la liste, gardé avec le compte (`cao.hidden-widths`) ; « ⋯ » › « Meubles retirés de la liste » le remet
+      (`bindRemovedModels`).
     - **Un meuble prend la place gardée libre** : quand il ne reste pas de place ouverte, le meuble ajouté va dans un
       « Espace libre » de sa rangée (la place hachurée), à l'endroit de cet espace, qui garde ce qui reste de lui
       (`settledItems`). La place qu'un caisson aménagé tient n'est pas prise ; ce caisson supprimé, elle redevient libre

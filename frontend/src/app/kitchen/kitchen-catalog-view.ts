@@ -13,7 +13,6 @@ import { APPLIANCES, itemEntry, modelOf, SURROUND } from "../../features/kitchen
 import { formatLength, fromDisplay, parseNumber, UNIT_LABELS } from "../../measurements/units";
 import { el } from "../../ui/dom";
 import { myUnits } from "./my-units";
-import { askConfirm } from "../../ui/confirm-dialog";
 import { elevation, unitSummary } from "./unit-elevation";
 import type { Editor } from "../editor";
 import type { CardDepth } from "./kitchen-model-depth";
@@ -134,24 +133,18 @@ export function modelRow(entries: CatalogEntry[], unit: DisplayUnit, add: (e: Ca
   show(usual);
   // Its depth typed (in the display unit), for all of the model or the next added (kitchen-model-depth.ts).
   const deep = depth && !isAppliance(usual) ? depthField(usual, unit, depth) : null;
-  // A width one does not use is deleted from the card by its ✕, for good (kept with the account).
   const gone = hiddenWidths();
-  const widths = entries.filter((e) => !gone.has(widthKey(e))).map((e) => {
+  const widths = entries.map((e) => {
     const label = formatLength(e.width, unit);
     const b = el("button", { type: "button", class: WIDTH, title: `Ajouter « ${e.name} » de ${label}`, "aria-label": `Ajouter ${e.name} de ${label}`, [attr]: e.id }, label.replace(/\s?(mm|cm|m)$/, ""));
     b.addEventListener("click", () => add(e));
     for (const event of ["pointerenter", "focus"]) b.addEventListener(event, () => show(e));
     for (const event of ["pointerleave", "blur"]) b.addEventListener(event, () => show(usual));
-    const x = el("button", { type: "button", class: "h-6 w-4 border border-l-0 border-gray-200 text-3xs text-gray-400 hover:text-red-600 dark:border-gray-600", title: `Supprimer la largeur ${label} de « ${e.name} »`, "aria-label": `Supprimer ${e.name} de ${label}`, "data-width-hide": widthKey(e) }, "✕");
-    const chip = el("span", { class: "inline-flex" }, b, x);
-    x.addEventListener("click", () => {
-      keepHidden(new Set([...hiddenWidths(), widthKey(e)]));
-      chip.remove();
-    });
-    return chip;
+    return b;
   });
-  // A model of the catalogue one does not use: its card deleted from the list by its ✕, for good, once confirmed.
-  const out = usual.custom ? null : el("button", { type: "button", class: "absolute right-0 top-2 h-6 w-6 text-gray-400 hover:text-red-600", title: `Supprimer « ${usual.name} » de la liste`, "aria-label": `Supprimer ${usual.name} de la liste`, "data-model-hide": modelOf(usual) }, "✕");
+  // A model of the catalogue one does not use: its card taken out of the list by its ✕; it is put back from the
+  // menu « ⋯ » › « Meubles retirés de la liste » (bindRemovedModels).
+  const out = usual.custom ? null : el("button", { type: "button", class: "absolute right-0 top-2 h-6 w-6 text-gray-400 hover:text-red-600", title: `Retirer « ${usual.name} » de la liste (il se remet depuis ⋯ › Meubles retirés de la liste)`, "aria-label": `Retirer ${usual.name} de la liste`, "data-model-hide": modelOf(usual) }, "✕");
   const card = el(
     "article",
     { class: "relative grid grid-cols-[92px_1fr] gap-3 border-t border-gray-200 py-3 first:border-t-0 dark:border-gray-700", "data-model": usual.name },
@@ -160,22 +153,45 @@ export function modelRow(entries: CatalogEntry[], unit: DisplayUnit, add: (e: Ca
     out,
   );
   if (gone.has(cardKey(usual))) card.style.display = "none";
-  out?.addEventListener("click", async () => {
-    if (!(await askConfirm(`Supprimer « ${usual.name} » de la liste pour de bon ? Il n'y reviendra pas.`, "Supprimer"))) return;
+  out?.addEventListener("click", () => {
     keepHidden(new Set([...hiddenWidths(), cardKey(usual)]));
     card.style.display = "none";
   });
   return card;
 }
 
-/** A model's card deleted from the list (kept with the widths deleted). */
+/** A model's card taken out of the list. */
 const cardKey = (e: CatalogEntry) => `card:${modelOf(e)}`;
 
-const HIDDEN = "cao.hidden-widths";
-/** A width of a model (its model and its width: an appliance's entries have no id). */
-const widthKey = (e: CatalogEntry) => `${modelOf(e)}@${e.width}`;
+/** The menu « ⋯ » › « Meubles retirés de la liste »: each model taken out, put back in the lists by « Remettre ». */
+export function bindRemovedModels(root: HTMLElement): void {
+  const box = root.querySelector<HTMLElement>('[data-ref="removed-models"]');
+  if (!box) return;
+  const render = () => {
+    const gone = hiddenWidths();
+    const models = [...new Map(CATALOG.filter((e) => gone.has(cardKey(e))).map((e) => [modelOf(e), e])).values()];
+    box.replaceChildren(
+      ...(models.length
+        ? models.map((e) => {
+            const back = el("button", { type: "button", class: "h-7 shrink-0 border border-gray-300 px-2 text-xs hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800", "data-model-back": modelOf(e) }, "Remettre");
+            back.addEventListener("click", () => {
+              const now = hiddenWidths();
+              now.delete(cardKey(e));
+              keepHidden(now);
+              render();
+            });
+            return el("div", { class: "flex items-center gap-2 px-2" }, el("span", { class: "min-w-0 flex-1 truncate" }, e.name), back);
+          })
+        : [el("p", { class: "px-2 text-xs text-gray-500 dark:text-gray-400" }, "Aucun : le ✕ d'une carte de « Ajouter des meubles » retire son modèle de la liste.")]),
+    );
+  };
+  // Made again each time the menu opens: what was taken out since is there.
+  box.closest("details")?.addEventListener("toggle", render);
+  render();
+}
 
-/** The widths hidden from the cards, as `widthKey` (persistence/kept-data.ts keeps them with the account). */
+const HIDDEN = "cao.hidden-widths";
+/** The models taken out of the lists, as `card:<model>` (persistence/kept-data.ts keeps them with the account). */
 export function hiddenWidths(): Set<string> {
   try {
     const list: unknown = JSON.parse(localStorage.getItem(HIDDEN) ?? "[]");

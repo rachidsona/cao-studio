@@ -72,6 +72,7 @@ import { bindGridToggle } from "./app/grid-toggle";
 import { bindDisplayToggles } from "./app/display-toggles";
 import { bindIconModels } from "./app/icon-models";
 import { bindRibbonToggle } from "./app/ribbon-toggle";
+import { bindRemovedModels } from "./app/kitchen/kitchen-catalog-view";
 import { bindWallCutaway } from "./app/wall-cutaway";
 import { bindIsolateSelection } from "./app/isolate-selection";
 import { bindHideSelection } from "./app/hide-selection";
@@ -242,6 +243,7 @@ async function start(): Promise<void> {
   bindDisplayToggles(root, viewport, editor);
   bindIconModels(root);
   bindRibbonToggle(root);
+  bindRemovedModels(root);
   bindTechPlan(root, editor);
   bindWorktopBars(root, editor);
   bindPlinthTech(root, editor);
