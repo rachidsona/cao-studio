@@ -1034,9 +1034,9 @@ opération existante.
   **2 à 12 cases égales, une par porte**, avec ses côtés dessinés à leur épaisseur (deux traits, 18 mm par défaut).
   « Cases » propose aussi **1 case (1 porte)**, **1 case (2 portes)** et **2 cases (1 porte)** : deux cases sans côté
   entre elles pour une seule niche, sous une porte (jointes) ou deux ; ou deux cases et leur côté sous une seule porte
-  (`sketcher/partition-cases.ts`). Sa carte **« Étagères, niches et cloisons »** liste ce qui divise déjà ses niches —
-  chaque pose d'étagères ou de cloisons, un clic la rouvre dans son outil — et ouvre « ＋ Étagères », « ＋ Cloisons » ou
-  « Hauteur de niche » sur ses niches (`app/dressing/works-card.ts`).
+  (`sketcher/partition-cases.ts`). Ses cartes **« Étagères »** et **« Cloisons »**, toujours là, règlent sur place sans
+  ouvrir d'outil : le nombre de chaque pose, ✕ pour l'ôter, et une pose de plus dans la niche choisie — la Répartition
+  refaite, une annulation chacune (`app/dressing/works-card.ts`, `document/niche-divide.ts`).
   « Épaisseur côtés » donne aux deux côtés extérieurs leur propre épaisseur (30 mm pour une niche à côtés épais) :
   les cases se partagent ce qui reste ; sur la face, la cote « côtés » en bas à droite se tape aussi sur place.
   Son panneau est rangé en **cartes**, comme les Propriétés : Dimensions et cases, Qui passe aux angles, Extrusion,

@@ -6,7 +6,7 @@
  * their panels are those of the sketch (shelves-tool.ts, partition-tool.ts); their lines go to the sketch that holds
  * the partition (a new sketch of the front plane for a new Répartition), and each OK is one undo step.
  */
-import { worksCard, type WorkTool } from "./dressing/works-card";
+import { divisionCards } from "./dressing/works-card";
 import type { OffsetRecord, SketchGeometry } from "../document/sketch";
 import { emptySketchGeometry } from "../document/sketch";
 import { findFeature, latestBody } from "../document/operations";
@@ -54,8 +54,6 @@ export interface JoineryHost {
   applyDocument(doc: CadDocument, success: string): void;
   /** Opens a step of the history in its tool (the one open now ends). */
   openStep(sketch: string, step: string): void;
-  /** Starts Étagères, Cloisons or Niche on the niches of this sketch (the one open now ends). */
-  start(sketch: string, tool: WorkTool): void;
   /** The tool ended. */
   closed(): void;
 }
@@ -245,7 +243,7 @@ export class Joinery3D implements PointerHandler {
       notify: (message: string, kind?: "info" | "success" | "error") => this.host.notify(message, kind),
       // The face of a Répartition shows what equips its niches (drawers, rods, doors).
       // The walls of a dressing plan, as the runs of a kitchen: another one opened, the one changed seen alone.
-      works: () => (this.sketchId ? ((id) => worksCard({ doc: () => this.host.doc(), sketch: id, open: (step) => this.host.openStep(id, step), start: (tool) => this.host.start(id, tool) }))(this.sketchId) : null),
+      works: (redraw: () => void) => (this.sketchId ? divisionCards({ doc: () => this.host.doc(), unit: () => this.host.unit(), sketch: this.sketchId, apply: (doc, success) => (typeof doc === "string" ? this.host.notify(doc, "error") : (this.host.applyDocument(doc, success), redraw())) }) : []),
       header: (redraw: () => void) =>
         this.sketchId
           ? wallBar({ doc: () => this.host.doc(), change: (doc, success) => this.host.applyDocument(doc, success), notify: (m, k) => this.host.notify(m, k), open: (sketch, step) => this.host.openStep(sketch, step), redraw }, this.sketchId)

@@ -269,7 +269,6 @@ export class SketchController {
       applyFeatures: (features, success) => this.applyEquipment(features, success),
       applyDocument: (doc, success) => (this.host.change(doc), this.host.notify(success, "success")),
       openStep: (sketch, step) => this.editOffset(sketch, step),
-      start: (sketch, tool) => (tool === "niche" ? this.startEquip("niche", sketch) : this.startJoinery(tool, sketch)),
       notify: (message, kind) => this.host.notify(message, kind),
       closed: () => {
         this.joinery = null;

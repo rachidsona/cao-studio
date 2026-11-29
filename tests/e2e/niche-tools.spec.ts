@@ -535,11 +535,11 @@ test("« Terminer » pose ce qui est choisi et pas encore fait : la cloison et l
   expect(errors).toEqual([]);
 });
 
-test("la carte « Étagères, niches et cloisons » de la Répartition : ce qui est posé se rouvre, « ＋ Cloisons » ouvre l'outil", async ({ page }) => {
+test("les cartes « Étagères » et « Cloisons » de la Répartition : réglées et posées sur place, sans ouvrir d'outil", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1400, height: 900 });
-  await newProject(page, "Carte niches e2e");
+  await newProject(page, "Cartes niches e2e");
   const { tool, at } = await ready(page);
   const [mx, my] = at(0.38, 0.55);
   await page.mouse.click(mx, my, { button: "right" });
@@ -549,24 +549,29 @@ test("la carte « Étagères, niches et cloisons » de la Répartition : ce qui 
   await shelves.getByRole("button", { name: "OK", exact: true }).click();
   await shelves.getByRole("button", { name: "Terminer" }).click();
   await expect(shelves).toHaveCount(0);
-  // The Répartition again: its card lists the shelves put, a click opens them in their tool.
+  // The Répartition again: its cards « Étagères » and « Cloisons ».
   await click(page, '[data-workshop="dressing-plan"]');
   await tool.getByRole("list", { name: "Zones du plan" }).getByRole("listitem").first().getByRole("button", { name: /^(Modifier|Répartition)$/ }).click();
   const partition = page.getByRole("dialog", { name: "Répartition" });
-  const card = partition.locator('details[data-panel-card="Étagères, niches et cloisons"]');
-  await expect(card).toHaveCount(1);
-  if ((await card.getAttribute("open")) === null) await card.locator("summary").click();
-  await expect(card.locator("[data-work-step]")).toHaveCount(1);
-  await expect(card.locator("[data-work-step]")).toContainText("2 étagères");
-  await card.locator("[data-work-step]").click();
-  await expect(shelves).toBeVisible();
-  await page.keyboard.press("Escape");
-  // « ＋ Cloisons » from the card: the tool opens, waiting for a niche.
+  const open = async (title: string) => {
+    const card = partition.locator(`details[data-panel-card="${title}"]`);
+    await expect(card).toHaveCount(1);
+    if ((await card.getAttribute("open")) === null) await card.locator("summary").click();
+    return card;
+  };
+  // The shelves put: 2, made 3 in place.
+  let card = await open("Étagères");
+  await expect(card.locator("[data-division]")).toHaveCount(1);
+  await card.locator("[data-division] select").selectOption("3");
+  await expect(page.getByText(/: 3 étagères\./).first()).toBeVisible({ timeout: 20_000 });
   await expect(shelves).toHaveCount(0);
-  await click(page, '[data-workshop="dressing-plan"]');
-  await tool.getByRole("list", { name: "Zones du plan" }).getByRole("listitem").first().getByRole("button", { name: /^(Modifier|Répartition)$/ }).click();
-  if ((await card.getAttribute("open")) === null) await card.locator("summary").click();
-  await card.locator('[data-work-add="cloisons"]').click();
-  await expect(page.getByRole("dialog", { name: "Cloisons" })).toContainText("Cliquez une niche");
+  // A cloison in the first niche, from the card « Cloisons »: no tool opened, the card lists it.
+  card = await open("Cloisons");
+  await expect(card.locator("[data-division]")).toHaveCount(0);
+  await card.locator('[data-division-add="cloisons"]').click();
+  await expect(page.getByText(/1 cloison dans la niche 1\./).first()).toBeVisible({ timeout: 20_000 });
+  card = await open("Cloisons");
+  await expect(card.locator("[data-division]")).toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: "Cloisons" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
