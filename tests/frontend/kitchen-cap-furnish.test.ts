@@ -24,6 +24,8 @@ describe("casquette en caisson de Répartition", () => {
     expect(caps(done.doc).map((c) => c.name)).toEqual([caps(built.doc)[1]!.name]);
     const sketch = done.doc.features.find((f) => f.id === done.sketch)!;
     expect(sketch.name).toBe(`Caisson — ${cap.name}`);
+    // Its sketch hidden, as those of the plan's other caissons: only its panels are seen.
+    expect(sketch.type === "sketch" && sketch.hidden).toBe(true);
     const record = sketch.type === "sketch" ? partitionOf(sketch) : undefined;
     expect(record?.step.input).toMatchObject({ length: cap.width, height: cap.height });
     // Not a casquette: unchanged path (no plan cap involved).

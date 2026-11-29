@@ -130,8 +130,10 @@ export function withCabinetFurnished(doc: CadDocument, cabinetId: string, spec?:
   if (typeof freed === "string") return freed;
   // Made again, the kitchen no longer has it (its ids now another's); otherwise it goes with its fronts.
   const next = capped?.doc ?? freed?.doc ?? deleteFeatures(doc, [c.id, ...fronts.map((f) => f.id)]).next;
-  const placed = withCaissonPlaced(next, made, { frame: panelsFrame(c, made.depth), width: c.width, height: c.height, name: `Caisson — ${spec ? c.name.replace(/\s*\([A-Z]\d+\)$/, "") : c.name}` });
-  if (typeof placed === "string") return placed;
+  const made0 = withCaissonPlaced(next, made, { frame: panelsFrame(c, made.depth), width: c.width, height: c.height, name: `Caisson — ${spec ? c.name.replace(/\s*\([A-Z]\d+\)$/, "") : c.name}` });
+  if (typeof made0 === "string") return made0;
+  // Made of a unit of a plan (of its run or its casquette): its sketch hidden, as those of the plan's other caissons.
+  const placed = cap || freed ? { ...made0, doc: updateFeature(made0.doc, made0.sketch, (f) => ({ ...f, hidden: true })) } : made0;
   if (!freed) return { doc: placed.doc, sketch: placed.sketch, notes };
   // Its room now held by it: the kitchen made again, its worktop and plinth over and under it as over a unit.
   const linked = withRoomLinked(placed.doc, freed, placed.sketch), rebuilt = withKitchenBuilt(linked, freed.plan, {});
