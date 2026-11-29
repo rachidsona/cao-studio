@@ -64,8 +64,11 @@ export function withCaissonSized(doc: CadDocument, sketchId: string, patch: { he
   const { planId, run, item: { id } } = at;
   const now = caissonSizes(doc, at.sketch.id)!;
   const record = partitionOf(at.sketch)!;
-  const step = { ...record.step, input: { ...record.step.input, height: patch.height ?? now.height }, depth: record.step.depth! + (patch.depth ?? now.depth) - now.depth };
-  const next = updateFeature(doc, at.sketch.id, (f) => (f.type === "sketch" ? { ...f, offsets: (f.offsets ?? []).map((r) => (r.id === record.id ? ({ ...r, step } as OffsetRecord) : r)) } : f));
+  const delta = (patch.depth ?? now.depth) - now.depth;
+  const step = { ...record.step, input: { ...record.step.input, height: patch.height ?? now.height }, depth: record.step.depth! + delta };
+  // Its shelves (and what else has a depth) as much deeper, never deeper than it.
+  const inside = (r: OffsetRecord): OffsetRecord => (r.step && typeof r.step.depth === "number" ? ({ ...r, step: { ...r.step, depth: Math.max(1, Math.min(step.depth, r.step.depth + delta)) } } as OffsetRecord) : r);
+  const next = updateFeature(doc, at.sketch.id, (f) => (f.type === "sketch" ? { ...f, offsets: (f.offsets ?? []).map((r) => (r.id === record.id ? ({ ...r, step } as OffsetRecord) : inside(r))) } : f));
   // Its room as deep and as high: the kitchen made again sets its sketch where it now stands, then its panels are made again.
   const room = { ...at.item, ...(patch.depth !== undefined ? { depth: patch.depth } : {}), ...(patch.height !== undefined && at.item.model === SPACE_WALL ? { height: patch.height } : {}) };
   const built = withKitchenBuilt(next, planId, { runs: { ...at.plan.runs, [run]: at.plan.runs![run]!.map((i) => (i.id === id ? room : i)) } });

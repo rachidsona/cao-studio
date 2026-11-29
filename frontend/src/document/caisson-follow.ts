@@ -97,8 +97,10 @@ export function caissonsResized(prev: CadDocument, doc: CadDocument, plan: Kitch
     if (!item || !a || !b) continue;
     const patch: Partial<Pick<KitchenRunItem, "width" | "depth" | "height">> = {};
     if (Math.abs(b.input.length - a.input.length) >= 0.5 && Math.abs(b.input.length - u.width) >= 0.5) patch.width = round(item.width + b.input.length - u.width);
-    if (Math.abs((b.depth ?? 0) - (a.depth ?? 0)) >= 0.5) patch.depth = round(u.depth + (b.depth ?? 0) - (a.depth ?? 0));
-    if (Math.abs(b.input.height - a.input.height) >= 0.5 && (rowOf(itemEntry(item)) === "wall" || heldTall(item))) patch.height = round(u.height + b.input.height - a.input.height);
+    // Not when its room already has it (made to a size typed: caisson-unit.ts): the change would count twice.
+    const deep = (b.depth ?? 0) + (b.back?.thickness ?? 0);
+    if (Math.abs((b.depth ?? 0) - (a.depth ?? 0)) >= 0.5 && Math.abs(deep - u.depth) >= 0.5) patch.depth = round(u.depth + (b.depth ?? 0) - (a.depth ?? 0));
+    if (Math.abs(b.input.height - a.input.height) >= 0.5 && Math.abs(b.input.height - u.height) >= 0.5 && (rowOf(itemEntry(item)) === "wall" || heldTall(item))) patch.height = round(u.height + b.input.height - a.input.height);
     if (Object.keys(patch).length) sized[item.id] = patch;
   }
   return sized;

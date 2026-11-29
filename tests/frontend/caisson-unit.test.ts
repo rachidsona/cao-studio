@@ -6,6 +6,7 @@ import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend
 import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type KitchenRunItem } from "../../frontend/src/document/types";
 import { parseDocument } from "../../frontend/src/document/validate";
+import { syncKitchenPlans } from "../../frontend/src/document/kitchen-sync";
 import { newItem } from "../../frontend/src/features/kitchen-run-items";
 
 function furnished(model: string, width: number): { doc: CadDocument; plan: string; sketch: string } {
@@ -27,6 +28,22 @@ describe("caisson aménagé réglé comme un meuble", () => {
     expect(item).toMatchObject({ model: "space-wall", from: "wall-haut-1-porte" });
     expect(heldModel(doc, { ...item, from: undefined })).toBe("wall-haut-1-porte");
     expect(() => parseDocument(doc)).not.toThrow();
+  });
+
+  it("sa profondeur tapée (40 cm) : comptée une fois, son dos reste au mur, ses étagères à la même profondeur", () => {
+    const { doc, plan, sketch } = furnished("base-bas-1-porte", 600);
+    const back = (d: CadDocument) => (d.features.find((f) => f.id === sketch) as { frame: { origin: number[] } }).frame.origin[1];
+    const was = back(doc);
+    const made = withCaissonSized(doc, sketch, { depth: 400 });
+    if (typeof made === "string") throw new Error(made);
+    // As the editor does: the plan follows the change made (it must not take the 18 cm off its room again).
+    const synced = syncKitchenPlans(doc, made.doc);
+    expect(itemOf(synced, plan).depth).toBe(400);
+    expect(caissonSizes(synced, sketch)!.depth).toBe(400);
+    expect(back(synced)).toBeCloseTo(was!, 3);
+    const depths = (synced.features.find((f) => f.id === sketch) as { offsets: { step?: { kind: string; depth?: number } }[] }).offsets.map((r) => r.step?.depth).filter((d) => d !== undefined);
+    expect(new Set(depths)).toEqual(new Set([397]));
+    expect(synced.features.filter((f) => f.type === "extrude" && f.sketch === sketch && f.name.startsWith("Étagère")).every((f) => (f as { distance?: number }).distance === 397)).toBe(true);
   });
 
   it("sa hauteur et sa profondeur : sa Répartition refaite à ces cotes, sa place aussi", () => {
