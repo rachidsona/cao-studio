@@ -3137,7 +3137,9 @@ opération existante.
     - **Sans portes** (`app/kitchen/strip-doors.ts`) : la case, à côté de « Plan fixe », dessine la bande sans les
       portes ni les façades de tiroir — l'intérieur des caissons se voit : étagères, cloisons, tiroirs (leurs caissons
       en pointillés), tiroirs à l'anglaise, traverses d'un bas évier ; les portes et panneaux d'angle en pointillés,
-      les étagères des meubles d'angle derrière, en bas et en haut. Le navigateur s'en souvient. Sous
+      les étagères des meubles d'angle derrière, en bas et en haut. La 3D aussi les cache, comme les autres cases
+      « Cacher » (`app/kitchen/kitchen-rows-hidden.ts`) : les façades des meubles du plan et les portes des caissons en
+      Répartition (pas encore leurs façades de tiroir). Le navigateur s'en souvient. Sous
       la bande, chaque titre pliable est une carte détachée par son ombre (`ui/fold.ts`).
     - **Murs de la pièce** (case des réglages du Plan de cuisine, `document/kitchen-walls.ts`) : décochée, elle cache
       les murs — ceux de la pièce relevée où le plan est posé, sans les supprimer, ou ceux que le plan dessine derrière

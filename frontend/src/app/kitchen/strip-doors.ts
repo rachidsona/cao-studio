@@ -1,9 +1,11 @@
 /**
  * La bande d'un linéaire de cuisine sans ses portes ni ses façades de tiroir, pour voir l'intérieur des caissons :
- * étagères, cloisons, tiroirs (app/kitchen/unit-elevation.ts). La case « Sans portes » le choisit, à côté de « Plan
- * fixe », et le navigateur s'en souvient.
+ * étagères, cloisons, tiroirs (app/kitchen/unit-elevation.ts) ; et la 3D sans elles, comme les autres cases « Cacher »
+ * (app/kitchen/kitchen-rows-hidden.ts). La case « Sans portes » le choisit, à côté de « Plan fixe », et le navigateur
+ * s'en souvient.
  */
 import { el } from "../../ui/dom";
+import { setRowHidden } from "./kitchen-rows-hidden";
 
 const KEY = "cao:strip-no-doors";
 
@@ -29,7 +31,8 @@ export function doorsToggle(changed: () => void): HTMLElement {
       // For this window only: drawn as asked anyway.
     }
     box.blur();
+    setRowHidden("fronts", box.checked);
     changed();
   });
-  return el("label", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title: "Coché : les meubles sont dessinés sans leurs portes ni leurs façades de tiroir, pour voir leur intérieur (étagères, cloisons, tiroirs)." }, box, "Sans portes");
+  return el("label", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title: "Coché : les meubles sont dessinés sans leurs portes ni leurs façades de tiroir, sur la bande et dans la 3D, pour voir leur intérieur (étagères, cloisons, tiroirs)." }, box, "Sans portes");
 }

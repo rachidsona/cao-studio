@@ -11,11 +11,13 @@ import { featureOfBody, type CadDocument } from "../../document/types";
 import { el } from "../../ui/dom";
 import { itemEntry, rowOf } from "../../features/kitchen-run-items";
 import { selectedHeld } from "./held-drag";
+import { doorsHidden } from "./strip-doors";
 import type { Viewport } from "../../viewport/viewport";
 import type { Editor } from "../editor";
 
-export type HiddenRow = "wall" | "cap" | "worktop" | "doors" | "tops";
-const LABELS: Record<HiddenRow, string> = { wall: "Hauts", cap: "Casquette", worktop: "Plan de travail", doors: "Portes", tops: "Surmeubles" };
+/** « fronts »: the doors and drawer fronts of a kitchen plan's units (« Sans portes », app/kitchen/strip-doors.ts). */
+export type HiddenRow = "wall" | "cap" | "worktop" | "doors" | "tops" | "fronts";
+const LABELS: Record<HiddenRow, string> = { wall: "Hauts", cap: "Casquette", worktop: "Plan de travail", doors: "Portes", tops: "Surmeubles", fronts: "Sans portes" };
 const KITCHEN: HiddenRow[] = ["wall", "cap", "worktop"];
 export const DRESSING: HiddenRow[] = ["doors", "tops"];
 const CAP = /^(Casquette|Bandeau de casquette|Bout de casquette|Panneau sous Casquette)\b/;
@@ -41,6 +43,16 @@ export function planRows(doc: CadDocument, planId: string): Map<string, HiddenRo
 }
 
 const rows = new WeakMap<CadDocument, Map<string, Map<string, HiddenRow>>>();
+/**
+ * Whether a body is a door or a drawer front of a kitchen plan's unit: its fronts, or a caisson in Répartition's niche
+ * of doors (shortcut: not its drawers' fronts, a niche of drawers being one with its boxes; to split when asked).
+ */
+function kitchenFront(doc: CadDocument, bodyId: string): boolean {
+  const f = findFeature(doc, featureOfBody(bodyOrigin(doc, bodyId)));
+  if (f?.type === "fronts") return !!kitchenRunOf(doc, f.cabinet);
+  return f?.type === "niche" && (f.fill === "doors" || f.fill === "door") && !!selectedHeld(doc, [bodyId]);
+}
+
 /** The row of the plan a body is a piece of (a front: its cabinet's), or null. */
 function rowOfBody(doc: CadDocument, bodyId: string): HiddenRow | null {
   const f = findFeature(doc, featureOfBody(bodyOrigin(doc, bodyId)));
@@ -71,7 +83,7 @@ function apply(): void {
   const doc = editor.previewDoc ?? editor.doc;
   for (const id of viewport.displayedBodies) {
     const row = rowOfBody(doc, id);
-    if (row && hidden.has(row)) viewport.setBodyVisible(id, false);
+    if ((row && hidden.has(row)) || (hidden.has("fronts") && kitchenFront(doc, id))) viewport.setBodyVisible(id, false);
   }
 }
 
@@ -80,14 +92,8 @@ export function rowsToggle(which: readonly HiddenRow[] = KITCHEN): HTMLElement {
   const boxes = which.map((row) => {
     const box = el("input", { type: "checkbox", checked: hidden.has(row), "aria-label": `Cacher : ${LABELS[row]}`, "data-hide-row": row });
     box.addEventListener("change", () => {
-      if (box.checked) hidden.add(row);
-      else hidden.delete(row);
+      setRowHidden(row, box.checked);
       box.blur();
-      if (!context) return;
-      // Shown again, then hidden as the view has it (an isolation: app/zone-view.ts).
-      if (!box.checked) for (const id of context.viewport.displayedBodies) context.viewport.setBodyVisible(id, true);
-      context.editor.render();
-      apply();
     });
     return el("label", { class: "flex items-center gap-1" }, box, LABELS[row]);
   });
@@ -95,9 +101,22 @@ export function rowsToggle(which: readonly HiddenRow[] = KITCHEN): HTMLElement {
   return el("div", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title }, "Cacher :", ...boxes);
 }
 
+/** A row hidden in the 3D, or shown again. */
+export function setRowHidden(row: HiddenRow, on: boolean): void {
+  if (on) hidden.add(row);
+  else hidden.delete(row);
+  if (!context) return;
+  // Shown again, then hidden as the view has it (an isolation: app/zone-view.ts).
+  if (!on) for (const id of context.viewport.displayedBodies) context.viewport.setBodyVisible(id, true);
+  context.editor.render();
+  apply();
+}
+
 /** After the isolation of a zone (bound after app/zone-view.ts): what is hidden stays so as the bodies are made again. */
 export function bindRowsHidden(viewport: Viewport, editor: Editor): void {
   context = { viewport, editor };
+  // « Sans portes » ticked in an earlier visit: the 3D without them too.
+  if (doorsHidden()) hidden.add("fronts");
   const setBodies = viewport.setBodies.bind(viewport);
   viewport.setBodies = (bodies) => {
     setBodies(bodies);
