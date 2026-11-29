@@ -1,15 +1,22 @@
 /**
  * La place libre de chaque côté du caisson choisi, écrite dans la 3D au milieu de chaque vide, le long de son mur : en
  * direct pendant qu'on le glisse, et à cliquer quand il est posé, pour taper ce qui doit rester de ce côté (il glisse
- * d'autant ; app/cabinet-drag.ts).
+ * d'autant ; app/cabinet-drag.ts). La valeur est posée sur une ligne de cote fléchée d'un bord à l'autre du vide.
  */
 import * as THREE from "three";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import type { Vec3 } from "../../document/types";
+import { disposeFat, fatSegments } from "../../viewport/fat-lines";
 import type { Viewport } from "../../viewport/viewport";
+
+/** The colour of the arrowed line of the free room: the amber of the distances of the view (.cad-measure-gap). */
+const LINE = 0xf59e0b;
 
 export interface RoomLabel {
   at: Vec3;
+  /** The two edges of the free room: the line goes from one to the other, an arrow at each end. */
+  ends: [Vec3, Vec3];
   text: string;
   /** Clicked: type what stays free on this side. */
   click?: (event: MouseEvent) => void;
@@ -17,8 +24,9 @@ export interface RoomLabel {
 
 export class RoomLabels {
   private readonly objects: CSS2DObject[];
+  private lines: LineSegments2[] = [];
 
-  constructor(viewport: Viewport) {
+  constructor(private readonly viewport: Viewport) {
     this.objects = [0, 1].map((side) => {
       const span = document.createElement("span");
       span.className = "cad-measure";
@@ -32,6 +40,9 @@ export class RoomLabels {
   }
 
   show(labels: readonly (RoomLabel | null)[]): void {
+    for (const line of this.lines) (this.viewport.scene.remove(line), disposeFat(line));
+    this.lines = labels.flatMap((label) => (label ? [arrowed(label.ends)] : []));
+    for (const line of this.lines) this.viewport.scene.add(line);
     this.objects.forEach((o, k) => {
       const label = labels[k];
       const span = o.element as HTMLElement;
@@ -49,4 +60,15 @@ export class RoomLabels {
   hide(): void {
     this.show([]);
   }
+}
+
+/** A line from `a` to `b` with an arrow head at each end, its wings up and down. */
+function arrowed([a, b]: [Vec3, Vec3]): LineSegments2 {
+  const [p, q] = [new THREE.Vector3(...a), new THREE.Vector3(...b)];
+  const dir = q.clone().sub(p);
+  const head = Math.min(60, dir.length() / 3);
+  dir.normalize();
+  const wings = (tip: THREE.Vector3, back: number) =>
+    [1, -1].flatMap((up) => [tip, tip.clone().addScaledVector(dir, back * head).add(new THREE.Vector3(0, 0, up * head * 0.5))]);
+  return fatSegments([p, q, ...wings(p, 1), ...wings(q, -1)], LINE, 2.5);
 }

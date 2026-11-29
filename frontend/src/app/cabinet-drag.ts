@@ -181,7 +181,10 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       const at: Vec3 = [0, 0, mid];
       at[axis] = (x0 + x1) / 2;
       at[other] = (box[0][other]! + box[1][other]!) / 2 + delta[other]!;
-      return { at, text: formatLength(x1 - x0, editor.unit), ...(click ? { click: (event: MouseEvent) => click(side as 0 | 1, x1 - x0, event) } : {}) };
+      const ends: [Vec3, Vec3] = [[...at], [...at]];
+      ends[0][axis] = x0;
+      ends[1][axis] = x1;
+      return { at, ends, text: formatLength(x1 - x0, editor.unit), ...(click ? { click: (event: MouseEvent) => click(side as 0 | 1, x1 - x0, event) } : {}) };
     });
   };
 
