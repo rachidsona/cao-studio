@@ -2,7 +2,8 @@
  * Un double-clic sur une pièce dans la vue sélectionne le meuble entier dont elle est une pièce : un caisson avec ses
  * côtés, dessus, dessous, fond, étagères et ses façades (portes, tiroirs), une Répartition avec ses panneaux, portes et
  * niches (app/move-whole.ts). De même sur une pièce du navigateur. Déplacer, Supprimer, Copier, les cotes… prennent
- * alors le meuble entier. Seulement hors d'un outil et d'une esquisse ; une pièce seule reste sélectionnée seule.
+ * alors le meuble entier. Avec le filtre « Meuble entier » (app/selection-filter.ts), un simple clic suffit. Seulement
+ * hors d'un outil et d'une esquisse ; une pièce seule reste sélectionnée seule.
  */
 import type { Viewport } from "../viewport/viewport";
 import type { Editor } from "./editor";
@@ -22,6 +23,16 @@ export function bindSelectWhole(root: HTMLElement, viewport: Viewport, editor: E
     for (const id of whole.bodies) viewport.toggleInSelection("body", id);
     editor.notify(`« ${whole.name} » sélectionné en entier : ${whole.bodies.length} pièces.`, "info");
   };
+  // The filter « Meuble entier »: a plain click (not a drag turning the view) takes the whole of what it hits.
+  let down: [number, number] = [0, 0];
+  // (Before the view's own handlers, which stop it.)
+  window.addEventListener("pointerdown", (event) => (down = [event.clientX, event.clientY]), true);
+  viewport.renderer.domElement.addEventListener("click", (event) => {
+    // shortcut: Maj / Ctrl + clic adds the piece alone, as « Corps »; to take whole units into a selection, when asked.
+    if (root.dataset.selectWhole === undefined || event.shiftKey || event.ctrlKey || event.metaKey || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4) return;
+    const face = free() ? viewport.pickFace(event as PointerEvent) : null;
+    if (face) selectWhole(face.bodyId);
+  });
   viewport.renderer.domElement.addEventListener("dblclick", (event) => {
     const face = free() ? viewport.pickFace(event as PointerEvent) : null;
     if (face) selectWhole(face.bodyId);

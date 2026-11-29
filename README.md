@@ -1453,6 +1453,8 @@ opération existante.
   navigateur, sélectionne tout le meuble dont elle est une pièce — un caisson avec ses côtés, dessus, dessous, fond,
   étagères, portes et tiroirs, une Répartition avec ses panneaux, portes et niches. Déplacer, Supprimer, Copier, les
   cotes prennent alors le meuble entier. Hors d'un outil et d'une esquisse ; une pièce seule reste seule.
+  Le filtre de sélection **« Meuble entier »** (à côté de « Corps », `app/selection-filter.ts`) fait de même d'un
+  simple clic.
 - **Sélection++** (comme Curic Select++ ; bouton en bas de la colonne Vue, sous « Affichage », pour l'allumer ou l'éteindre, retenu par le navigateur) : en survolant un corps à la souris, ses niveaux
   s'affichent près du pointeur — l'ensemble (toutes les pièces d'un caisson, de panneaux, d'une symétrie…), le **tiroir
   entier** sur une pièce de tiroir (façade et son cadre séparé, côtés, arrière, fond, vitre, poignée :
