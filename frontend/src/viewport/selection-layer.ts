@@ -71,8 +71,8 @@ const key = (e: EdgePick) => `${e.bodyId}#${e.edgeIndex}`;
 /** Width of a selected edge or line (pixels): thin enough to see the corners, wide enough to read. */
 const SELECTED_WIDTH = 2.5;
 
-/** The line of the distance between two parallel edges (amber, apart from the green of the edges). */
-const GAP_LINE = 0xf59e0b;
+/** The line of the distance between two parallel edges: the orange of the dimensions (--color-dimension), apart from the green of the edges. */
+const GAP_LINE = 0xf8500a;
 
 /** What makes a face index mean the same face: as many faces and edges, the same size and volume (to 0.01 mm). */
 export function topologyKey(data: Pick<BodyMesh, "faceGroups" | "edgeGroups" | "metrics">): string {
@@ -288,7 +288,7 @@ export class SelectionLayer {
       line.renderOrder = 41;
       this.group.add(line);
       const label = document.createElement("span");
-      label.className = "cad-measure cad-measure-gap";
+      label.className = "cad-pill-dim";
       label.textContent = this.gap.text;
       const object = new CSS2DObject(label);
       object.position.copy(this.gap.from).lerp(this.gap.to, 0.5);

@@ -582,7 +582,7 @@
     cursor: ew-resize !important;
   }
   /* A dimension written in the view in the pill of the dimensions: the free room beside the chosen caisson, on its arrowed
-     line (app/kitchen/room-labels.ts, clicked to type it), the length of a chosen edge (viewport/selection-layer.ts). */
+     line (app/kitchen/room-labels.ts, clicked to type it), the length of a chosen edge and the distance between two (viewport/selection-layer.ts). */
   .cad-pill-dim {
     @apply inline-flex min-h-5 cursor-pointer items-center justify-center rounded-full border border-dimension bg-white px-2 font-mono text-2xs leading-none font-semibold whitespace-nowrap text-dimension shadow-sm hover:bg-orange-50;
   }
@@ -603,10 +603,6 @@
   /* The mark of a part of the cut list (A, B…), in the middle of the part. */
   .cad-part-tag {
     @apply pointer-events-none border border-amber-700 bg-amber-200 px-1.5 py-0.5 font-mono text-xs leading-none font-bold text-gray-950;
-  }
-  /* The distance between two parallel edges: amber like its line, and a little larger. */
-  .cad-measure.cad-measure-gap {
-    @apply bg-amber-500 px-2 text-sm font-semibold text-gray-950 hover:bg-amber-400 dark:bg-amber-400 dark:text-gray-950;
   }
   .cad-glyph {
  @apply cursor-pointer bg-gray-900/80 px-1 text-3xs leading-4 font-semibold text-white select-none dark:bg-gray-100/80 dark:text-gray-900;
