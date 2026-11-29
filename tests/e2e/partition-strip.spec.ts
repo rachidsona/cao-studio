@@ -111,3 +111,27 @@ test("face du mur : les tiroirs posés s'y voient, une case s'élargit en tirant
   await expect(strip.locator('[data-width="0"]')).toHaveText(stored!);
   expect(errors).toEqual([]);
 });
+
+test("cases : 1 case 1 porte, 1 case 2 portes, 2 cases 1 porte — une niche ou deux, une porte ou deux", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await newProject(page, "Cases et portes e2e");
+  await action(page, '[data-workshop="dressing-plan"]');
+  const tool = planTool(page);
+  await tool.getByRole("button", { name: "Droit", exact: true }).click();
+  await tool.getByRole("button", { name: "Créer le plan" }).click();
+  await expect(zones(page)).toBeVisible();
+  await zones(page).getByRole("listitem").first().getByRole("button", { name: /^(Modifier|Répartition)$/ }).click();
+  const partition = page.getByRole("dialog", { name: "Répartition" });
+  await expect(partition).toBeVisible();
+  const cases = partition.getByLabel("Cases", { exact: true });
+  if (!(await partition.getByLabel("Extruder les panneaux").isChecked())) await partition.getByLabel("Extruder les panneaux").check();
+  for (const [value, says] of [["1x1", /1 porte\b/], ["1x2", /2 portes/], ["2x1", /1 porte\b/]] as const) {
+    await cases.selectOption(value);
+    await expect(cases).toHaveValue(value);
+    await expect(page.getByText(says).last()).toBeVisible({ timeout: 20_000 });
+  }
+  await cases.selectOption("3");
+  await expect(cases).toHaveValue("3");
+  expect(errors).toEqual([]);
+});

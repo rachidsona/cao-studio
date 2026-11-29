@@ -18,11 +18,11 @@ import { extrusionOption } from "./extrusion-option";
 import { doorStyleRows } from "./partition-door-style";
 import { FacePanel } from "./partition-face-panel";
 import { extrusionGroups, isPartition, isShelves, partitionRecord, rebuildChain, stepName } from "./partition-history";
-import { casesText, defaultDividers, KIND_NAMES, MAX_CASES, partitionElements, partitionGeometry, partitionLayout, type DividerKind, type PartitionInput, type PartitionLayout, type OuterPass } from "./partition";
+import { casesText, defaultDividers, KIND_NAMES, partitionElements, partitionGeometry, partitionLayout, type DividerKind, type PartitionInput, type PartitionLayout, type OuterPass } from "./partition";
 import { extractLoops, sketchFaces } from "./loops";
-import { removeEntities } from "./edit";
+import { pointPos, removeEntities } from "./edit";
 import { regionAt } from "./region-pick";
-import { pointPos } from "./edit";
+import { CASE_CHOICES, caseChoice, chosenCases } from "./partition-cases";
 import type { SketchExtrusion } from "./mode";
 import type { Preview } from "./tools";
 import { DOOR_DEFAULTS } from "../document/joinery-defaults";
@@ -322,9 +322,9 @@ export class SketchPartitionTool {
       number("Longueur", this.input.length, (v) => this.resize({ length: v })),
       number("Épaisseur", this.input.thickness, (v) => this.set({ thickness: v })),
       number("Épaisseur côtés", this.input.sideThickness ?? this.input.thickness, (v) => this.set({ sideThickness: v === this.input.thickness ? undefined : v })),
-      select("Cases", String(this.input.cases), Array.from({ length: MAX_CASES - 1 }, (_, i): [string, string] => [String(i + 2), `${i + 2} cases (${i + 2} portes)`]), (v) =>
-        // Changing the number of cases starts again from the usual dividers; each one can then be changed.
-        this.set({ cases: Number(v), dividers: defaultDividers(Number(v)), ...(this.input.widths ? { widths: Array.from({ length: Number(v) }, () => 1) } : {}) }),
+      select("Cases", caseChoice(this.input, this.doors), CASE_CHOICES, (v) =>
+        // Changing the cases starts again from the usual dividers (each one can then be changed), with the doors they say.
+        ((made) => ((this.doors = made.doors), this.set(made.input)))(chosenCases(v, this.input, this.doors, lastDoors)),
       ),
       // 3 cases = 2 modules (2 doors + 1 door): the double side is where they meet, on the right or on the left.
       this.input.cases === 3
@@ -458,7 +458,7 @@ export class SketchPartitionTool {
     const removeNiches = this.face.removedNiches();
     const extruded: SketchExtrusion | undefined = groups.length || niches.length || removeNiches.length ? { groups, ...(niches.length ? { niches } : {}), ...(removeNiches.length ? { removeNiches } : {}) } : undefined;
     const unit = this.host.unit();
-    const made = `${this.editing ? "Répartition modifiée" : "Répartition"} en ${casesText(layout, unit)}${depth !== undefined ? `, panneaux extrudés de ${formatLength(depth, unit)}` : ""}${"doors" in doors ? `, ${layout.caseWidths.length} porte${layout.caseWidths.length > 1 ? "s" : ""}` : ""}${"back" in back ? ", avec son fond" : ""}${rebuilt.dropped.length ? ` — ${rebuilt.problems.join(" ")}` : ""}.`;
+    const made = `${this.editing ? "Répartition modifiée" : "Répartition"} en ${casesText(layout, unit)}${depth !== undefined ? `, panneaux extrudés de ${formatLength(depth, unit)}` : ""}${"doors" in doors ? ((n) => `, ${n} porte${n > 1 ? "s" : ""}`)(layout.caseWidths.length - (this.doors?.joined?.length ?? 0) - (this.doors?.skipped?.length ?? 0)) : ""}${"back" in back ? ", avec son fond" : ""}${rebuilt.dropped.length ? ` — ${rebuilt.problems.join(" ")}` : ""}.`;
     return this.host.apply(rebuilt.geometry, said ?? made, extruded);
   }
 
