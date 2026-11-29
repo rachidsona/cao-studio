@@ -30,3 +30,28 @@ describe("jeu de chaque bord des façades", () => {
     expect(kitchenPlanProblem({ ...KITCHEN_PLAN, frontLook: { edges: { top: 4 } } })).toBeNull();
   });
 });
+
+describe("le jeu du Plan de cuisine sur les caissons déjà posés", () => {
+  it("refaite, la cuisine donne son jeu dessus aux portes des caissons en Répartition de ses linéaires ; sans jeu au plan, rien ne change", async () => {
+    const { withFrontLookOnCaissons } = await import("../../frontend/src/document/caisson-front-look");
+    const { withKitchenPlan } = await import("../../frontend/src/document/kitchen-floor");
+    const { extrusionGroups, partitionRecord, rebuildChain } = await import("../../frontend/src/sketcher/partition-history");
+    const { withSketchExtrusion } = await import("../../frontend/src/document/sketch-extrusion");
+    const { syncPartitionDoors } = await import("../../frontend/src/document/partition-doors");
+    const { createReferencePlate } = await import("../../frontend/src/document/types");
+    const input: PartitionParams = { length: 600, height: 870, thickness: 18, cases: 2, dividers: ["none"], boards: true, plinth: 150, outer: "side", single: "board", double: "side" };
+    const record = partitionRecord("of1", "Caisson", input, [0, 0], 560);
+    const step = record.step!.kind === "partition" ? { ...record.step!, doors: { gap: 3, thickness: 19, handles: true, joined: [0] } } : record.step!;
+    const offsets = [{ ...record, step }];
+    const rebuilt = rebuildChain({ ...(await import("../../frontend/src/document/sketch")).emptySketchGeometry(), offsets }, "of1");
+    if (typeof rebuilt === "string") throw new Error(rebuilt);
+    const sketch = { id: "sk1", type: "sketch" as const, name: "Caisson — Bas", plane: "XZ" as const, offset: 0, ...rebuilt.geometry, offsets };
+    const caisson = syncPartitionDoors(withSketchExtrusion({ ...createReferencePlate(), features: [sketch] }, "sk1", sketch, { groups: extrusionGroups([], rebuilt) }), "sk1");
+    const plan = (look?: object) => withKitchenPlan(caisson, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, runs: { A: [{ id: "k1", model: "space", width: 600, furnished: "sk1" }] }, made: {}, ...(look ? { frontLook: look } : {}) });
+    const doorsOf = (d: typeof caisson) => d.features.find((f) => f.type === "niche" && (f as { fill?: string }).fill === "doors") as { edges?: object; gap: number };
+    const on = plan({ edges: { top: 9 } });
+    expect(doorsOf(withFrontLookOnCaissons(on.doc, on.id)).edges).toEqual({ top: 9 });
+    const off = plan();
+    expect(doorsOf(withFrontLookOnCaissons(off.doc, off.id)).edges).toBeUndefined();
+  });
+});

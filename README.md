@@ -2768,7 +2768,8 @@ opération existante.
   encastrées), style (plate, à cadre, rainurée, à lattes, vitrée), poignées (avec, sur profil gorge, sans), couleur de
   laque (portes et façades de tiroirs seulement), épaisseur (10 à 40 mm), jeu entre deux façades (0 à 6 mm) et, comme
   pour les tiroirs, le jeu de chaque bord — dessus, dessous, côté gauche, côté droit (0 à 10 mm, sinon la moitié du jeu ;
-  `edges`, suivi aussi par les portes et les tiroirs des caissons en Répartition) : `frontLook`,
+  `edges`, suivi aussi par les portes et les tiroirs des caissons en Répartition, même déjà posés, quand la cuisine
+  est refaite : `withFrontLookOnCaissons`) : `frontLook`,
   `app/kitchen/kitchen-front-fields.ts` ; le style ou les poignées donnés à un meuble seul dans la 3D passent avant —, la profondeur
   du plan de travail (64), des caissons bas et des colonnes (58, `BASE_DEPTH`, au plus le plan de travail moins les
   façades) et des hauts (35), la hauteur du plan de travail (90) et les matières. « Créer le plan » pose une esquisse

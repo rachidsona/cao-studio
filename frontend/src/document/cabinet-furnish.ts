@@ -6,6 +6,7 @@
  * de sa largeur) : la cuisine refaite ne le refait plus, mais il suit cette place (caisson-follow.ts). Pur.
  */
 import { panelsFrame } from "./caisson-follow";
+import { withFrontLookOnCaissons } from "./caisson-front-look";
 import { withCaissonPlaced, type CaissonSpec } from "./caisson-spec";
 import { kitchenPlanIn, kitchenRunOf, withKitchenBuilt } from "./kitchen-floor";
 import { runCabinets } from "./kitchen-plan-add";
@@ -150,7 +151,9 @@ export function withCabinetFurnished(doc: CadDocument, cabinetId: string, spec?:
  */
 export function withCaissonsPlaced(base: CadDocument, planId: string): { doc: CadDocument; problems: string[] } {
   const placed = withOwnCaissons(base, planId);
-  return kitchenPlanIn(placed.doc, planId)?.asCaissons ? { doc: withUnitsFurnished(placed.doc, planId), problems: placed.problems } : placed;
+  const doc = kitchenPlanIn(placed.doc, planId)?.asCaissons ? withUnitsFurnished(placed.doc, planId) : placed.doc;
+  // The plan's gaps of the fronts on the caissons already there too (document/caisson-front-look.ts).
+  return { doc: withFrontLookOnCaissons(doc, planId), problems: placed.problems };
 }
 
 /**
