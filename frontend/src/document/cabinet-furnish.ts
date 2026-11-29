@@ -41,7 +41,7 @@ function freedFromPlan(doc: CadDocument, c: CabinetFeature): { doc: CadDocument;
   // Its depth, and up in the wall row its height: the room is where the cabinet was, the caisson in it. A surround
   // keeps its width (its sides round the caisson), its height and its fridge's: the plan still makes them (heldUnits).
   const surround = applianceOf(item)?.role === "fridge-surround";
-  const space = { ...newItem(items, wall ? SPACE_WALL : SPACE, surround ? item.width : c.width), id: item.id, depth: c.depth, ...(wall ? { height: c.height } : surround && item.height ? { height: item.height } : {}), ...(surround && item.fridge ? { fridge: item.fridge } : {}), ...(item.own ? {} : { from: item.model }) };
+  const space = { ...newItem(items, wall ? SPACE_WALL : SPACE, surround ? item.width : c.width), id: item.id, depth: c.depth, ...(wall ? { height: c.height } : surround && item.height ? { height: item.height } : {}), ...(surround && item.fridge ? { fridge: item.fridge } : {}), ...(item.own && !item.own.surround ? {} : { from: item.model }) };
   const built = withKitchenBuilt(doc, owner.plan, { runs: { ...plan.runs, [owner.run]: items.map((i) => (i === item ? space : i)) } });
   return typeof built === "string" ? built : { doc: built.doc, plan: owner.plan, run: owner.run, item: item.id };
 }

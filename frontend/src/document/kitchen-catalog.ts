@@ -11,7 +11,7 @@ import { cabinetPartNames, cabinetProblem } from "../features/cabinet-parts";
 import { frontsMaterials } from "../features/fronts-parts";
 import { WALL_UNIT } from "../features/kitchen-layout";
 import { uniqueId } from "./operations";
-import { PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontStyle, type FrontsFeature, type Vec3 } from "./types";
+import { PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontStyle, type FrontsFeature, type KitchenRunItem, type Vec3 } from "./types";
 
 export type UnitKind = "base" | "wall" | "tall";
 
@@ -52,6 +52,11 @@ export interface CatalogEntry {
   custom?: boolean;
   /** One of « Mes caissons »: the caisson it makes, its inside furnished (document/caisson-spec.ts). */
   caisson?: CaissonSpec;
+  /**
+   * One's own fridge's surround (« Habillage réfrigérateur américain »), kept whole: its two sides and its caisson on
+   * top (`caisson`, furnished) at these sizes; put down, it is that surround again.
+   */
+  surround?: Pick<KitchenRunItem, "height" | "depth" | "fridge">;
   /** One's own unit kept again under its name: how many times (1: never updated). */
   version?: number;
 }

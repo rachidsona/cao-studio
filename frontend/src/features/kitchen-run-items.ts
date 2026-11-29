@@ -19,6 +19,8 @@ export const WIDTHS = [300, 400, 450, 500, 600, 800, 900, 1000, 1200];
 export type Role = "sink" | "dishwasher" | "washer" | "hob" | "hob-oven" | "oven" | "fridge" | "oven-column" | "hood" | "microwave" | "fridge-surround";
 
 /** A freestanding fridge's surround (« Habillage réfrigérateur »): its usual height and depth, its top caisson's height, the air over the fridge and on its sides (mm). */
+/** The model of the fridge's surround. */
+export const SURROUND_MODEL = "app-fridge-surround";
 export const SURROUND = { height: 2300, caisson: 400, air: 30, side: 10, least: 200, lowest: 1200, fridge: 1870 };
 
 export interface ApplianceModel {
@@ -66,12 +68,13 @@ export const applianceOf = (item: Pick<KitchenRunItem, "model">): ApplianceModel
 
 /** What an item is, at its width: its catalogue entry (made at that width when the catalogue has not got it). */
 function modelEntry(item: KitchenRunItem): CatalogEntry {
-  if (item.own) return { ...item.own, width: item.width };
+  // One's own surround: a surround, under its name.
+  if (item.own && !item.own.surround) return { ...item.own, width: item.width };
   if (isFiller(item)) return { id: `${item.model}-${item.width}`, kind: item.model === FILLER_WALL || item.model === SPACE_WALL ? "wall" : "base", name: isSpace(item) ? "Espace libre" : "Fileur", width: item.width, layout: "none", shelves: 0 };
   const app = applianceOf(item);
   if (app) {
     const cabinet = app.cabinet ?? { layout: "none" as const, shelves: 0 };
-    return { id: `${app.model}-${item.width}`, kind: app.kind, name: app.name, width: item.width, ...cabinet, ...(cabinet.layout === "doors" && item.width <= 600 ? { layout: "door" as const } : {}) };
+    return { id: `${app.model}-${item.width}`, kind: app.kind, name: item.own?.name ?? app.name, width: item.width, ...cabinet, ...(cabinet.layout === "doors" && item.width <= 600 ? { layout: "door" as const } : {}) };
   }
   const exact = CATALOG.find((e) => e.id === `${item.model}-${item.width}`);
   if (exact) return exact;
@@ -209,6 +212,7 @@ export function inKeptRoom(given: readonly KitchenRunItem[], item: KitchenRunIte
 
 /** The run item of a catalogue entry (one's own unit kept whole). */
 export function entryItem(items: readonly KitchenRunItem[], entry: CatalogEntry): KitchenRunItem {
+  if (entry.surround) return { ...newItem(items, SURROUND_MODEL, entry.width, entry), ...entry.surround };
   return entry.custom ? newItem(items, entry.id, entry.width, entry) : newItem(items, modelOf(entry), entry.width);
 }
 

@@ -4,7 +4,9 @@ import { withCaissonsPlaced } from "../../frontend/src/document/cabinet-furnish"
 import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend/src/document/kitchen-floor";
 import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CadDocument, type KitchenRunItem } from "../../frontend/src/document/types";
-import { newItem } from "../../frontend/src/features/kitchen-run-items";
+import { entryItem, newItem } from "../../frontend/src/features/kitchen-run-items";
+import { caissonEntry } from "../../frontend/src/document/caisson-spec";
+import { withSurroundKept } from "../../frontend/src/document/caisson-unit";
 
 const kitchen = (asCaissons: boolean) => {
   const base = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3600, asCaissons, runs: {}, made: {} });
@@ -30,5 +32,29 @@ describe("caissons en Répartition", () => {
   it("décochée : les meubles restent des caissons simples", () => {
     const { doc } = kitchen(false);
     expect(doc.features.filter((f) => f.type === "cabinet").length).toBe(4);
+  });
+});
+
+describe("habillage gardé dans Mes meubles", () => {
+  it("son caisson gardé garde l'habillage entier (côtés, largeur, hauteurs) ; reposé dans un autre plan, c'est de nouveau un habillage, son caisson aménagé", () => {
+    const { doc, id } = kitchen(true);
+    const room = kitchenPlanIn(doc, id)!.runs!.A!.find((i) => i.from === "app-fridge-surround")!;
+    const caisson = caissonEntry(doc, room.furnished!, "Mon habillage");
+    if (typeof caisson === "string") throw new Error(caisson);
+    const entry = withSurroundKept(doc, room.furnished!, caisson);
+    expect(entry).toMatchObject({ name: "Mon habillage", kind: "tall", width: 968, surround: {} });
+    expect(entry.caisson).toBeDefined();
+    // In another project: the surround again, its sides and fridge round its caisson furnished as it was.
+    const other = withKitchenPlan({ ...createReferencePlate(), features: [] } as CadDocument, { ...KITCHEN_PLAN, model: "I", lengthA: 3000, asCaissons: true, runs: {}, made: {} });
+    const item = entryItem([], { ...entry, surround: { ...entry.surround, height: 2200 } });
+    expect(item).toMatchObject({ model: "app-fridge-surround", width: 968, height: 2200 });
+    const built = withKitchenBuilt(other.doc, other.id, { runs: { A: [item] } });
+    if (typeof built === "string") throw new Error(built);
+    const placed = withCaissonsPlaced(built.doc, other.id);
+    expect(placed.problems).toEqual([]);
+    const after = kitchenPlanIn(placed.doc, other.id)!.runs!.A!;
+    expect(after).toMatchObject([{ furnished: expect.any(String), from: "app-fridge-surround", height: 2200 }]);
+    expect(placed.doc.features.filter((f) => f.name.startsWith("Côté gauche habillage") || (f.type === "appliance" && f.model === "fridge-american")).length).toBe(2);
+    expect(placed.doc.features.find((f) => f.id === after[0]!.furnished)?.name).toMatch(/Mon habillage/);
   });
 });

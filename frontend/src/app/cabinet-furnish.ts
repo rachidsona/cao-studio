@@ -10,6 +10,7 @@
  */
 import { withCabinetFurnished } from "../document/cabinet-furnish";
 import { caissonEntry, withCaissonInCase } from "../document/caisson-spec";
+import { withSurroundKept } from "../document/caisson-unit";
 import type { CatalogEntry } from "../document/kitchen-catalog";
 import { findFeature } from "../document/operations";
 import { askName } from "./door-menu";
@@ -51,8 +52,10 @@ export function keepCaisson(event: MouseEvent, editor: Editor, niche: PickedNich
 /** The caisson on `sketch` (`at`: of a dressing's wall, that case only) kept in « Mes caissons », asked for its name at x, y. */
 export function keepCaissonAt(x: number, y: number, editor: Editor, sketch: string, name: string, at?: number): void {
   askName(x, y, name.replace(/^(Caisson|Plan) — /, "").replace(/\s*\([A-Z]+\d+\)$/, ""), (typed) => {
-    const entry = caissonEntry(editor.doc, sketch, typed, at);
-    if (typeof entry === "string") return editor.notify(entry, "info");
+    const made = caissonEntry(editor.doc, sketch, typed, at);
+    if (typeof made === "string") return editor.notify(made, "info");
+    // The caisson of a fridge's surround: the surround whole, its sides with it.
+    const entry = withSurroundKept(editor.doc, sketch, made);
     const version = addMyUnit(entry);
     if (!version) return editor.notify("Mes caissons n'ont pas pu être gardés dans ce navigateur.", "error");
     editor.notify(keptMessage(entry.name, version, `« ${entry.name} » gardé dans Mes caissons : posez-le dans un linéaire (Plan de cuisine, Ajouter des meubles, onglet « Mes meubles ») ou dans une case d'un dressing (clic droit dans la case).`), "success");

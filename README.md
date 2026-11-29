@@ -3420,6 +3420,9 @@ opération existante.
     - Il est gardé : cotes, construction, fond, portes, étagères, cloisons, penderie, tiroirs, matières
       (`document/caisson-spec.ts`). Il rejoint « Mes meubles » (bas, haut ou colonne d'après sa place et sa hauteur),
       marqué « Caisson aménagé ». Sous un nom déjà pris, celui de la liste est mis à jour, sa version montant.
+    - **Un habillage réfrigérateur se garde entier** : garder le caisson du haut d'un habillage garde l'habillage — ses
+      deux côtés, sa largeur, sa hauteur, sa profondeur, la hauteur du réfrigérateur — avec ce caisson aménagé ; reposé,
+      c'est de nouveau un habillage (`withSurroundKept`, `document/caisson-unit.ts` ; `CatalogEntry.surround`).
     - **En cuisine** : « Ajouter des meubles » d'un linéaire, onglet « Mes meubles », ou « Meubles de cuisine ». Il
       entre dans le linéaire à la largeur choisie, l'aperçu le montre aménagé ; à OK, il est fait à sa place, son
       intérieur adapté à sa largeur, et le linéaire lui garde cette place.

@@ -5,12 +5,12 @@
  */
 import { partitionOf, withCaissonRemade } from "./caisson-follow";
 import { withCaissonRemoved } from "./kitchen-delete-sync";
-import { CATALOG } from "./kitchen-catalog";
+import { CATALOG, type CatalogEntry } from "./kitchen-catalog";
 import { kitchenPlanIn, withKitchenBuilt } from "./kitchen-floor";
 import { findFeature, updateFeature } from "./operations";
 import type { OffsetRecord } from "./sketch";
 import type { CadDocument, KitchenRunItem } from "./types";
-import { applianceOf, itemEntry, sizeLimits, SPACE_WALL, SURROUND, surroundFridge } from "../features/kitchen-run-items";
+import { applianceOf, itemEntry, sizeLimits, SPACE_WALL, SURROUND, SURROUND_MODEL, surroundFridge } from "../features/kitchen-run-items";
 
 type Made = { doc: CadDocument; problems: string[] } | string;
 
@@ -24,6 +24,17 @@ export function heldModel(doc: CadDocument, item: KitchenRunItem): string {
   const name = (findFeature(doc, item.furnished ?? "")?.name ?? "").replace(/^Caisson — /, "").replace(/\s*\([A-Z]+\d+\)$/, "").replace(/\s+\d+$/, "");
   const entry = CATALOG.find((e) => e.name === name && (e.kind === "wall") === wall);
   return entry ? entry.id.replace(/-\d+$/, "") : wall ? "wall-haut-1-porte" : "base-bas-2-portes";
+}
+
+/**
+ * One of « Mes caissons » made of the caisson on top of a fridge's surround: the whole surround — its two sides, its
+ * width, height, depth and fridge's height, its caisson furnished — to put down elsewhere as it is.
+ */
+export function withSurroundKept(doc: CadDocument, sketchId: string, entry: CatalogEntry): CatalogEntry {
+  const at = held(doc, sketchId);
+  if (!at || heldModel(doc, at.item) !== SURROUND_MODEL) return entry;
+  const { width, height, depth, fridge } = at.item;
+  return { ...entry, kind: "tall", width, height: height ?? SURROUND.height, surround: { ...(height ? { height } : {}), ...(depth ? { depth } : {}), ...(fridge ? { fridge } : {}) } };
 }
 
 /** Where the caisson furnished on `sketchId` is kept: its plan, run and item, and its sketch. */
