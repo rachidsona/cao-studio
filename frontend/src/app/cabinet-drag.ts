@@ -224,6 +224,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     const d = drag;
     if (!d) return;
     drag = null;
+    delete document.documentElement.dataset.carrying;
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("keydown", key, true);
@@ -290,6 +291,8 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     const from = onPlane(event, z, offset);
     if (!from) return;
     drag = { cabinet, bodies, box, others, solid, z, from, delta: [0, 0, 0], screen: [event.clientX, event.clientY], offset, unit: widthPull ? null : unitOfDrag(editor.doc, cabinet.id, held), mode: null, ...(widthPull ? { width: cabinet.width } : {}), ...(held ? { held } : {}) };
+    // The pointer shows what is being done, over anything it passes: carried (✥) or pulled wider (↔).
+    document.documentElement.dataset.carrying = widthPull ? "width" : "move";
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("keydown", key, true);

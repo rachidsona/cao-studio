@@ -103,6 +103,7 @@ test("un caisson en Répartition pris par lui-même dans la vue : il suit le poi
   const start = await right.textContent();
   // Pressed on the caisson (just left of the room written on its right), carried 40 px to the right, let go.
   let moved = false;
+  let carried = false;
   for (let k = 2; k < 30 && !moved; k++) {
     const label = (await right.boundingBox())!;
     const x = label.x - k * 15, y = label.y + label.height / 2;
@@ -110,10 +111,14 @@ test("un caisson en Répartition pris par lui-même dans la vue : il suit le poi
     await page.mouse.down();
     await page.mouse.move(x + 20, y);
     await page.mouse.move(x + 40, y);
+    // Carried: the pointer is the cross of « Déplacer », wherever it is.
+    carried ||= await page.evaluate(() => document.documentElement.dataset.carrying === "move");
     await page.mouse.up();
     await page.waitForTimeout(800);
     moved = (await right.textContent()) !== start;
   }
   expect(moved).toBe(true);
+  expect(carried).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.dataset.carrying)).toBeUndefined();
   expect(errors).toEqual([]);
 });

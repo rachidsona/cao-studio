@@ -23,14 +23,27 @@ function withRoomBefore(items: KitchenRunItem[], id: string, extra: number, open
   const k = items.findIndex((i) => i.id === id);
   if (k < 0) return null;
   const row = rowOf(itemEntry(items[k]!));
-  let j = k - 1;
-  while (j >= 0 && rowOf(itemEntry(items[j]!)) !== row) j--;
-  const before = j >= 0 && isSpace(items[j]!) && !items[j]!.furnished ? items[j]! : null;
+  // The room kept free just before `from` in its row (-1: none, another unit there).
+  const freeBefore = (from: number) => {
+    let j = from - 1;
+    while (j >= 0 && rowOf(itemEntry(items[j]!)) !== row) j--;
+    return j >= 0 && isSpace(items[j]!) && !items[j]!.furnished ? j : -1;
+  };
+  let j = freeBefore(k);
+  let next = items;
+  // Pushed back further than the room just before it: the rooms kept free before that one give the rest, nearest first.
+  while (extra < -STILL && j >= 0 && items[j]!.width + extra <= STILL && freeBefore(j) >= 0) {
+    extra += items[j]!.width;
+    next = next.filter((i) => i !== items[j]);
+    j = freeBefore(j);
+  }
+  const before = j >= 0 ? items[j]! : null;
   const width = Math.round(((before?.width ?? 0) + extra) * 10) / 10;
-  if (width < -STILL) return open ? items.filter((i) => i !== before) : null;
-  if (before) return width <= STILL ? items.filter((i) => i !== before) : items.map((i) => (i === before ? { ...i, width } : i));
-  if (width <= STILL) return items;
-  return [...items.slice(0, k), newItem(items, row === "wall" ? SPACE_WALL : SPACE, width), ...items.slice(k)];
+  if (width < -STILL) return open ? next.filter((i) => i !== before) : null;
+  if (before) return width <= STILL ? next.filter((i) => i !== before) : next.map((i) => (i === before ? { ...i, width } : i));
+  if (width <= STILL) return next;
+  const at = next.findIndex((i) => i.id === id);
+  return [...next.slice(0, at), newItem(next, row === "wall" ? SPACE_WALL : SPACE, width), ...next.slice(at)];
 }
 
 /**

@@ -44,6 +44,19 @@ describe("glisser un meuble dans la place vide", () => {
     expect(itemSlid(p, run(p), undefined, items, heights(p), first.id, 300)).toMatch(/Pas de place vide/);
   });
 
+  it("reculé au-delà de la place libre juste avant lui : les places libres d'avant cèdent aussi, jusqu'au début", () => {
+    const items = units([["space", 3105], ["space", 900], ["space", 465], ["base-bas-1-porte", 600]]);
+    const p = plan("end", items, 6000);
+    const unit = items[3]!;
+    expect(slideRoom(fillOf(p, items), unit.id)[0]).toBe(-4470);
+    const made = itemSlid(p, run(p), undefined, items, heights(p), unit.id, -1400);
+    if (typeof made === "string") throw new Error(made);
+    expect(made.by).toBe(-1400);
+    expect(at({ ...p, rest: { A: made.rest } }, made.items)).toEqual({ [unit.id]: 3070 });
+    const start = itemSlid(p, run(p), undefined, items, heights(p), unit.id, -4470) as { items: KitchenRunItem[] };
+    expect(at({ ...p, rest: { A: "end" } }, start.items)).toEqual({ [unit.id]: 0 });
+  });
+
   it("le reste partagé en deux en haut : un haut glissé contre l'angle, l'autre et les bas ne bougent pas", () => {
     const items = units([["base-bas-2-portes", 1200], ["base-bas-2-portes", 1200], ["base-bas-2-portes", 1200], ["wall-haut-1-porte", 600], ["wall-haut-1-porte", 600]]);
     const p = plan("both", items);
