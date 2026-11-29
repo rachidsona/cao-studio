@@ -163,12 +163,44 @@ export function modelRow(entries: CatalogEntry[], unit: DisplayUnit, add: (e: Ca
     shown();
   });
   shown();
-  return el(
+  // A model of the catalogue one does not use: its card taken out of the list by its ✕ (« ↺ » above the list brings it back).
+  const out = usual.custom ? null : el("button", { type: "button", class: "absolute right-0 top-2 h-6 w-6 text-gray-400 hover:text-red-600", title: `Retirer « ${usual.name} » de la liste`, "aria-label": `Retirer ${usual.name} de la liste`, "data-model-hide": modelOf(usual) }, "✕");
+  const card = el(
     "article",
-    { class: "grid grid-cols-[92px_1fr] gap-3 border-t border-gray-200 py-3 first:border-t-0 dark:border-gray-700", "data-model": usual.name },
+    { class: "relative grid grid-cols-[92px_1fr] gap-3 border-t border-gray-200 py-3 first:border-t-0 dark:border-gray-700", "data-model": usual.name },
     art,
-    el("div", { class: "flex min-w-0 flex-col" }, el("h3", { class: "text-[13px] font-medium tracking-tight text-gray-900 dark:text-gray-50" }, usual.name), summary, size, deep, el("div", { class: "mt-auto flex flex-wrap gap-1 pt-1.5" }, ...widths, restore, ...(free && !isAppliance(usual) ? freeWidthButtons(usual, unit, add, show, free) : []))),
+    el("div", { class: "flex min-w-0 flex-col" }, el("h3", { class: "pr-6 text-[13px] font-medium tracking-tight text-gray-900 dark:text-gray-50" }, usual.name), summary, size, deep, el("div", { class: "mt-auto flex flex-wrap gap-1 pt-1.5" }, ...widths, restore, ...(free && !isAppliance(usual) ? freeWidthButtons(usual, unit, add, show, free) : []))),
+    out,
   );
+  if (hiddenWidths().has(cardKey(usual))) card.style.display = "none";
+  out?.addEventListener("click", () => {
+    keepHidden(new Set([...hiddenWidths(), cardKey(usual)]));
+    card.style.display = "none";
+    for (const b of document.querySelectorAll<HTMLElement>("[data-models-restore]")) countRestore(b, Number(b.dataset.modelsRestore) + 1);
+  });
+  return card;
+}
+
+/** A model's card taken out of the list (kept with the widths hidden). */
+const cardKey = (e: CatalogEntry) => `card:${modelOf(e)}`;
+const countRestore = (b: HTMLElement, n: number) => {
+  b.dataset.modelsRestore = String(n);
+  b.style.display = n ? "" : "none";
+  b.textContent = `↺ Réafficher les modèles retirés (${n})`;
+};
+
+/** Above a list of cards: its models taken out, brought back in one click (`redraw`: the list made again). */
+export function restoreModels(groups: CatalogEntry[][], redraw: () => void): HTMLElement {
+  const keys = groups.map((g) => cardKey(g[0]!));
+  const b = el("button", { type: "button", class: "mb-1 h-7 w-full border border-gray-300 text-xs hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800", title: "Les modèles retirés par leur ✕ reviennent dans la liste" });
+  countRestore(b, keys.filter((k) => hiddenWidths().has(k)).length);
+  b.addEventListener("click", () => {
+    const hidden = hiddenWidths();
+    for (const k of keys) hidden.delete(k);
+    keepHidden(hidden);
+    redraw();
+  });
+  return b;
 }
 
 const HIDDEN = "cao.hidden-widths";

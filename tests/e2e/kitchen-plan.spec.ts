@@ -125,6 +125,11 @@ test("meubles de cuisine : un clic sur une largeur range le meuble dans le liné
   await card.locator("[data-widths-restore]").click();
   await expect(card.locator('[data-unit="base-bas-3-tiroirs-400"]')).toBeVisible();
   await expect(card.locator("[data-widths-restore]")).toBeHidden();
+  // A whole model one does not use: out of the list by the card's ✕, back by « ↺ Réafficher les modèles retirés ».
+  await card.locator("[data-model-hide]").click();
+  await expect(card).toBeHidden();
+  await page.getByRole("button", { name: "↺ Réafficher les modèles retirés (1)" }).click();
+  await expect(page.locator('article[data-model="Bas 3 tiroirs"]')).toBeVisible();
   await shot(page, "5-meubles-dans-le-plan");
   expect(errors).toEqual([]);
 });

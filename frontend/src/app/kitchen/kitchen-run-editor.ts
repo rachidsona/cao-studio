@@ -19,7 +19,7 @@ import { el } from "../../ui/dom";
 import { panelHeader } from "../../ui/panel-close";
 import type { Editor } from "../editor";
 import { Folds, foldFocus } from "../../ui/fold";
-import { capUnits, familyModels, familyTabs, modelRow } from "./kitchen-catalog-view"; import { caissonsChoice, cardDepth, depthChoice, withNextDepth } from "./kitchen-model-depth";
+import { capUnits, familyModels, familyTabs, modelRow, restoreModels } from "./kitchen-catalog-view"; import { caissonsChoice, cardDepth, depthChoice, withNextDepth } from "./kitchen-model-depth";
 import { kickOf, withCorner, type CornerChange, type CornerSetting } from "../../document/kitchen-corners";
 import { cornerChoice, cornerChosen } from "./kitchen-corner-choice";
 import { quoteButton } from "../workshop/live-price";
@@ -469,7 +469,7 @@ export class RunEditor {
     if (family === "mine") {
       const own = myUnits().filter((e) => wall || e.kind !== "wall");
       rows = own.length ? own.map((e) => el("div", { class: "grid grid-cols-[1fr_auto] items-start gap-1" }, modelRow([e], unit, add, "data-add", free, depth), this.dirty ? null : ownApplyButton(this.host.editor.doc, e, (x) => void applyOwnUnit(this.host.editor, x)))) : [el("p", { class: "py-2 text-gray-500 dark:text-gray-400" }, "Aucun meuble à vous : décrivez-les dans « Meubles de cuisine », onglet « Mes meubles ».")];
-    } else rows = familyModels(family, wall).map((entries) => modelRow(entries, unit, add, "data-add", free, depth));
+    } else rows = ((groups) => [restoreModels(groups, () => this.host.redraw()), ...groups.map((entries) => modelRow(entries, unit, add, "data-add", free, depth))])(familyModels(family, wall));
     const box = el("div", {}, tabs, depthChoice(() => this.host.redraw()), caissonsChoice(!!plan.asCaissons, (on) => ((this.asCaissons = on), this.touched())), el("div", { "aria-label": "Modèles à ajouter" }, ...rows));
     box.style.setProperty("--brass", BRASS);
     return [box];

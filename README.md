@@ -3240,7 +3240,8 @@ opération existante.
       pour un meuble) est refusée. « Place libre · 91,4 » ajoute le meuble à la largeur exacte de la plus grande place
       qui reste dans sa rangée, sans compter celles qu'un caisson aménagé tient (`widestRoom`). Les appareils gardent
       leurs largeurs. Dans « Meubles de cuisine », « Autre… » y est aussi. Le ✕ d'une largeur la cache de la carte, gardé
-      avec le compte (`cao.hidden-widths`) ; « ↺ n » sur la carte réaffiche ses largeurs cachées.
+      avec le compte (`cao.hidden-widths`) ; « ↺ n » sur la carte réaffiche ses largeurs cachées. Le ✕ en haut d'une
+      carte du catalogue retire tout le modèle de la liste ; « ↺ Réafficher les modèles retirés (n) » au-dessus le ramène.
     - **Un meuble prend la place gardée libre** : quand il ne reste pas de place ouverte, le meuble ajouté va dans un
       « Espace libre » de sa rangée (la place hachurée), à l'endroit de cet espace, qui garde ce qui reste de lui
       (`settledItems`). La place qu'un caisson aménagé tient n'est pas prise ; ce caisson supprimé, elle redevient libre
