@@ -30,7 +30,7 @@ import { heldAsCabinet, heldBodies, heldSlid, heldWidened, selectedHeld, type He
 import { formatLength } from "../measurements/units";
 import { bindOpenHand } from "./cabinet-hover";
 import { editValue } from "./dim-editor";
-import { RoomLabels } from "./kitchen/room-labels";
+import { RoomLabels, roomLabelsAround } from "./kitchen/room-labels";
 import { dropMode, dropText, planRoom, unitOfDrag, withDrop, type DropMode } from "./kitchen/unit-drop";
 import type { PlanItem } from "../document/kitchen-plan-add";
 import { SnapGuides } from "../viewport/snap-guides";
@@ -173,21 +173,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
   };
 
   /** The free room on each side of the box moved by `delta`, written in the middle of each, in front, half way up. */
-  const roomLabels = (box: Box, delta: Vec3, axis: number, [lo, hi]: [number, number], click?: (side: 0 | 1, free: number, event: MouseEvent) => void) => {
-    const a = box[0][axis]! + delta[axis]!, b = box[1][axis]! + delta[axis]!;
-    const other = 1 - axis;
-    const mid = (box[0][2] + box[1][2]) / 2;
-    return ([[lo, a], [b, hi]] as const).map(([x0, x1], side) => {
-      if (!Number.isFinite(x0) || !Number.isFinite(x1) || x1 - x0 < 1) return null;
-      const at: Vec3 = [0, 0, mid];
-      at[axis] = (x0 + x1) / 2;
-      at[other] = (box[0][other]! + box[1][other]!) / 2 + delta[other]!;
-      const ends: [Vec3, Vec3] = [[...at], [...at]];
-      ends[0][axis] = x0;
-      ends[1][axis] = x1;
-      return { at, ends, text: formatLength(x1 - x0, editor.unit), ...(click ? { click: (event: MouseEvent) => click(side as 0 | 1, x1 - x0, event) } : {}) };
-    });
-  };
+  const roomLabels = (box: Box, delta: Vec3, axis: number, room: [number, number], click?: (side: 0 | 1, free: number, event: MouseEvent) => void) => roomLabelsAround(box, delta, axis, room, editor.unit, click);
 
   /** Its end pulled along its wall, from its other end: held on a neighbour's face, stopped before the next body. */
   const pull = (d: Drag, p: Vec3, free: boolean) => {

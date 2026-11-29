@@ -63,6 +63,7 @@ import { bindPurchaseOrders } from "./app/workshop/purchase-orders-tool";
 import { bindReplace } from "./app/replace-panel";
 import { bindDrivers } from "./app/drivers-3d";
 import { bindCabinetDrag } from "./app/cabinet-drag";
+import { bindGroupSlide } from "./app/kitchen/group-slide";
 import { bindKitchenUnits } from "./app/kitchen/kitchen-units";
 import { bindPieceDims } from "./app/piece-dims";
 import { bindSelectWhole } from "./app/select-whole";
@@ -231,6 +232,7 @@ async function start(): Promise<void> {
   bindReplace(root, editor);
   bindDrivers(root, viewport, editor);
   bindCabinetDrag(root, viewport, editor);
+  bindGroupSlide(root, viewport, editor);
   bindKitchenUnits(root, viewport, editor);
   bindPieceDims(root, viewport, editor);
   bindSelectWhole(root, viewport, editor);

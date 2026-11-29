@@ -6,9 +6,30 @@
 import * as THREE from "three";
 import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import type { Vec3 } from "../../document/types";
+import type { DisplayUnit, Vec3 } from "../../document/types";
+import { formatLength } from "../../measurements/units";
 import { disposeFat, fatSegments } from "../../viewport/fat-lines";
 import type { Viewport } from "../../viewport/viewport";
+
+/**
+ * The free room on each side of `box` (moved by `delta`) along `axis`, from `lo` to `hi`: a label in the middle of
+ * each, none where there is none; `click`: typed, that side (0: towards `lo`), what is free there.
+ */
+export function roomLabelsAround(box: [Vec3, Vec3], delta: Vec3, axis: number, [lo, hi]: [number, number], unit: DisplayUnit, click?: (side: 0 | 1, free: number, event: MouseEvent) => void): (RoomLabel | null)[] {
+  const a = box[0][axis]! + delta[axis]!, b = box[1][axis]! + delta[axis]!;
+  const other = 1 - axis;
+  const mid = (box[0][2] + box[1][2]) / 2;
+  return ([[lo, a], [b, hi]] as const).map(([x0, x1], side) => {
+    if (!Number.isFinite(x0) || !Number.isFinite(x1) || x1 - x0 < 1) return null;
+    const at: Vec3 = [0, 0, mid];
+    at[axis] = (x0 + x1) / 2;
+    at[other] = (box[0][other]! + box[1][other]!) / 2 + delta[other]!;
+    const ends: [Vec3, Vec3] = [[...at], [...at]];
+    ends[0][axis] = x0;
+    ends[1][axis] = x1;
+    return { at, ends, text: formatLength(x1 - x0, unit), ...(click ? { click: (event: MouseEvent) => click(side as 0 | 1, x1 - x0, event) } : {}) };
+  });
+}
 
 /** The colour of the arrowed line of the free room: the colour of the dimensions of the view (--color-dimension). */
 const LINE = 0xf8500a;
@@ -26,11 +47,12 @@ export class RoomLabels {
   private readonly objects: CSS2DObject[];
   private lines: LineSegments2[] = [];
 
-  constructor(private readonly viewport: Viewport) {
+  /** `name`: its labels' data attribute (`data-room-label`, …), « left » or « right ». */
+  constructor(private readonly viewport: Viewport, name = "roomLabel") {
     this.objects = [0, 1].map((side) => {
       const span = document.createElement("span");
       span.className = "cad-pill-dim";
-      span.dataset.roomLabel = side ? "right" : "left";
+      span.dataset[name] = side ? "right" : "left";
       span.addEventListener("pointerdown", (event) => event.stopPropagation());
       const o = new CSS2DObject(span);
       o.visible = false;

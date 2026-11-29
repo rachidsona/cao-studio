@@ -75,6 +75,24 @@ test("caissons en Répartition : la place libre dans la 3D, tapée ; les flèche
   await click(page, '[data-workshop="kitchen-plan"]');
   await tool.locator('[data-open-run="A"]').click();
   await expect.poll(order, { timeout: 30_000 }).toEqual([...first].reverse());
+
+  // Both chosen together (Maj on the second): the room on the group's right typed 10 cm less, the two go 10 cm right as one.
+  await tool.locator("[data-run-close]").click();
+  await page.waitForTimeout(1500);
+  await page.locator('[data-head^="group:"]').filter({ hasText: /Bas 1 porte 600/ }).first().click();
+  await page.locator('[data-head^="group:"]').filter({ hasText: /Bas 1 porte 400/ }).first().click({ modifiers: ["Shift"] });
+  const groupRight = page.locator('[data-group-room-label="right"]');
+  await expect(groupRight).toBeVisible({ timeout: 20_000 });
+  await expect(right).toBeHidden();
+  const value = async (l: typeof right) => Math.round(Number((await l.textContent())!.replace(/[^\d,.]/g, "").replace(",", ".")) / unit);
+  const rightBefore = await value(groupRight);
+  await groupRight.click();
+  await typed.fill(String((rightBefore - 10) * unit));
+  await typed.press("Enter");
+  const groupLeft = page.locator('[data-group-room-label="left"]');
+  await expect(groupLeft).toBeVisible({ timeout: 20_000 });
+  expect(await value(groupLeft)).toBe(10);
+  await expect.poll(() => value(groupRight), { timeout: 20_000 }).toBe(rightBefore - 10);
   expect(errors).toEqual([]);
 });
 

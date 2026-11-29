@@ -27,7 +27,20 @@ const sketchOf = (doc: CadDocument, body: string) => (findFeature(doc, featureOf
 /** The caisson in Répartition of a plan all the bodies chosen are pieces of, or null. */
 export function selectedHeld(doc: CadDocument, bodies: readonly string[]): Held | null {
   const sketches = new Set(bodies.map((b) => sketchOf(doc, b) ?? ""));
-  const id = sketches.size === 1 ? [...sketches][0] : "";
+  return sketches.size === 1 ? heldOf(doc, [...sketches][0]!) : null;
+}
+
+/** The caissons in Répartition of one run of a plan the bodies chosen are pieces of — two or more, nothing else —, or null. */
+export function selectedHelds(doc: CadDocument, bodies: readonly string[]): Held[] | null {
+  const ids = [...new Set(bodies.map((b) => sketchOf(doc, b) ?? ""))];
+  const all = ids.length >= 2 ? ids.map((id) => heldOf(doc, id)) : [];
+  if (!all.length || all.some((h) => !h)) return null;
+  const held = all as Held[];
+  return held.every((h) => h.plan === held[0]!.plan && h.run === held[0]!.run) ? held : null;
+}
+
+/** The caisson in Répartition of a plan on this sketch, or null. */
+function heldOf(doc: CadDocument, id: string): Held | null {
   const sketch = id ? findFeature(doc, id) : undefined;
   if (sketch?.type !== "sketch" || !sketch.frame) return null;
   for (const f of doc.features) {
