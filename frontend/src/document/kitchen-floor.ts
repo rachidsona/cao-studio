@@ -8,6 +8,7 @@
  */
 import { isCaisson, partitionOf, withCaissonsFacing, withCaissonsFollowing, withRoomsLinked } from "./caisson-follow";
 import { withLostCaissonsBack } from "./caisson-lost";
+import { COLUMN_HEIGHT } from "./caisson-spec";
 import { decorateKitchen, layoutPlan } from "./kitchen-plan";
 import { kitchenFromPlan, type KitchenRoomInfo } from "./kitchen-plan-build";
 import { kitchenRoomInfo } from "./kitchen-plan-room";
@@ -56,11 +57,11 @@ export function kitchenPlanIn(doc: CadDocument, planId: string): KitchenFloorPla
   return { ...plan, runs: Object.fromEntries(Object.entries(plan.runs ?? {}).map(([run, items]) => [run, items.map((i) => (gone(i) ? (({ furnished: _gone, ...free }) => free)(i) : column(i) ? { ...i, tall: true as const } : i))])) };
 }
 
-/** A caisson as high as a column (150 cm or more, as « Mes caissons » counts it: document/caisson-spec.ts). */
+/** A caisson as high as a column (as « Mes caissons » counts it: document/caisson-spec.ts). */
 function columnHigh(doc: CadDocument, sketchId: string): boolean {
   const sketch = findFeature(doc, sketchId);
   const p = sketch?.type === "sketch" ? partitionOf(sketch) : undefined;
-  return p?.step.kind === "partition" && p.step.input.height >= 1500;
+  return p?.step.kind === "partition" && p.step.input.height >= COLUMN_HEIGHT;
 }
 
 /** Something stands on a run of the plan. */

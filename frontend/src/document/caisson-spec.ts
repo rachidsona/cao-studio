@@ -107,6 +107,9 @@ export function withCaissonPlaced(base: CadDocument, spec: CaissonSpec, at: { fr
   return { doc: { ...doc, bodyInfo: info }, sketch };
 }
 
+/** From this height (mm), a caisson of one's own standing on the floor is a column: no worktop over it in a run. */
+export const COLUMN_HEIGHT = 1000;
+
 /**
  * A caisson kept in « Mes caissons »: a unit of one's own (kitchen-catalog.ts) that makes it — low, high or tall from
  * where it stands and how tall it is —, or why it cannot be.
@@ -116,7 +119,7 @@ export function caissonEntry(doc: CadDocument, sketchId: string, name: string, a
   if (typeof spec === "string") return spec;
   const sketch = findFeature(doc, sketchId) as SketchFeature;
   const { width, height, depth } = caissonSize(spec);
-  const kind = (sketch.frame?.origin[2] ?? 0) >= 600 ? "wall" : height >= 1500 ? "tall" : "base";
+  const kind = (sketch.frame?.origin[2] ?? 0) >= 600 ? "wall" : height >= COLUMN_HEIGHT ? "tall" : "base";
   const entry = customEntry({ kind, name, width, height, depth, plinth: spec.input.plinth, layout: "none", shelves: 0 });
   return typeof entry === "string" ? entry : { ...entry, caisson: spec };
 }
