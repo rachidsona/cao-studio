@@ -3465,7 +3465,8 @@ opération existante.
       c'est de nouveau un habillage (`withSurroundKept`, `document/caisson-unit.ts` ; `CatalogEntry.surround`).
     - **En cuisine** : « Ajouter des meubles » d'un linéaire, onglet « Mes meubles », ou « Meubles de cuisine ». Il
       entre dans le linéaire à la largeur choisie, l'aperçu le montre aménagé ; à OK, il est fait à sa place, son
-      intérieur adapté à sa largeur, et le linéaire lui garde cette place.
+      intérieur adapté à sa largeur, et le linéaire lui garde cette place. Haut de 150 cm ou plus, c'est une colonne :
+      le plan de travail et la crédence s'arrêtent à ses côtés (`tall`, `kitchenPlanIn`).
     - **En dressing** : clic droit dans une case → « Poser un de Mes caissons ici… ». Son intérieur va dans cette case
       (et les suivantes s'il en avait plusieurs), à sa largeur, avec sa porte s'il en avait une.
 - **Éclairage** (groupe « Pièce ») : des lumières dans la cuisine et le dressing, au choix.

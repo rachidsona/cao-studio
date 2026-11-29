@@ -334,10 +334,10 @@ const NARROW = 50;
  */
 export function worktopSpans(run: KitchenRun, fill: RunFill, corners: [number, number][] = []): [number, number][] {
   // A column furnished by hand is a column still: no worktop over it.
-  const tall = new Set(heldUnits(fill).filter((pl) => pl.entry.kind === "tall").map((pl) => pl.item.id));
+  const tall = new Set([...heldUnits(fill).filter((pl) => pl.entry.kind === "tall").map((pl) => pl.item.id), ...fill.spaces.filter((pl) => pl.item.tall).map((pl) => pl.item.id)]);
   const held = fill.spaces.filter((pl) => pl.row === "base" && (pl.item.furnished || pl.item.topped) && !tall.has(pl.item.id)).map((pl): [number, number] => [pl.at, pl.at + pl.item.width]);
   const open = fill.free.flatMap((gap) => without(gap, held)).filter(([a, b]) => b - a >= NARROW);
-  const columns = [...fill.placed, ...heldUnits(fill)].filter((pl) => pl.row === "base" && pl.entry.kind === "tall").map((pl): [number, number] => [pl.at, pl.at + pl.item.width]);
+  const columns = [...fill.placed, ...heldUnits(fill), ...fill.spaces.filter((pl) => pl.item.tall)].filter((pl) => pl.row === "base" && (pl.item.tall || pl.entry.kind === "tall")).map((pl): [number, number] => [pl.at, pl.at + pl.item.width]);
   const units = [...fill.placed.filter((pl) => pl.row === "base" && pl.entry.kind !== "tall").map((pl): [number, number] => [pl.at, pl.at + pl.item.width]), ...held];
   const [z0, z1] = zoneSpan(run);
   // Against a column or open room, it stops at the caisson's side, not over the filler beside it; at the run's ends it goes on to the wall or the corner.

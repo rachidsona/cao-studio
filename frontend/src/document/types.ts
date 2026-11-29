@@ -174,6 +174,8 @@ export interface KitchenRunItem {
   furnished?: string;
   /** A room kept free, low: the worktop and the splashback run over it, as over a unit (« Plan dessus »). */
   topped?: true;
+  /** A caisson of one's own as high as a column in this room: no worktop over it (set by kitchenPlanIn). */
+  tall?: true;
   /** The model of the unit that stood there before its caisson was furnished by hand: put back by « Remettre le meuble d'origine ». */
   from?: string;
   /** One of « Mes caissons » made in this room: its id and version, for « ↻ » to make it again once it is updated. */

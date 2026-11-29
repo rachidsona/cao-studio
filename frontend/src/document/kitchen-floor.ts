@@ -6,7 +6,7 @@
  * un linéaire change, en une seule annulation, et chaque pièce faite garde son linéaire (`made`), pour le rouvrir ; un
  * caisson aménagé à la main suit sa place (caisson-follow.ts). Pur.
  */
-import { isCaisson, withCaissonsFacing, withCaissonsFollowing, withRoomsLinked } from "./caisson-follow";
+import { isCaisson, partitionOf, withCaissonsFacing, withCaissonsFollowing, withRoomsLinked } from "./caisson-follow";
 import { withLostCaissonsBack } from "./caisson-lost";
 import { decorateKitchen, layoutPlan } from "./kitchen-plan";
 import { kitchenFromPlan, type KitchenRoomInfo } from "./kitchen-plan-build";
@@ -50,8 +50,17 @@ export function kitchenPlanIn(doc: CadDocument, planId: string): KitchenFloorPla
   const plan = { ...KITCHEN_PLAN, ...sketch.kitchenPlan };
   // A room kept for a caisson that is no longer there (deleted, its id another's since) is free again.
   const gone = (i: KitchenRunItem) => i.furnished !== undefined && !isCaisson(doc, i.furnished);
-  if (!Object.values(plan.runs ?? {}).some((items) => items.some(gone))) return plan;
-  return { ...plan, runs: Object.fromEntries(Object.entries(plan.runs ?? {}).map(([run, items]) => [run, items.map((i) => (gone(i) ? (({ furnished: _gone, ...free }) => free)(i) : i))])) };
+  // A caisson of one's own (« Mes meubles ») has no model of the catalogue to say it is a column: its height does.
+  const column = (i: KitchenRunItem) => i.model === "space" && !i.from && !i.tall && !!i.furnished && !gone(i) && columnHigh(doc, i.furnished);
+  if (!Object.values(plan.runs ?? {}).some((items) => items.some((i) => gone(i) || column(i)))) return plan;
+  return { ...plan, runs: Object.fromEntries(Object.entries(plan.runs ?? {}).map(([run, items]) => [run, items.map((i) => (gone(i) ? (({ furnished: _gone, ...free }) => free)(i) : column(i) ? { ...i, tall: true as const } : i))])) };
+}
+
+/** A caisson as high as a column (150 cm or more, as « Mes caissons » counts it: document/caisson-spec.ts). */
+function columnHigh(doc: CadDocument, sketchId: string): boolean {
+  const sketch = findFeature(doc, sketchId);
+  const p = sketch?.type === "sketch" ? partitionOf(sketch) : undefined;
+  return p?.step.kind === "partition" && p.step.input.height >= 1500;
 }
 
 /** Something stands on a run of the plan. */
