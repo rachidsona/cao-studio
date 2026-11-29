@@ -45,3 +45,13 @@ describe("navigateur par mur", () => {
     expect(a[0].group.entries.map((e: any) => e.body.item.id)).toEqual(["aplinthe1", "aplinthe2"]);
   });
 });
+
+describe("navigateur par mur : un meuble fait planche par planche", () => {
+  it("ses planches (« Nom — dessous », « Nom — côté »…) dans son dossier, pas mêlées aux autres", async () => {
+    const { groupByWall } = await import("../../frontend/src/ui/body-kinds");
+    const row = (id: string, name: string) => ({ body: { item: { id, name }, label: name, history: [] } }) as never;
+    const out = groupByWall([row("b1", "Caisson haut d'angle en L B — dessous"), row("b2", "Caisson haut d'angle en L B — côté"), row("b3", "Plinthe B")], () => ({ key: "p/B", name: "Cuisine — Mur B" }), (id) => ({ key: id, name: id }));
+    const inside = (out[0] as any).group.entries;
+    expect(inside.map((e: any) => ("group" in e ? e.group.name : e.body.item.id))).toEqual(["Caisson haut d'angle en L B", "b3"]);
+  });
+});

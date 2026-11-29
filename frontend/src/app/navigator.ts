@@ -176,7 +176,8 @@ export class Navigator {
     const kindName = (bodyId: string) => {
       const { key, word } = kindOf(doc, bodyId);
       const [head = "", ...rest] = word.split(" ");
-      return { key, name: [`${head.charAt(0).toUpperCase()}${head.slice(1)}${head.endsWith("s") ? "" : "s"}`, ...rest].join(" ") };
+      const plural = /[sxz]$/.test(head) ? head : head.endsWith("eau") ? `${head}x` : `${head}s`;
+      return { key, name: [`${plural.charAt(0).toUpperCase()}${plural.slice(1)}`, ...rest].join(" ") };
     };
     // A folder per corps (a Répartition), its pieces inside in a folder per kind: Étagères, Côtés, Dessous…
     const build = (ids: string[], scope = ""): BodyEntry[] => {

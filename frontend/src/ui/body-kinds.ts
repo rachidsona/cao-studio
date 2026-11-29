@@ -127,6 +127,18 @@ export function groupByWall(entries: BodyEntry[], wallOf: (bodyId: string) => { 
     if (placed.has(key)) return [];
     placed.add(key);
     const wall = walls.get(key)!;
+    // A unit made board by board (an L corner, a casquette in L: « Caisson haut d'angle en L B — dessous »): its boards in its folder.
+    const unitOf = (e: BodyEntry) => ("body" in e && e.body.item.name.includes(" — ") ? e.body.item.name.slice(0, e.body.item.name.indexOf(" — ")) : null);
+    const units = new Map<string, BodyRow[]>();
+    for (const e of wall.entries) { const u = unitOf(e); if (u && "body" in e) units.set(u, [...(units.get(u) ?? []), e.body]); }
+    const boarded = new Set<string>();
+    wall.entries = wall.entries.flatMap((e): BodyEntry[] => {
+      const u = unitOf(e);
+      if (!u || (units.get(u)?.length ?? 0) < 2) return [e];
+      if (boarded.has(u)) return [];
+      boarded.add(u);
+      return [{ group: { id: `wallunit:${scope}${key}:${u}`, name: u, entries: units.get(u)!.map((body) => ({ body })) } }];
+    });
     // Its loose pieces of a kind together: « Plinthes », « Plans de travail »…
     const kinds = new Map<string, { name: string; rows: BodyRow[] }>();
     for (const e of wall.entries) if ("body" in e) { const k = kindOf(e.body.item.id); kinds.set(k.key, { name: k.name, rows: [...(kinds.get(k.key)?.rows ?? []), e.body] }); }
