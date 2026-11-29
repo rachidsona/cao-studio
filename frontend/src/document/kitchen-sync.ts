@@ -119,7 +119,7 @@ export function syncKitchenPlans(prev: CadDocument, next: CadDocument): CadDocum
           const inside = hasInside(item) && e.layout !== "drawers" && (c.shelves !== e.shelves || (c.dividers ?? 0) !== (e.dividers ?? 0)) ? { shelves: c.shelves, dividers: c.dividers ?? 0 } : null;
           const handles = fronts?.type === "fronts" && plan.frontLook?.handles !== "none" && (fronts.handles === false) !== (item.handles === false) ? fronts.handles === false : null;
           // The rest changed by hand (its caisson's and fronts' settings, its pieces' materials, its name): kept by it.
-          const keep = keptOf(doc, plan, u, c, fronts?.type === "fronts" && fronts.name === `Façades ${c.name}` ? fronts : undefined);
+          const keep = keptOf(doc, plan, u, c, fronts?.type === "fronts" && fronts.name === `Façades ${c.name}` ? fronts : undefined, e.keep);
           if (inside || handles !== null || !sameKeep(keep, item.keep)) {
             const { keep: _old, handles: _h, ...rest } = item;
             const next = { ...rest, ...(inside ?? {}), ...((handles ?? item.handles === false) ? { handles: false as const } : {}), ...(keep ? { keep } : {}) };

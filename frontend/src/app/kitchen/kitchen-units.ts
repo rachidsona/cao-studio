@@ -13,7 +13,7 @@
 import { withCabinetFurnished, withCaissonsPlaced } from "../../document/cabinet-furnish";
 import * as THREE from "three";
 import { KINDS, addKitchenUnit, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
-import { kitchenPlanIn, kitchenPlanOf, withKitchenBuilt } from "../../document/kitchen-floor";
+import { kitchenPlanIn, kitchenPlanOf, withKitchenBuilt, withOwnApplied } from "../../document/kitchen-floor";
 import { addToKitchenPlan, planItemOf, planSpace, type PlanItem } from "../../document/kitchen-plan-add";
 import { spaceLeft } from "../../features/kitchen-run-items";
 import { CORNER_KINDS, WALL_CORNER_KINDS, withCorner, type CornerChange } from "../../document/kitchen-corners";
@@ -145,6 +145,16 @@ export function bindKitchenUnits(root: HTMLElement, viewport: Viewport, editor: 
     editor.notify([`${what} : la cuisine est refaite.`, ...made.problems].join(" "), made.problems.length ? "info" : "success");
   };
 
+  /** One's own unit updated: the units put from it made again as it is now. */
+  const applyOwn = async (entry: CatalogEntry) => {
+    if (kitchenRunOpen()?.dirty) return editor.notify("Un linéaire est en train d'être enregistré au Plan de cuisine : un instant.", "error");
+    const made = withOwnApplied(editor.doc, entry);
+    if (typeof made === "string") return editor.notify(made, "error");
+    await editor.change(made.doc);
+    editor.notify([`Les meubles « ${entry.name} » posés sont refaits comme lui ; ce que vous y aviez réglé reste.`, ...made.problems].join(" "), made.problems.length ? "info" : "success");
+    render();
+  };
+
   let family: Family = "base";
   const render = () => {
     if (!panel) return;
@@ -163,7 +173,7 @@ export function bindKitchenUnits(root: HTMLElement, viewport: Viewport, editor: 
     const content = corners
       ? [corners]
       : family === "mine"
-        ? [myUnitsSection({ doc: () => editor.doc, unit: () => editor.unit, selected: () => selectedCabinet(editor), add: (e) => void add(e), notify: (m, k) => editor.notify(m, k), refresh: render })]
+        ? [myUnitsSection({ doc: () => editor.doc, unit: () => editor.unit, selected: () => selectedCabinet(editor), add: (e) => void add(e), apply: (e) => void applyOwn(e), notify: (m, k) => editor.notify(m, k), refresh: render })]
         : familyModels(family as UnitKind | "cap").map((entries) => modelRow(entries, editor.unit, (e) => void add(e), "data-unit", { limits: () => [100, 2400] }));
     panel.body.style.setProperty("--brass", BRASS);
     panel.body.replaceChildren(

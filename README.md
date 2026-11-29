@@ -3394,11 +3394,19 @@ opération existante.
   - **Mes meubles**, en tête du panneau : ses propres caissons, ajoutés à la liste.
     - On en décrit un (nom, sorte bas / haut / colonne, largeur, hauteur, profondeur, socle, façades : une porte,
       deux, des tiroirs ou aucune, étagères).
-    - Ou on reprend le caisson sélectionné (« Ajouter « … » à ma liste »), avec ses cotes et ses façades.
+    - Ou on reprend le caisson sélectionné, avec ses cotes et ses façades, et **tel qu'on l'a modifié** : épaisseurs
+      (côtés, étagères), fond, construction, pose, jeu et épaisseur des façades, cloisons, matières de ses pièces
+      (`CatalogEntry.keep`). Posé seul ou dans un linéaire, il est refait ainsi ; ce qu'on change ensuite sur un meuble
+      posé reste à lui (`keptOver`, `document/kitchen-catalog.ts`). Un champ donne le nom sous lequel le garder.
     - Un clic le pose dans la cuisine comme les autres, sous son nom ; ✕ le retire de la liste.
     - **Gardé de nouveau sous le même nom**, il est mis à jour au lieu d'être doublé : le bouton devient « Mettre à jour
       « … » dans ma liste », son identifiant est gardé et sa version monte (« v2 » dans la liste). Les meubles déjà
-      posés gardent leur copie ; pour garder les deux, on donne un autre nom (`withOwnKept`, `document/kitchen-catalog.ts`).
+      posés gardent leur copie ; pour garder les deux, on tape un autre nom : le bouton devient « Garder « … » comme
+      nouveau » (`withOwnKept`, `document/kitchen-catalog.ts`).
+    - **« ↻ » sur un de ses meubles** : quand des meubles des linéaires ont été posés d'une version plus ancienne, il
+      les refait comme lui, dans une seule annulation ; ce qu'on avait réglé sur place sur chacun reste
+      (`withOwnApplied`, `document/kitchen-floor.ts`). Les caissons aménagés (« Mes caissons ») et les meubles posés
+      hors d'un plan de cuisine ne sont pas concernés.
     - La liste suit le compte, pour tous les projets (`app/kitchen/my-units.ts`, `persistence/kept-data.ts`).
   - **Isoler et aménager un caisson** : un clic droit sur un caisson de cuisine (ou sur sa porte) propose « Isoler et
     aménager ».

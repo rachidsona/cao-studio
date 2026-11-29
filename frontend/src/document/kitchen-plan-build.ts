@@ -6,7 +6,7 @@
  * passe, plan de travail et crédence au-dessus des meubles seulement (pas sur la place libre), plinthes, murs. Chaque pièce sait de quel linéaire elle vient
  * (`run`). Le triangle d'activité et le reste de l'ergonomie suivent (features/kitchen-appliances.ts). Pur.
  */
-import { cabinetAxes } from "./kitchen-catalog";
+import { cabinetAxes, keptOver } from "./kitchen-catalog";
 import { cornerNotches, cornerSide, kickOf, wallCornerSide, type CornerSide } from "./kitchen-corners";
 import { FRONT, jointOf, kitchenRuns, kitchenSizes, lArm, runAt, runGeometry, skewNotes, wallArm, wallCorner, zoneSpan, type KitchenRun } from "./kitchen-plan-shapes";
 import type { CornerDoorLook, KitchenFloorPlan, Vec3 } from "./types";
@@ -107,7 +107,7 @@ export function kitchenFromPlan(p: KitchenFloorPlan, room?: KitchenRoomInfo): Ki
       }
       const name = `${entry.name}${entry.custom ? "" : ` ${w}`} (${run.id}${++n})`;
       // (A sink's unit has its front rail on its edge, as its back one: the bowl has all the room between them.)
-      const look = { item: pl.item.id, shelves: entry.shelves, ...(entry.dividers ? { dividers: entry.dividers } : {}), layout: entry.layout, ...(pl.item.side ?? entry.side ? { side: pl.item.side ?? entry.side } : {}), ...(pl.item.grip ? { grip: pl.item.grip } : {}), ...(pl.item.handles === false ? { handles: false as const } : {}), ...(pl.item.facade ?? entry.facade ? { facade: pl.item.facade ?? entry.facade } : {}), ...(entry.drawers ? { drawers: entry.drawers } : {}), ...(entry.drawerShares ? { drawerShares: entry.drawerShares } : {}), ...(entry.railWidth ? { railWidth: entry.railWidth } : {}), ...(entry.topDrawer ? { topDrawer: entry.topDrawer } : {}), ...(entry.innerDrawers ? { innerDrawers: entry.innerDrawers } : {}), ...(entry.top === "rails" ? { top: "rails" as const, ...(pl.item.railFront || role === "sink" ? { railFront: "edge" as const } : {}) } : {}), ...(pl.item.keep ? { keep: pl.item.keep } : {}), ...(pl.item.sideDoor ? { sideDoor: pl.item.sideDoor } : {}) };
+      const look = { item: pl.item.id, shelves: entry.shelves, ...(entry.dividers ? { dividers: entry.dividers } : {}), layout: entry.layout, ...(pl.item.side ?? entry.side ? { side: pl.item.side ?? entry.side } : {}), ...(pl.item.grip ? { grip: pl.item.grip } : {}), ...(pl.item.handles === false ? { handles: false as const } : {}), ...(pl.item.facade ?? entry.facade ? { facade: pl.item.facade ?? entry.facade } : {}), ...(entry.drawers ? { drawers: entry.drawers } : {}), ...(entry.drawerShares ? { drawerShares: entry.drawerShares } : {}), ...(entry.railWidth ? { railWidth: entry.railWidth } : {}), ...(entry.topDrawer ? { topDrawer: entry.topDrawer } : {}), ...(entry.innerDrawers ? { innerDrawers: entry.innerDrawers } : {}), ...(entry.top === "rails" ? { top: "rails" as const, ...(pl.item.railFront || role === "sink" ? { railFront: "edge" as const } : {}) } : {}), ...keptOver(entry.keep, pl.item.keep), ...(pl.item.sideDoor ? { sideDoor: pl.item.sideDoor } : {}) };
       const plinth = entry.plinth ?? s.plinth;
       if (pl.row === "wall") {
         const { height, z, depth } = itemSize(p, pl.item, entry);

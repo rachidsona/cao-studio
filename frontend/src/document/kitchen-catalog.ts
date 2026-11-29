@@ -8,10 +8,10 @@
  */
 import type { CaissonSpec } from "./caisson-spec";
 import { cabinetPartNames, cabinetProblem } from "../features/cabinet-parts";
-import { frontsMaterials } from "../features/fronts-parts";
+import { frontsMaterials, frontsPartNames } from "../features/fronts-parts";
 import { WALL_UNIT } from "../features/kitchen-layout";
 import { uniqueId } from "./operations";
-import { PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontStyle, type FrontsFeature, type KitchenRunItem, type Vec3 } from "./types";
+import { PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontStyle, type FrontsFeature, type KitchenRunItem, type KitchenUnitKeep, type Vec3 } from "./types";
 
 export type UnitKind = "base" | "wall" | "tall";
 
@@ -59,6 +59,21 @@ export interface CatalogEntry {
   surround?: Pick<KitchenRunItem, "height" | "depth" | "fridge">;
   /** One's own unit kept again under its name: how many times (1: never updated). */
   version?: number;
+  /**
+   * One's own unit taken from a cabinet: its caisson's and its fronts' settings (thicknesses, back, construction; the
+   * fronts' mount, gap, thickness), its pieces' materials — made so again wherever it is put, under what is changed there.
+   */
+  keep?: KitchenUnitKeep;
+}
+
+/** The settings of a caisson and of its fronts that one's own unit carries (and that a placed unit keeps, document/kitchen-keep.ts). */
+export const KEPT_CABINET = ["thickness", "sideThickness", "shelfThickness", "back", "backThickness", "plinth", "construction", "top", "railWidth", "shelfSetback"] as const;
+export const KEPT_FRONTS = ["mount", "gap", "thickness", "hinges", "drawerShares"] as const;
+
+/** What a placed unit is made with: its model's settings (one's own unit), under those changed on it by hand. */
+export function keptOver(model: KitchenUnitKeep | undefined, own: KitchenUnitKeep | undefined): { keep?: KitchenUnitKeep } {
+  if (!model || !own) return model ?? own ? { keep: (model ?? own)! } : {};
+  return { keep: { ...model, ...own, cabinet: { ...model.cabinet, ...own.cabinet }, fronts: { ...model.fronts, ...own.fronts }, carcass: { ...model.carcass, ...own.carcass }, facing: { ...model.facing, ...own.facing } } };
 }
 
 /** Height, depth, plinth and floor-to-bottom of each kind (those of the Implantation). */
@@ -199,11 +214,13 @@ export function addKitchenUnit(doc: CadDocument, entry: CatalogEntry, anchorId?:
     thickness: like?.thickness ?? 18, back: entry.top === "rails" && entry.layout !== "drawers" ? "none" : (like?.back ?? "applied"), backThickness: like?.backThickness ?? 3, shelves: entry.shelves, ...(entry.dividers ? { dividers: entry.dividers } : {}),
     plinth: entry.plinth ?? k.plinth, construction: like?.construction ?? "sides-through", ...(entry.top ? { top: entry.top } : {}), ...(entry.railWidth ? { railWidth: entry.railWidth } : {}),
     ...(rotation ? { rotation } : {}), ...(like?.standard ? { standard: like.standard } : {}),
+    // One's own unit: its caisson as it was kept.
+    ...entry.keep?.cabinet,
   };
   let next: CadDocument = { ...doc, features: [...doc.features, cabinet] };
   const bodyInfo = { ...next.bodyInfo };
   const carcass = like ? (doc.bodyInfo?.[`${like.id}${PART_SEPARATOR}0`]?.material ?? "melamine-white") : "melamine-white";
-  cabinetPartNames(cabinet).forEach((name, i) => (bodyInfo[`${cabinet.id}${PART_SEPARATOR}${i}`] = { material: name === "Fond" ? "hdf" : carcass }));
+  cabinetPartNames(cabinet).forEach((name, i) => (bodyInfo[`${cabinet.id}${PART_SEPARATOR}${i}`] = { material: entry.keep?.carcass?.[name] ?? (name === "Fond" ? "hdf" : carcass) }));
   let fronts: FrontsFeature | null = null;
   if (entry.layout !== "none") {
     const all = doc.features.filter((f): f is FrontsFeature => f.type === "fronts" && !f.suppressed);
@@ -212,10 +229,12 @@ export function addKitchenUnit(doc: CadDocument, entry: CatalogEntry, anchorId?:
       id: uniqueId(next, "fr"), type: "fronts", name: `Façades ${cabinet.name}`, cabinet: cabinet.id, layout: entry.layout, drawers: entry.drawers ?? 3,
       mount: model?.mount ?? "overlay", gap: model?.gap ?? 3, thickness: model?.thickness ?? 19, hinges: model?.hinges ?? true, handles: model?.handles ?? true,
       ...(model?.hw ? { hw: model.hw } : {}), ...(entry.side && entry.layout === "door" ? { side: entry.side } : {}), ...(entry.facade ?? {}), ...(entry.topDrawer ? { topDrawer: entry.topDrawer } : {}), ...(entry.innerDrawers ? { innerDrawers: entry.innerDrawers } : {}), ...(entry.drawerShares ? { drawerShares: entry.drawerShares } : {}),
+      ...entry.keep?.fronts,
     };
     next = { ...next, features: [...next.features, fronts] };
     const material = (model && doc.bodyInfo?.[`${model.id}${PART_SEPARATOR}0`]?.material) || "lacquer-white";
-    frontsMaterials(fronts, cabinet, material).forEach((m, i) => (bodyInfo[`${fronts!.id}${PART_SEPARATOR}${i}`] = { material: m }));
+    const names = frontsPartNames(fronts, cabinet);
+    frontsMaterials(fronts, cabinet, material).forEach((m, i) => (bodyInfo[`${fronts!.id}${PART_SEPARATOR}${i}`] = { material: entry.keep?.facing?.[names[i] ?? ""] ?? m }));
   }
   return { doc: { ...next, bodyInfo }, cabinet, fronts };
 }
@@ -295,12 +314,16 @@ export function withOwnKept(list: readonly CatalogEntry[], entry: CatalogEntry):
   return { list: list.map((e) => (e === same ? { ...entry, id: same.id, version } : e)), version };
 }
 
-/** One's own unit made from a cabinet of the project: its sort, its sizes, its fronts and shelves. */
+/** One's own unit made from a cabinet of the project: its sort, its sizes, its fronts and shelves, its settings and materials as they are. */
 export function entryFromCabinet(doc: CadDocument, c: CabinetFeature): CatalogEntry {
   const fronts = doc.features.find((f): f is FrontsFeature => f.type === "fronts" && f.cabinet === c.id && !f.suppressed);
   const name = c.name.replace(/\s*\(\d+\)$/, "");
+  const pick = (o: object, keys: readonly string[]) => Object.fromEntries(keys.flatMap((k) => ((o as Record<string, unknown>)[k] !== undefined ? [[k, (o as Record<string, unknown>)[k]]] : [])));
+  const looks = (id: string, names: string[]) => Object.fromEntries(names.flatMap((n, i) => ((m) => (m ? [[n, m]] : []))(doc.bodyInfo?.[`${id}${PART_SEPARATOR}${i}`]?.material)));
+  // (Not the shelves' setback: it is worked out from the fronts where it is put.)
+  const keep: KitchenUnitKeep = { cabinet: pick(c, KEPT_CABINET.filter((k) => k !== "shelfSetback")), carcass: looks(c.id, cabinetPartNames(c)), ...(fronts ? { fronts: pick(fronts, KEPT_FRONTS), facing: looks(fronts.id, frontsPartNames(fronts, c)) } : {}) };
   return {
     id: `own-${slug(name)}-${Date.now().toString(36)}`, kind: kindOf(c), name, width: c.width, height: c.height, depth: c.depth, plinth: c.plinth,
-    shelves: c.shelves, layout: fronts?.layout ?? "none", ...(fronts?.layout === "drawers" ? { drawers: fronts.drawers } : {}), ...(c.top ? { top: c.top } : {}), custom: true,
+    shelves: c.shelves, ...(c.dividers ? { dividers: c.dividers } : {}), layout: fronts?.layout ?? "none", ...(fronts?.layout === "drawers" ? { drawers: fronts.drawers } : {}), ...(c.top ? { top: c.top } : {}), keep, custom: true,
   };
 }

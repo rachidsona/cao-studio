@@ -4,12 +4,15 @@
  * - Ou on reprend le caisson sélectionné dans le projet.
  *
  * Un clic sur l'un d'eux le pose dans la cuisine comme ceux du commerce (document/kitchen-catalog.ts) ; ✕ le retire
- * de la liste. Gardé de nouveau sous le même nom, il est mis à jour (sa version monte) au lieu d'être doublé ; les
- * meubles déjà posés gardent leur copie. La liste suit le compte, pour tous les projets (persistence/kept-data.ts).
+ * de la liste. Repris d'un caisson, il garde ses réglages (épaisseurs, fond, construction, façades) et ses matières.
+ * Gardé de nouveau sous le même nom, il est mis à jour (sa version monte) au lieu d'être doublé — sous un autre nom
+ * tapé, il est gardé comme nouveau ; les meubles déjà posés gardent leur copie, jusqu'à « ↻ » qui les refait comme lui
+ * (ce qu'on y a réglé sur place reste). La liste suit le compte, pour tous les projets (persistence/kept-data.ts).
  */
 import { KINDS, customEntry, entryFromCabinet, ownNamed, withOwnKept, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
 import type { CabinetFeature, CadDocument, DisplayUnit } from "../../document/types";
 import { formatLength, fromDisplay, toDisplay } from "../../measurements/units";
+import { ownPlacedOld } from "../../document/kitchen-floor";
 import { el } from "../../ui/dom";
 
 const KEY = "cao.kitchen-own-units";
@@ -50,6 +53,8 @@ interface Host {
   unit(): DisplayUnit;
   selected(): CabinetFeature | null;
   add(entry: CatalogEntry): void;
+  /** The units put from it made again as it is now. */
+  apply(entry: CatalogEntry): void;
   notify(message: string, kind: "success" | "error" | "info"): void;
   refresh(): void;
 }
@@ -57,6 +62,8 @@ interface Host {
 /** What is being typed, kept across redraws of the panel. */
 let draft: Omit<CatalogEntry, "id" | "custom"> = { name: "", kind: "base", width: 600, height: KINDS.base.height, depth: KINDS.base.depth, plinth: KINDS.base.plinth, layout: "door", drawers: 3, shelves: 1 };
 let open = false;
+/** The name typed for the cabinet chosen, by its id: kept under it (a name of the list: updated; another: a new one). */
+let named: { id: string; name: string } | null = null;
 
 export function myUnitsSection(host: Host): HTMLElement {
   const unit = host.unit();
@@ -77,13 +84,28 @@ export function myUnitsSection(host: Host): HTMLElement {
     put.addEventListener("click", () => host.add(e));
     const drop = el("button", { type: "button", class: `${BUTTON} w-7 px-0`, "aria-label": `Retirer « ${e.name} » de ma liste` }, "✕");
     drop.addEventListener("click", () => keep(myUnits().filter((x) => x.id !== e.id), `« ${e.name} » retiré de vos meubles.`));
-    return el("div", { class: "flex gap-1" }, put, drop);
+    // Units put from an earlier version of it: made again as it is now.
+    const old = ownPlacedOld(host.doc(), e);
+    const apply = old ? el("button", { type: "button", class: `${BUTTON} w-7 px-0`, "data-own-apply": e.id, "aria-label": `Appliquer « ${e.name} » aux ${old} meuble${old > 1 ? "s" : ""} posé${old > 1 ? "s" : ""}`, title: `Appliquer aux ${old} meuble${old > 1 ? "s" : ""} posé${old > 1 ? "s" : ""}` }, "↻") : null;
+    apply?.addEventListener("click", () => host.apply(e));
+    return el("div", { class: "flex gap-1" }, put, apply, drop);
   });
   const selected = host.selected();
-  const picked = selected ? entryFromCabinet(host.doc(), selected) : null;
-  // Already in the list under its name: it is updated, as it is now.
-  const fromSelection = picked ? el("button", { type: "button", class: `${BUTTON} w-full`, "data-own-from-selection": "" }, ownNamed(list, picked.name) ? `Mettre à jour « ${picked.name} » dans ma liste` : `Ajouter « ${picked.name} » à ma liste`) : null;
-  fromSelection?.addEventListener("click", () => keepOne(picked!, `« ${picked!.name} » est dans vos meubles.`));
+  const made = selected ? entryFromCabinet(host.doc(), selected) : null;
+  if (selected && named?.id !== selected.id) named = { id: selected.id, name: made!.name };
+  const picked = made && named ? { ...made, name: named.name.trim() || made.name } : null;
+  // Under a name of the list: that one is updated, as it is now; under another: kept as a new one.
+  const label = (p: CatalogEntry) => (ownNamed(list, p.name) ? `Mettre à jour « ${p.name} » dans ma liste` : `Garder « ${p.name} » comme nouveau`);
+  const fromSelection = picked ? el("button", { type: "button", class: `${BUTTON} w-full truncate`, "data-own-from-selection": "" }, label(picked)) : null;
+  // Under the name as typed now.
+  const now = () => ({ ...made!, name: named!.name.trim() || made!.name });
+  fromSelection?.addEventListener("click", () => keepOne(now(), `« ${now().name} » est dans vos meubles.`));
+  const name = picked ? el("input", { type: "text", maxlength: "60", class: FIELD, value: named!.name, "aria-label": "Nom du meuble gardé", title: "Le nom d'un de vos meubles le met à jour ; un autre nom le garde comme nouveau." }) : null;
+  name?.addEventListener("keydown", (k) => k.stopPropagation());
+  name?.addEventListener("input", () => {
+    named = { id: named!.id, name: name.value };
+    if (fromSelection) fromSelection.textContent = label(now());
+  });
   const toggle = el("button", { type: "button", class: `${BUTTON} w-full`, "aria-expanded": String(open) }, open ? "Fermer le formulaire" : "＋ Décrire un nouveau meuble");
   toggle.addEventListener("click", () => ((open = !open), host.refresh()));
   return el(
@@ -91,6 +113,7 @@ export function myUnitsSection(host: Host): HTMLElement {
     { class: "space-y-1.5", "data-my-units": "" },
     el("h3", { class: "font-semibold text-gray-500 uppercase" }, "Mes meubles"),
     ...(rows.length ? rows : [el("p", { class: "text-2xs text-gray-500" }, "Aucun pour l'instant : décrivez-en un, ou reprenez le caisson sélectionné.")]),
+    name,
     fromSelection,
     toggle,
     open ? form(host, unit, (e) => keepOne(e, `« ${e.name} » est dans vos meubles ; un clic le pose dans la cuisine.`)) : null,

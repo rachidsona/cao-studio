@@ -17,6 +17,7 @@ import { deleteFeatures, findFeature, latestBody, uniqueId, updateFeature } from
 import { linesGeometry } from "./plan-layout";
 import type { Point } from "./plan-shapes";
 import { PART_SEPARATOR, featureInputs, featureOfBody, type CadDocument, type Feature, type KitchenFloorPlan, type KitchenRunItem, type SketchFeature } from "./types";
+import type { CatalogEntry } from "./kitchen-catalog";
 import { isFiller, isSpace, itemEntry, rowOf } from "../features/kitchen-run-items";
 import { placePoint } from "../features/room-runs";
 
@@ -273,4 +274,30 @@ export function kitchenRunOf(doc: CadDocument, featureId: string): { plan: strin
     for (const [run, ids] of Object.entries(f.kitchenPlan.made)) if (run !== ROOM_MADE && ids.includes(featureId)) return { plan: f.id, run };
   }
   return null;
+}
+
+/** The units of the kitchen plans put from one's own unit `entry` in another version of it: plan by plan. */
+function ownOutdated(doc: CadDocument, entry: CatalogEntry): [string, KitchenFloorPlan][] {
+  // A caisson or a surround is furnished once put: nothing left to make again.
+  if (entry.caisson || entry.surround) return [];
+  const old = (i: KitchenRunItem) => i.own?.id === entry.id && (i.own.version ?? 1) !== (entry.version ?? 1);
+  return doc.features.flatMap((f): [string, KitchenFloorPlan][] => (f.type === "sketch" && f.kitchenPlan && Object.values(f.kitchenPlan.runs ?? {}).some((items) => items.some(old)) ? [[f.id, f.kitchenPlan]] : []));
+}
+
+/** How many units put from `entry` are still made as an earlier version of it. */
+export const ownPlacedOld = (doc: CadDocument, entry: CatalogEntry): number =>
+  ownOutdated(doc, entry).reduce((n, [, p]) => n + Object.values(p.runs ?? {}).flat().filter((i) => i.own?.id === entry.id).length, 0);
+
+/** Every unit put from `entry` made again as it is now (« Appliquer aux meubles posés »); what was changed on each by hand stays. */
+export function withOwnApplied(base: CadDocument, entry: CatalogEntry): { doc: CadDocument; problems: string[] } | string {
+  let doc = base;
+  const problems: string[] = [];
+  for (const [id, plan] of ownOutdated(base, entry)) {
+    const runs = Object.fromEntries(Object.entries(plan.runs ?? {}).map(([run, items]) => [run, items.map((i) => (i.own?.id === entry.id ? { ...i, own: entry } : i))]));
+    const built = withKitchenBuilt(doc, id, { runs });
+    if (typeof built === "string") return built;
+    doc = built.doc;
+    problems.push(...built.problems);
+  }
+  return { doc, problems };
 }

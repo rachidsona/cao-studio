@@ -7,19 +7,19 @@
 import { cabinetPartNames } from "../features/cabinet-parts";
 import { frontsPartNames } from "../features/fronts-parts";
 import type { KitchenLayout, KitchenUnit } from "../features/kitchen-layout";
+import { KEPT_CABINET, KEPT_FRONTS } from "./kitchen-catalog";
 import { FRONT_MATERIAL, WORKTOP_MATERIAL } from "./kitchen-floor";
 import { layoutPlan } from "./kitchen-plan";
 import { FRONT } from "./kitchen-plan-shapes";
 import { PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontsFeature, type KitchenFloorPlan, type KitchenUnitKeep } from "./types";
 
-const CABINET = ["thickness", "sideThickness", "shelfThickness", "back", "backThickness", "plinth", "construction", "top", "railWidth", "shelfSetback"] as const;
-const FRONTS = ["mount", "gap", "thickness", "hinges", "drawerShares"] as const;
+const [CABINET, FRONTS] = [KEPT_CABINET, KEPT_FRONTS];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** What of `c` (and its first fronts) differs from what the plan makes of `u`, or undefined: nothing. */
-export function keptOf(doc: CadDocument, plan: KitchenFloorPlan, u: KitchenUnit, c: CabinetFeature, fronts: FrontsFeature | undefined): KitchenUnitKeep | undefined {
-  const layout: KitchenLayout = { units: [{ ...u, keep: undefined }], boxes: [], notes: [], ergonomics: { ok: [], warn: [] } };
+/** What of `c` (and its first fronts) differs from what the plan makes of `u` (with its model's settings, `model`: one's own unit), or undefined: nothing. */
+export function keptOf(doc: CadDocument, plan: KitchenFloorPlan, u: KitchenUnit, c: CabinetFeature, fronts: FrontsFeature | undefined, model?: KitchenUnitKeep): KitchenUnitKeep | undefined {
+  const layout: KitchenLayout = { units: [{ ...u, keep: model }], boxes: [], notes: [], ergonomics: { ok: [], warn: [] } };
   const base = layoutPlan(doc, layout, FRONT, plan.frontMaterial ?? FRONT_MATERIAL, plan.worktopMaterial ?? WORKTOP_MATERIAL, plan.place, undefined, undefined, undefined, plan.frontLook);
   const cab = base.features.find((f): f is CabinetFeature => f.type === "cabinet");
   const fr = base.features.find((f): f is FrontsFeature => f.type === "fronts");

@@ -21,7 +21,8 @@ function ownOk(own: unknown): boolean {
     shortText(own.name, 200) &&
     shortText(own.kind, 40) &&
     (own.layout === undefined || shortText(own.layout, 40)) &&
-    ["width", "drawers", "shelves", "height", "depth", "plinth"].every((k) => optionalNumber(own[k]))
+    ["width", "drawers", "shelves", "height", "depth", "plinth"].every((k) => optionalNumber(own[k])) &&
+    (own.keep === undefined || keepOk(own.keep))
   );
 }
 
