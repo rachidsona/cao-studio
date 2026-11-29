@@ -62,14 +62,16 @@ const round = (v: number) => Number(v.toFixed(6));
 /** The layout, or the reason it is impossible. */
 export function partitionLayout(input: PartitionInput): PartitionLayout | string {
   const { length, height, thickness: e, cases, dividers, boards } = input;
-  if (![length, height, e].every((v) => Number.isFinite(v) && v > 0)) return "Donnez une hauteur, une longueur et une épaisseur positives.";
+  // The outer sides at their own thickness; the dividers, the top and the bottom at the panels'.
+  const s = input.sideThickness ?? e;
+  if (![length, height, e, s].every((v) => Number.isFinite(v) && v > 0)) return "Donnez une hauteur, une longueur et une épaisseur positives.";
   if (!Number.isInteger(cases) || cases < 2 || cases > MAX_CASES) return `Le nombre de cases va de 2 à ${MAX_CASES}.`;
   if (dividers.length !== cases - 1) return "Il faut un côté entre chaque case.";
   const plinth = boards ? input.plinth : 0;
   if (!Number.isFinite(plinth) || plinth < 0) return "Le socle ne peut pas être négatif.";
   // The bottom board is [plinth, base]: its top is where the sides that stop against it start.
   const base = boards ? plinth + e : 0;
-  const fixed = 2 * e + dividers.reduce((sum, kind) => sum + (kind === "double" ? 2 * e : e), 0);
+  const fixed = 2 * s + dividers.reduce((sum, kind) => sum + (kind === "double" ? 2 * e : e), 0);
   if (length - fixed <= 1e-6) return `La longueur est trop petite pour ${cases} cases : il faut plus de ${round(fixed)} mm rien que pour les côtés.`;
   const shares = caseShares(input);
   if (typeof shares === "string") return shares;
@@ -83,9 +85,9 @@ export function partitionLayout(input: PartitionInput): PartitionLayout | string
   const passOf = (p: OuterPass): Pass => (p === "miter" ? "side" : p);
   const outer = passOf(input.outer);
   /** `cut`: how it is mitred — a T (a simple divider), or as the left or the right panel of a double one. */
-  const sides: { x0: number; x1: number; pass: Pass; cut?: "tee" | "left" | "right" }[] = [{ x0: 0, x1: e, pass: outer }];
+  const sides: { x0: number; x1: number; pass: Pass; cut?: "tee" | "left" | "right" }[] = [{ x0: 0, x1: s, pass: outer }];
   const caseSpans: [number, number][] = [];
-  let x = e;
+  let x = s;
   // After a divider left out, the next case goes on the niche before it.
   let joined = false;
   for (let i = 0; i < cases; i++) {
@@ -110,7 +112,7 @@ export function partitionLayout(input: PartitionInput): PartitionLayout | string
       x += e;
     }
   }
-  sides.push({ x0: round(length - e), x1: length, pass: outer });
+  sides.push({ x0: round(length - s), x1: length, pass: outer });
 
   const panels: [number, number, number, number][] = [];
   const kinds: PartitionLayout["kinds"] = [];
@@ -142,8 +144,8 @@ export function partitionLayout(input: PartitionInput): PartitionLayout | string
     if (plinth === 0) miters.push([[outside, 0], [inside, base]]);
   };
   if (boards && input.outer === "miter") {
-    corner(0, e);
-    corner(length, round(length - e));
+    corner(0, s);
+    corner(length, round(length - s));
   }
   // A double divider's panels end their own pieces of board as outer sides do: the face they share is the corner.
   for (const s of boards && !input.openTop ? sides : []) {

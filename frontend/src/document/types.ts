@@ -124,7 +124,7 @@ export interface DressingPlan {
  * material of its pieces (by their names), its name. The plan makes it again so.
  */
 export interface KitchenUnitKeep {
-  cabinet?: Partial<Pick<CabinetFeature, "thickness" | "back" | "backThickness" | "plinth" | "construction" | "top" | "railWidth" | "shelfSetback">>;
+  cabinet?: Partial<Pick<CabinetFeature, "thickness" | "sideThickness" | "shelfThickness" | "back" | "backThickness" | "plinth" | "construction" | "top" | "railWidth" | "shelfSetback">>;
   fronts?: Partial<Pick<FrontsFeature, "mount" | "gap" | "thickness" | "hinges" | "drawerShares">>;
   carcass?: Record<string, string>;
   facing?: Record<string, string>;
@@ -564,6 +564,10 @@ export interface CabinetFeature extends FeatureBase {
   depth: number;
   /** Board thickness of the carcass (mm). */
   thickness: number;
+  /** Its two sides this thick (mm; missing: `thickness`): a niche with thick sides, 30 mm. */
+  sideThickness?: number;
+  /** Its shelves this thick (mm; missing: `thickness`). */
+  shelfThickness?: number;
   /** Back panel: none, screwed on the back (full size), or inset between the sides. */
   back: "none" | "applied" | "inset";
   backThickness: number;

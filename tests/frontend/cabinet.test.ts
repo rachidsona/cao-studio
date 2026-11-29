@@ -151,3 +151,38 @@ describe("caisson d'évier : deux traverses à la place du dessus", () => {
     expect(() => parseDocument(write("grille"))).toThrow();
   });
 });
+
+describe("côtés et étagères à leur épaisseur", () => {
+  it("une niche à côtés de 30 mm : les côtés à 30, le dessus, le dessous et les étagères entre eux, sans chevauchement", () => {
+    const parts = cabinetParts(base({ sideThickness: 30, shelfThickness: 25, shelves: 2, dividers: 1, back: "inset", backThickness: 8 }));
+    const side = part(parts, "Côté gauche");
+    expect(side.to[0] - side.from[0]).toBe(30);
+    expect(part(parts, "Côté droit").from[0]).toBe(570);
+    expect(part(parts, "Dessous").from[0]).toBe(30);
+    expect(part(parts, "Fond").from[0]).toBe(30);
+    const shelf = part(parts, "Étagère 1");
+    expect(shelf.to[2] - shelf.from[2]).toBe(25);
+    expect(shelf.from[0]).toBe(30);
+    // The upright board keeps the carcass's thickness; the two bays share the rest.
+    const divider = part(parts, "Cloison 1");
+    expect(divider.to[0] - divider.from[0]).toBe(18);
+    expect(part(parts, "Étagère 2").to[0]).toBeCloseTo(570);
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(overlapVolume(parts[i]!, parts[j]!)).toBeLessThan(1e-6);
+  });
+
+  it("sans réglage : l'épaisseur du caisson, comme avant", () => {
+    expect(cabinetParts(base({ sideThickness: 18, shelfThickness: 18 }))).toEqual(cabinetParts(base()));
+  });
+
+  it("des côtés trop épais pour la largeur sont refusés", () => {
+    expect(cabinetProblem(base({ width: 100, sideThickness: 50 }))).toMatch(/côtés/);
+  });
+
+  it("les façades encastrées et les coulisses suivent l'épaisseur des côtés", () => {
+    const cabinet = base({ sideThickness: 30 });
+    const fronts: FrontsFeature = { id: "fr", type: "fronts", name: "Façades", cabinet: "cb", layout: "door", drawers: 1, mount: "inset", gap: 2, thickness: 19, hinges: true, handles: false };
+    const door = frontsParts(fronts, cabinet)[0]!;
+    expect(door.from[0]).toBe(32);
+    expect(door.to[0]).toBe(568);
+  });
+});

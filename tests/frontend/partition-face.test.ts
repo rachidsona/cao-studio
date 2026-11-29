@@ -77,7 +77,7 @@ describe("face d'une Répartition", () => {
     const sketch = wall();
     const face = partitionFace({ input: INPUT, origin: [100, 0], depth: 600, id: "of1" }, sketch, { sketch, niches: [niche("drawers", [1]), niche("rod", [0, 3])] })!;
     const of = (kind: string) => face.labels.filter((l) => l.kind === kind).map((l) => l.text);
-    expect(of("panel")).toEqual(["ép. 3"]);
+    expect(of("panel")).toEqual(["ép. 3", "côtés 3"]);
     // The plinth closes the chain of the left side, at the floor: its figure alone.
     expect(of("plinth")).toEqual(["5"]);
     expect(face.labels.find((l) => l.kind === "plinth")).toMatchObject({ side: "left", span: [expect.any(Number), 2500 - 50, expect.any(Number), 2500] });

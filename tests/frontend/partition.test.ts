@@ -209,3 +209,13 @@ describe("un corps par élément, nommé", () => {
     }
   });
 });
+
+describe("côtés extérieurs à leur épaisseur", () => {
+  it("des côtés de 30 mm : les cases partagent ce qui reste, les séparations gardent l'épaisseur des panneaux", () => {
+    const layout = layoutOf({ cases: 2, dividers: ["single"], length: 1000, sideThickness: 30 });
+    expect(layout.panels[0]![2]).toBe(30);
+    expect(layout.caseSpans[0]![0]).toBe(30);
+    expect(layout.caseWidths).toEqual([461, 461]);
+    expect(faces({ cases: 2, dividers: ["single"], length: 1000, sideThickness: 30 })).toBeGreaterThan(0);
+  });
+});

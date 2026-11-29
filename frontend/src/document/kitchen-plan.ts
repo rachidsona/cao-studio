@@ -5,7 +5,7 @@
  * l'électroménager sur le calque « Électroménager », hors débit et devis. Posée dans une Pièce relevée, elle est
  * tournée et placée contre son mur A (features/room-runs.ts). Utilisé par l'outil Implantation et par l'assistant.
  */
-import { cabinetPartNames } from "../features/cabinet-parts";
+import { cabinetPartNames, sideOf } from "../features/cabinet-parts";
 import { frontsMaterials, frontsPartNames, frontsParts } from "../features/fronts-parts";
 import { kitchenLayout, originOf, type KitchenLayout, type KitchenSettings } from "../features/kitchen-layout";
 import { applianceDef } from "../features/appliance-library";
@@ -159,7 +159,7 @@ function ventCut(doc: CadDocument, c: CabinetFeature, [z0, z1]: [number, number]
     const [a, b] = [at([x0, y0, za]), at([x1, y1, zb])];
     return [[Math.min(a[0], b[0]), Math.min(a[1], b[1]), a[2]], [Math.max(a[0], b[0]), Math.max(a[1], b[1]), b[2]]];
   };
-  const [from, to] = box(c.thickness + 10, c.width - c.thickness - 10, c.depth - c.backThickness - 1, c.depth + 1, z0, z1);
+  const [from, to] = box(sideOf(c) + 10, c.width - sideOf(c) - 10, c.depth - c.backThickness - 1, c.depth + 1, z0, z1);
   const [lo, hi] = box(0, c.width, c.depth - c.backThickness, c.depth, c.plinth, c.height);
   return { id: uniqueId(doc, "mc"), type: "machining", name: `Aération ${c.name}`, target: `${c.id}${PART_SEPARATOR}${back}`, kind: "custom", ops: [{ kind: "box", from, to, mode: "cut" }], anchor: lo, anchorHigh: hi };
 }

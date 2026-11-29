@@ -51,7 +51,7 @@ test("face du mur : les tiroirs posés s'y voient, une case s'élargit en tirant
   expect(await strip.locator("[data-rod]").count()).toBeGreaterThanOrEqual(1);
   await expect(strip.locator('[data-dim="height"]')).toHaveText(/\d/);
   // Every dimension: the panels' thickness, each drawer front's height, the rod's height, the free height of the niches.
-  await expect(strip.locator('[data-label="panel"]')).toHaveText(/^ép\. \d/);
+  await expect(strip.locator('[data-label="panel"]').first()).toHaveText(/^ép\. \d/);
   expect(await strip.locator('[data-label="front"]').count()).toBe(await strip.locator("[data-front]").count());
   await expect(strip.locator('[data-label="rod"]').first()).toHaveText(/^tringle \d/);
   await expect(strip.locator('[data-label="niche"]').first()).toHaveText(/\d/);

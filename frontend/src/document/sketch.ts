@@ -142,6 +142,8 @@ export interface PartitionParams {
   height: number;
   /** Thickness of every panel (and height of the top). */
   thickness: number;
+  /** The two outer sides this thick (mm; missing: `thickness`): a niche with thick sides, 30 mm. */
+  sideThickness?: number;
   /** Number of cases (doors), 2 or more. */
   cases: number;
   /** The dividers from left to right (cases − 1 of them). */

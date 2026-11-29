@@ -1015,6 +1015,11 @@ opération existante.
     *étagères* (0 à 10, réparties également) ; *fond* vissé derrière (taille extérieure, le caisson est moins
     profond d'autant), encastré entre les côtés, ou sans fond ; *construction* côtés toute hauteur ou dessus et
     dessous toute largeur. Les pièces ne partagent jamais de matière.
+  - *Ép. des côtés* et *Ép. des étagères* : les deux côtés et les étagères à leur propre épaisseur (une niche à côtés
+    de 30 mm, des étagères de 25 mm), l'épaisseur du caisson restant celle du dessus, du dessous et des cloisons ; le
+    dessus, le dessous, le fond encastré, les étagères, les façades encastrées et les coulisses des tiroirs se mettent
+    entre eux, et la liste de débit suit. Égales à l'épaisseur du caisson, elles ne sont pas gardées à part. Un meuble
+    du Plan de cuisine réglé ainsi le garde, et son caisson en Répartition aussi.
   - Un nouveau caisson se place à droite des corps existants, sur le même sol et le même alignement avant
     (position X, Y, Z modifiable : coin avant gauche en bas). Il se modifie depuis l'historique ou les Propriétés.
 - **Répartition** (bouton du ruban **3D**, groupe **Dressing**, à côté d'« Étagères » et « Cloisons ») : elle se
@@ -1024,6 +1029,8 @@ opération existante.
   **nouvelle esquisse du plan XZ** (de face : le meuble est debout, ses niches ouvertes vers l'avant), qu'on n'a pas
   à ouvrir ; « Extruder les panneaux » est coché. C'est un rectangle de **hauteur × longueur** (par exemple 250 × 180 cm) divisé en
   **2 à 12 cases égales, une par porte**, avec ses côtés dessinés à leur épaisseur (deux traits, 18 mm par défaut).
+  « Épaisseur côtés » donne aux deux côtés extérieurs leur propre épaisseur (30 mm pour une niche à côtés épais) :
+  les cases se partagent ce qui reste ; sur la face, la cote « côtés » en bas à droite se tape aussi sur place.
   Son panneau est rangé en **cartes**, comme les Propriétés : Dimensions et cases, Qui passe aux angles, Extrusion,
   Portes, Fond, Position (`asCards` de `ui/panel-close.ts`). Dans tout le panneau de droite (Propriétés, Répartition,
   Plan de cuisine, Plan de dressing et ses zones), **une seule carte est ouverte à la fois** : en ouvrir une replie

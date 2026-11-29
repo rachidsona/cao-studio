@@ -18,7 +18,7 @@
  *   l'anglaise (`innerDrawers`) derrière les portes, sans façade, en retrait des charnières, en bas du caisson.
  */
 import type { CabinetFeature, CabinetNotch, CadDocument, FrontsFeature, Vec3 } from "../document/types";
-import { cabinetProblem, railRise } from "./cabinet-parts";
+import { cabinetProblem, railRise, sideOf } from "./cabinet-parts";
 import { ALU_HINGE, glassFrame, glassHardware, glassPane, glassProblem, isGlass, uFrame, woodFrame } from "./glass-door";
 import { decorProblem } from "./door-decor";
 
@@ -131,7 +131,8 @@ export function frontArea(f: Pick<FrontsFeature, "layout" | "drawers" | "gap"> &
   const g = f.gap;
   const gorge = f.grip === "gorge";
   // Handleless: the fronts stop under the top board, a finger space under it.
-  const [x0, x1, z0, z1] = f.mount === "inset" ? [t + g, W - t - g, p + t + g, H - t - g] : [g / 2, W - g / 2, p + g / 2, gorge ? H - t - GORGE.space : H - g / 2];
+  const s = sideOf(cabinet);
+  const [x0, x1, z0, z1] = f.mount === "inset" ? [s + g, W - s - g, p + t + g, H - t - g] : [g / 2, W - g / 2, p + g / 2, gorge ? H - t - GORGE.space : H - g / 2];
   const between = gorge ? GORGE.space : g;
   const n = f.layout === "drawers" ? f.drawers : 1;
   // Part of the width or of the height only (a corner unit's door, an oven column's): its edges as given.
@@ -235,7 +236,7 @@ export function frontsParts(f: FrontsFeature, hung: CabinetFeature | undefined):
     box(`Tiroir ${k} — arrière`, [bx0 + DRAWER_SIDE, yb - DRAWER_SIDE, zb + DRAWER_BOTTOM], [bx1 - DRAWER_SIDE, yb, zb + height]);
     box(`Tiroir ${k} — fond`, [bx0 + DRAWER_SIDE, glazed ? ya : ya + DRAWER_SIDE, zb], [bx1 - DRAWER_SIDE, yb - DRAWER_SIDE, zb + DRAWER_BOTTOM]);
   };
-  const slides: [number, number] = [t + SLIDE_PLAY, W - t - SLIDE_PLAY];
+  const slides: [number, number] = [sideOf(cabinet) + SLIDE_PLAY, W - sideOf(cabinet) - SLIDE_PLAY];
   // Under a front rail on its edge: the drawer boxes stay below it.
   const ceiling = cabinet.top === "rails" && cabinet.railFront === "edge" ? H - railRise(cabinet) - 5 : Infinity;
   // Under a drawer, the doors stop below it.

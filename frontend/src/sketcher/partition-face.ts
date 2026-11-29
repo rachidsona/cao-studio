@@ -60,6 +60,7 @@ export type FaceEdit =
   | { what: "height" }
   | { what: "case"; index: number }
   | { what: "thickness" }
+  | { what: "sideThickness" }
   | { what: "plinth" }
   | { what: "division"; record: string }
   | { what: "niche"; path: number[]; axis: "x" | "y" }
@@ -109,7 +110,7 @@ export interface FaceLabel {
 /** Where each case of the panel lies, from the left (a side left out keeps its place in the niche). */
 function caseSpans(input: PartitionInput, layout: PartitionLayout): [number, number][] {
   const e = input.thickness;
-  let x = e;
+  let x = input.sideThickness ?? e;
   return layout.caseWidths.map((w, i): [number, number] => {
     const span: [number, number] = [x, x + w];
     const kind = input.dividers[i];
@@ -234,6 +235,8 @@ function faceLabels(face: PartitionFace, input: PartitionInput, niches: readonly
     face.edits.push({ edit, value });
   };
   add({ x: 0, y: H + F * 1.05, text: `ép. ${cm(input.thickness)}`, kind: "panel", anchor: "start" }, { what: "thickness" }, input.thickness);
+  // The outer sides' own thickness, typed on the right (as the panels' when they have none).
+  add({ x: input.length, y: H + F * 1.05, text: `côtés ${cm(input.sideThickness ?? input.thickness)}`, kind: "panel", anchor: "end" }, { what: "sideThickness" }, input.sideThickness ?? input.thickness);
   if (input.boards && input.plinth > 0) {
     // The plinth closes the chain of the left side, at the floor: its figure alone, as on a drawing.
     const line = -F * SIDE;

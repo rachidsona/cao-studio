@@ -22,22 +22,28 @@ export interface CabinetPart {
   to: Vec3;
 }
 
-type Dimensions = Pick<CabinetFeature, "width" | "height" | "depth" | "thickness" | "back" | "backThickness" | "shelves" | "plinth"> & Pick<Partial<CabinetFeature>, "dividers">;
+type Dimensions = Pick<CabinetFeature, "width" | "height" | "depth" | "thickness" | "back" | "backThickness" | "shelves" | "plinth"> & Pick<Partial<CabinetFeature>, "dividers" | "sideThickness" | "shelfThickness">;
+
+/** How thick its two sides and its shelves are (mm): their own thickness, else the carcass's. */
+export const sideOf = (f: Pick<CabinetFeature, "thickness"> & Pick<Partial<CabinetFeature>, "sideThickness">): number => f.sideThickness ?? f.thickness;
+export const shelfOf = (f: Pick<CabinetFeature, "thickness"> & Pick<Partial<CabinetFeature>, "shelfThickness">): number => f.shelfThickness ?? f.thickness;
 /** The least a bay between two upright boards is wide (mm). */
 export const MIN_BAY = 80;
 export const MAX_DIVIDERS = 6;
 
 /** Why these dimensions cannot make a cabinet, or null. */
 export function cabinetProblem(f: Dimensions): string | null {
-  const values = [f.width, f.height, f.depth, f.thickness, f.backThickness, f.plinth, f.shelves];
+  const [ts, tsh] = [sideOf(f), shelfOf(f)];
+  const values = [f.width, f.height, f.depth, f.thickness, ts, tsh, f.backThickness, f.plinth, f.shelves];
   if (!values.every(Number.isFinite)) return "Une cote du caisson n'est pas un nombre.";
   if (!Number.isInteger(f.shelves) || f.shelves < 0) return "Le nombre d'étagères doit être un entier positif ou nul.";
-  if (f.thickness < MIN_LENGTH || f.width <= 2 * f.thickness) return "La largeur doit dépasser deux épaisseurs de panneau.";
+  if (f.thickness < MIN_LENGTH || ts < MIN_LENGTH || tsh < MIN_LENGTH) return "Les épaisseurs des panneaux doivent être positives.";
+  if (f.width <= 2 * ts) return "La largeur doit dépasser l'épaisseur des deux côtés.";
   const n = f.dividers ?? 0;
   if (!Number.isInteger(n) || n < 0 || n > MAX_DIVIDERS) return `De 0 à ${MAX_DIVIDERS} cloisons.`;
-  if (n > 0 && (f.width - 2 * f.thickness - n * f.thickness) / (n + 1) < MIN_BAY) return `Le caisson est trop étroit pour ${n} cloison${n > 1 ? "s" : ""} (${MIN_BAY / 10} cm au moins entre deux).`;
+  if (n > 0 && (f.width - 2 * ts - n * f.thickness) / (n + 1) < MIN_BAY) return `Le caisson est trop étroit pour ${n} cloison${n > 1 ? "s" : ""} (${MIN_BAY / 10} cm au moins entre deux).`;
   if (f.plinth < 0) return "Le socle ne peut pas être négatif.";
-  if (f.height - f.plinth - 2 * f.thickness <= f.shelves * f.thickness) return "La hauteur est trop faible pour le socle, le dessus, le dessous et les étagères.";
+  if (f.height - f.plinth - 2 * f.thickness <= f.shelves * tsh) return "La hauteur est trop faible pour le socle, le dessus, le dessous et les étagères.";
   if (f.back !== "none" && f.backThickness < MIN_LENGTH) return "L'épaisseur du fond doit être positive.";
   if (f.depth <= (f.back === "none" ? 0 : f.backThickness) + MIN_LENGTH) return "La profondeur doit dépasser l'épaisseur du fond.";
   return null;
@@ -48,6 +54,8 @@ export function cabinetParts(f: CabinetFeature): CabinetPart[] {
   if (cabinetProblem(f)) return [];
   const [ox, oy, oz] = f.origin;
   const { width: W, height: H, depth: D, thickness: t, plinth: p } = f;
+  // The sides and the shelves at their own thickness (a niche with 30 mm sides); the rest at the carcass's.
+  const [ts, tsh] = [sideOf(f), shelfOf(f)];
   const bt = f.back === "none" ? 0 : f.backThickness;
   // A screwed-on back makes the whole carcass shallower; an inset one only the boards in front of it.
   const sideDepth = f.back === "applied" ? D - bt : D;
@@ -59,9 +67,9 @@ export function cabinetParts(f: CabinetFeature): CabinetPart[] {
 
   const [sz0, sz1] = sidesThrough ? [0, H] : [p + t, H - t];
   // A side left open for a door (`open`): no board there, the top and the bottom run out to its edge.
-  if (f.open !== "left") box("Côté gauche", 0, t, 0, sideDepth, sz0, sz1);
-  if (f.open !== "right") box("Côté droit", W - t, W, 0, sideDepth, sz0, sz1);
-  const [hx0, hx1] = sidesThrough ? [f.open === "left" ? 0 : t, f.open === "right" ? W : W - t] : [0, W];
+  if (f.open !== "left") box("Côté gauche", 0, ts, 0, sideDepth, sz0, sz1);
+  if (f.open !== "right") box("Côté droit", W - ts, W, 0, sideDepth, sz0, sz1);
+  const [hx0, hx1] = sidesThrough ? [f.open === "left" ? 0 : ts, f.open === "right" ? W : W - ts] : [0, W];
   box("Dessous", hx0, hx1, 0, boardDepth, p, p + t);
   // The front rail takes the place of the top, the back rail comes last: the other bodies keep their numbers.
   const rails = f.top === "rails";
@@ -73,22 +81,22 @@ export function cabinetParts(f: CabinetFeature): CabinetPart[] {
   else if (rails) box("Traverse avant", hx0, hx1, 0, rail, H - t, H);
   else box("Dessus", hx0, hx1, 0, boardDepth, H - t, H);
   if (f.back === "applied") box("Fond", 0, W, D - bt, D, p, H);
-  else if (f.back === "inset") box("Fond", t, W - t, D - bt, D, p + t, H - t);
+  else if (f.back === "inset") box("Fond", ts, W - ts, D - bt, D, p + t, H - t);
   // Shelves evenly spaced in the inner height; behind inset fronts, set back by their thickness.
   const z0 = p + t;
   const front = Math.min(Math.max(0, f.shelfSetback ?? 0), boardDepth / 2);
-  const gap = (H - t - z0 - f.shelves * t) / (f.shelves + 1);
+  const gap = (H - t - z0 - f.shelves * tsh) / (f.shelves + 1);
   // Upright boards between the bottom and the top, evenly spaced: the shelves are then cut bay by bay.
   const n = f.dividers ?? 0;
-  const bay = (W - 2 * t - n * t) / (n + 1);
+  const bay = (W - 2 * ts - n * t) / (n + 1);
   for (let i = 0; i < f.shelves; i++) {
-    const z = z0 + gap * (i + 1) + t * i;
-    for (let j = 0; j <= n; j++) box(`Étagère ${i * (n + 1) + j + 1}`, t + j * (bay + t), t + j * (bay + t) + bay, front, boardDepth, z, z + t);
+    const z = z0 + gap * (i + 1) + tsh * i;
+    for (let j = 0; j <= n; j++) box(`Étagère ${i * (n + 1) + j + 1}`, ts + j * (bay + t), ts + j * (bay + t) + bay, front, boardDepth, z, z + tsh);
   }
   // The back rail stands on its edge, as high as a rail is wide, against the back (the wall when there is no back).
   if (rails) box("Traverse arrière", hx0, hx1, boardDepth - t, boardDepth, H - railRise(f), H);
   // The upright boards last: the other bodies keep their numbers.
-  for (let j = 1; j <= n; j++) box(`Cloison ${j}`, t + j * bay + (j - 1) * t, t + j * (bay + t), front, boardDepth, z0, H - t);
+  for (let j = 1; j <= n; j++) box(`Cloison ${j}`, ts + j * bay + (j - 1) * t, ts + j * (bay + t), front, boardDepth, z0, H - t);
   return parts;
 }
 

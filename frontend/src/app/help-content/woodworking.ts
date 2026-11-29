@@ -18,7 +18,7 @@ export const WOODWORKING: HelpFamily[] = [
         steps: [
           "Cliquez « Caisson » dans le groupe « Meuble ».",
           "Choisissez un « Modèle » pour partir de cotes courantes : bas de cuisine, haut, colonne, penderie, placard, ou une vitrine à portes en verre noir.",
-          "Réglez « Largeur », « Hauteur », « Profondeur », « Épaisseur », « Socle » et le nombre d'« Étagères ».",
+          "Réglez « Largeur », « Hauteur », « Profondeur », « Épaisseur », « Socle » et le nombre d'« Étagères ». « Ép. des côtés » et « Ép. des étagères » leur donnent leur propre épaisseur (une niche à côtés de 30 mm) : le reste se met entre eux.",
           "Choisissez le « Fond » (vissé derrière, encastré entre les côtés ou sans fond), la « Construction », le « Haut du caisson » (dessus plein, ou deux traverses pour un évier ; « Traverse avant » la couche ou la met debout, sur chant, comme celle de derrière), la « Porte de côté » (à gauche ou à droite : ce côté n'a plus de panneau et une deuxième porte le ferme, charnières côté devant ; changée ou ôtée plus tard, la porte suit) et l'« Orientation ».",
           "« Portes » : « Sans portes », « Pleines » ou « Vitrées (cadre alu) » ; pour des portes vitrées, choisissez le « Verre » (« Noir » pour une vitre noire) et le « Cadre » : aluminium brossé ou noir, ou « Bois (matière des façades) » — la porte évidée dans la planche des façades, débitée et percée pour des charnières à boîtier, seul le verre allant au devis ; « Bois en U (ouvert en haut) » : les deux côtés et le bas seulement, le verre montant jusqu'au bord du haut, la poignée sur la traverse du bas. Le caisson arrive avec ses portes : une jusqu'à 600 mm de large, deux au-delà.",
           "C'est enregistré dès que le réglage est valable (Ctrl + Z l'annule). « OK » (ou Entrée) garde l'opération et l'outil reste ouvert pour la suivante ; « Terminer » (la croix ✕, Échap) le ferme.",
@@ -350,7 +350,7 @@ export const WOODWORKING: HelpFamily[] = [
         steps: [
           "Cliquez « Répartition » : les panneaux à venir s'affichent en volumes orange pendant que vous réglez.",
           "Cliquez dans la vue pour poser le coin bas gauche, ou tapez « Coin X » et « Coin Y ».",
-          "Réglez « Hauteur », « Longueur », « Épaisseur » et « Cases ». Les cases sont « Égales » ou « En proportions » (« Largeur des cases ») ; à 3 cases, « Côté double » choisit la droite ou la gauche.",
+          "Réglez « Hauteur », « Longueur », « Épaisseur » (« Épaisseur côtés » pour des côtés extérieurs plus épais, 30 mm par exemple) et « Cases ». Les cases sont « Égales » ou « En proportions » (« Largeur des cases ») ; à 3 cases, « Côté double » choisit la droite ou la gauche.",
           "Pour chaque « Côté n », choisissez simple, double (deux panneaux dos à dos) ou sans côté (une seule niche). Cochez « Socle (dessous relevé) » au besoin.",
           "Sous « Qui passe aux angles », choisissez si le dessus ou le côté passe, ou « D'onglet (45°) » : aux côtés extérieurs et doubles, le côté et le dessus se rejoignent sur la diagonale ; à un côté simple, en T, il finit en pointe entre les deux morceaux du dessus. Sous « Portes », cochez « Une porte par case » et choisissez leur style : plate, à cadre ou vitrée (cadre alu, avec son verre et sa finition) ; sous « Fond », « Panneau de fond ».",
           "Le haut du panneau (titre, murs, face) reste en place quand vous faites défiler les réglages ; décochez « Plan fixe » pour qu'il défile avec eux (le choix vaut aussi pour le linéaire de cuisine).",

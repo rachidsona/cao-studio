@@ -312,6 +312,7 @@ export class FacePanel {
       case "length":
       case "height":
       case "thickness":
+      case "sideThickness":
       case "plinth":
         return this.measure({ [e.what]: mm }, "Cote changée.");
       case "case": {

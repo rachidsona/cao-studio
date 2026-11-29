@@ -321,6 +321,7 @@ export class SketchPartitionTool {
       heading("Dimensions et cases"), number("Hauteur", this.input.height, (v) => this.resize({ height: v })),
       number("Longueur", this.input.length, (v) => this.resize({ length: v })),
       number("Épaisseur", this.input.thickness, (v) => this.set({ thickness: v })),
+      number("Épaisseur côtés", this.input.sideThickness ?? this.input.thickness, (v) => this.set({ sideThickness: v === this.input.thickness ? undefined : v })),
       select("Cases", String(this.input.cases), Array.from({ length: MAX_CASES - 1 }, (_, i): [string, string] => [String(i + 2), `${i + 2} cases (${i + 2} portes)`]), (v) =>
         // Changing the number of cases starts again from the usual dividers; each one can then be changed.
         this.set({ cases: Number(v), dividers: defaultDividers(Number(v)), ...(this.input.widths ? { widths: Array.from({ length: Number(v) }, () => 1) } : {}) }),

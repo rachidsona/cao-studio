@@ -215,6 +215,14 @@ export class CabinetTool extends PanelTool {
     const s = this.settings;
     const length = (label: string, key: "width" | "height" | "depth" | "thickness" | "backThickness") =>
       this.numberRow(label, s[key], unit, (v) => this.set({ [key]: v } as Partial<Settings>));
+    // The sides' or the shelves' own thickness (a niche with 30 mm sides); the carcass's when it is the same.
+    const own = (label: string, key: "sideThickness" | "shelfThickness") =>
+      this.numberRow(label, s[key] ?? s.thickness, unit, (v) => {
+        const { [key]: _old, ...rest } = this.settings;
+        this.settings = v === rest.thickness ? rest : { ...rest, [key]: v };
+        this.render();
+        this.schedulePreview();
+      });
     const moveTo = (i: 0 | 1 | 2, v: number) => {
       this.origin = this.origin.map((x, k) => (k === i ? v : x)) as Vec3;
       this.render();
@@ -249,10 +257,12 @@ export class CabinetTool extends PanelTool {
       length("Hauteur", "height"),
       length("Profondeur", "depth"),
       length("Épaisseur", "thickness"),
+      own("Ép. des côtés", "sideThickness"),
       this.numberRow("Socle", s.plinth, unit, (v) => this.set({ plinth: Math.max(0, v) }), true),
       this.selectRow("Étagères", String(s.shelves), Array.from({ length: 11 }, (_, n): [string, string] => [String(n), n === 0 ? "Aucune" : String(n)]), (v) =>
         this.set({ shelves: Number(v) }),
       ),
+      s.shelves > 0 ? own("Ép. des étagères", "shelfThickness") : null,
       this.selectRow(
         "Fond",
         s.back,

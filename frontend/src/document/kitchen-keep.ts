@@ -12,7 +12,7 @@ import { layoutPlan } from "./kitchen-plan";
 import { FRONT } from "./kitchen-plan-shapes";
 import { PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontsFeature, type KitchenFloorPlan, type KitchenUnitKeep } from "./types";
 
-const CABINET = ["thickness", "back", "backThickness", "plinth", "construction", "top", "railWidth", "shelfSetback"] as const;
+const CABINET = ["thickness", "sideThickness", "shelfThickness", "back", "backThickness", "plinth", "construction", "top", "railWidth", "shelfSetback"] as const;
 const FRONTS = ["mount", "gap", "thickness", "hinges", "drawerShares"] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
