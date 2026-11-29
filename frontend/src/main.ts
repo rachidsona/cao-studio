@@ -47,6 +47,7 @@ import { bindWalk } from "./app/walk-tool";
 import { bindNicheMenu } from "./app/dressing/niche-menu";
 import { bindShelfDrag } from "./app/dressing/shelf-drag";
 import { bindDrawerJointDrag } from "./app/drawer-joint-drag";
+import { bindWallLabels } from "./app/wall-labels";
 import { bindTrimBar } from "./app/kitchen/trim-bar";
 import { bindStylePanel } from "./app/dressing/style-panel";
 import { bindZoneView } from "./app/zone-view";
@@ -299,6 +300,7 @@ async function start(): Promise<void> {
   bindVariants(root, viewport, editor);
   bindShelfDrag(viewport, editor);
   bindDrawerJointDrag(viewport, editor);
+  bindWallLabels(viewport, editor);
   bindTrimBar(viewport, editor);
   bindStylePanel(root, viewport, editor);
   bindDoorFronts(root, viewport, editor);

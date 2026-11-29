@@ -191,6 +191,8 @@ Django reste disponible pour un superutilisateur. Ce que l'éditeur en fait :
     en L, les rangées des deux murs masqués s'effacent.
   - Les cadres du contrôle en direct des pièces masquées s'effacent aussi. La vue seulement ; retenu par le navigateur
     (`viewport/wall-cutaway.ts`, `app/wall-cutaway.ts`).
+  - **Chaque mur porte son nom** dans la 3D (« Mur A », « Mur B »…, comme le Plan de cuisine), au-dessus de son
+    milieu ; un mur masqué ou caché cache le sien (`app/wall-labels.ts`).
 - **Un fond contre un mur ne le traverse plus par plaques** : un panneau de fond, un caisson ou un meuble posé contre
   un mur de la pièce est dans son plan même, et la carte graphique, ne sachant lequel dessiner devant, les mêlait par
   taches (le blanc du mur dans le beige du fond). Les murs de la pièce sont dessinés un rien en retrait (`setBehind`,
