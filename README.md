@@ -3079,7 +3079,7 @@ opération existante.
     haut ou d'une colonne et la profondeur de tout meuble se tapent aussi, dans leurs limites (un bas garde la hauteur
     du plan de travail), et « Cotes du modèle » les rend ; la cuisine 3D est bâtie à ces cotes (`itemSize`). Un appareil
     garde ses largeurs. **Plusieurs meubles** se choisissent ensemble : **Maj (ou Ctrl, ⌘) + clic** sur la bande en
-    ajoute ou en retire un (surlignés), « Choisir tous les bas » / « Tous les hauts » les prend d'un coup. Le bloc
+    ajoute ou en retire un (surlignés), « Tous les bas » / « Tous les hauts » les prend d'un coup. Le bloc
     « Meubles choisis (n) » leur donne une **largeur, une profondeur (et la hauteur des hauts et colonnes) commune**
     (« À tous »), la **même largeur pour tous** (leur largeur totale partagée au millimètre), leur **partage la place
     libre** de leur rangée (et ses fileurs), les **échange** tous contre un autre modèle, les **duplique** après eux ou les

@@ -34,5 +34,5 @@ export function doorsToggle(changed: () => void): HTMLElement {
     setRowHidden("fronts", box.checked);
     changed();
   });
-  return el("label", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title: "Coché : les meubles sont dessinés sans leurs portes ni leurs façades de tiroir, sur la bande et dans la 3D, pour voir leur intérieur (étagères, cloisons, tiroirs)." }, box, "Sans portes");
+  return el("label", { class: "flex items-center gap-1 whitespace-nowrap text-2xs text-gray-500 dark:text-gray-400", title: "Coché : les meubles sont dessinés sans leurs portes ni leurs façades de tiroir, sur la bande et dans la 3D, pour voir leur intérieur (étagères, cloisons, tiroirs)." }, box, "Sans portes");
 }

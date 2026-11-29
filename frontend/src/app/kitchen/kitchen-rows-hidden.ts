@@ -87,18 +87,19 @@ function apply(): void {
   }
 }
 
-/** The boxes « Cacher : Hauts, Casquette, Plan de travail » (a dressing plan's: « Portes, Surmeubles »). */
-export function rowsToggle(which: readonly HiddenRow[] = KITCHEN): HTMLElement {
+/** The boxes « Cacher : Hauts, Casquette, Plan de travail » (a dressing plan's: « Portes, Surmeubles »), `more` after them on their line. */
+export function rowsToggle(which: readonly HiddenRow[] = KITCHEN, ...more: Node[]): HTMLElement {
   const boxes = which.map((row) => {
     const box = el("input", { type: "checkbox", checked: hidden.has(row), "aria-label": `Cacher : ${LABELS[row]}`, "data-hide-row": row });
     box.addEventListener("change", () => {
       setRowHidden(row, box.checked);
       box.blur();
     });
-    return el("label", { class: "flex items-center gap-1" }, box, LABELS[row]);
+    return el("label", { class: "flex items-center gap-1 whitespace-nowrap" }, box, LABELS[row]);
   });
   const title = which === KITCHEN ? "Cochés : ces meubles de la cuisine sont cachés dans la 3D, pour atteindre ceux du dessous (la vue seulement)." : "Cochés : ces pièces du dressing sont cachées dans la 3D, pour travailler dans les niches (la vue seulement).";
-  return el("div", { class: "flex items-center gap-1.5 text-2xs text-gray-500 dark:text-gray-400", title }, "Cacher :", ...boxes);
+  // A line of its own, « Cacher » never cut from its boxes, the boxes going to the next line when it is narrow.
+  return el("div", { class: "flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-gray-500 dark:text-gray-400", title }, el("span", { class: "font-medium whitespace-nowrap" }, "Cacher :"), ...boxes, ...more);
 }
 
 /** A row hidden in the 3D, or shown again. */

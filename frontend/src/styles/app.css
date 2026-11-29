@@ -586,6 +586,14 @@
   .cad-pill-dim {
     @apply inline-flex min-h-5 cursor-pointer items-center justify-center rounded-full border border-dimension bg-white px-2 font-mono text-2xs leading-none font-semibold whitespace-nowrap text-dimension shadow-sm hover:bg-orange-50;
   }
+  /* « Meuble choisi » of a run (kitchen-run-editor.ts): its card in green, #63df0f, found at a glance among the others;
+     its title darker on a light panel, to stay readable. */
+  [data-fold-section="chosen"] {
+    border: 2px solid #63df0f !important;
+  }
+  [data-fold-section="chosen"] > [data-fold] {
+    @apply !text-[#2f7d05] dark:!text-[#63df0f];
+  }
   .cad-piece-dim,
   .cad-plan-dim {
     @apply pointer-events-none inline-flex min-h-4 min-w-4 items-center justify-center rounded-full border border-dimension bg-white px-1 font-mono text-3xs leading-none font-semibold whitespace-nowrap text-dimension;

@@ -36,7 +36,7 @@ export function pickAllRow(items: readonly KitchenRunItem[], wall: boolean, pick
     b.addEventListener("click", () => pick(ids));
     return b;
   };
-  return el("div", { class: "flex gap-1" }, button("base", "Choisir tous les bas"), ...(wall ? [button("wall", "Tous les hauts")] : []));
+  return el("div", { class: "grid grid-cols-2 gap-1" }, button("base", "Tous les bas"), ...(wall ? [button("wall", "Tous les hauts")] : []));
 }
 
 /** The rows of the units chosen together. */
