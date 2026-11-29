@@ -3094,7 +3094,9 @@ opération existante.
     pour **le prochain ajouté** seulement (« Profondeur tapée pour » : `app/kitchen/kitchen-model-depth.ts`). Un meuble choisi peut avoir une **porte de côté** (« Porte de côté » :
     à gauche ou à droite) : ce côté n'a plus de panneau, une deuxième façade le ferme, charnières côté devant pour
     s'ouvrir vers la pièce (`CabinetFeature.open`, `FrontsFeature.face`, bâtie sur le caisson tourné d'un quart :
-    `frontsCabinet`). Un meuble choisi se fait **sur mesure** : sa largeur se tape (ou se
+    `frontsCabinet`). Sur un caisson en Répartition (« Caissons en Répartition »), la choisir le remet en son meuble
+    d'origine avec cette porte, et la cuisine refaite le laisse ainsi : une Répartition n'a pas de porte de côté
+    (`withCaissonUnfurnished`, `withUnitsFurnished`). Un meuble choisi se fait **sur mesure** : sa largeur se tape (ou se
     prend parmi les largeurs courantes) ou se **tire par son bord droit** sur la bande, au centimètre ; un **clic sur
     une largeur écrite sur la bande** — sous un meuble, ou celle d'une porte d'angle, en bas comme en haut, la porte
     pliante d'un L comprise (son bras suit) — ouvre la **calculatrice** à côté d'elle : une valeur ou un calcul, refusé

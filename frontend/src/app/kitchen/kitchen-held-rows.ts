@@ -48,6 +48,8 @@ export function heldRows(host: HeldHost): HTMLElement {
   const replace = (patch: Partial<KitchenRunItem>) => {
     if (patch.width !== undefined) return host.width(patch.width);
     if (wait()) return;
+    // A door on its side: the unit it was again, with that door (a Répartition has none: document/cabinet-furnish.ts).
+    if (patch.sideDoor) return apply(withCaissonUnfurnished(editor.doc, sketch, { sideDoor: patch.sideDoor }));
     // A fridge's surround: all of it to that height, its caisson on top following.
     const at = patch.height !== undefined && entry.kind === "tall" ? held(editor.doc, sketch) : null;
     if (at) return apply(withSurroundHeight(editor.doc, at.planId, at.run, at.item.id, patch.height ?? itemSize(host.plan, unit, entry).height));

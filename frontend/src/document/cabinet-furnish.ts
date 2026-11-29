@@ -212,6 +212,8 @@ function withUnitsFurnished(base: CadDocument, planId: string): CadDocument {
     const next = Object.keys(plan?.made ?? {}).flatMap((run) => runCabinets(doc, planId, run).filter((x) => x.item && !tried.has(x.item)))[0];
     if (!next) break;
     tried.add(next.item!);
+    // A unit with a door on its side stays as it is: a Répartition has no side door (« Porte de côté »).
+    if ((findFeature(doc, next.cabinet) as CabinetFeature | undefined)?.open) continue;
     const made = withCabinetFurnished(doc, next.cabinet);
     if (typeof made !== "string") doc = made.doc;
   }

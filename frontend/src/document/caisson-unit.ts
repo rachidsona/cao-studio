@@ -80,7 +80,7 @@ export function withCaissonSized(doc: CadDocument, sketchId: string, patch: { he
 }
 
 /** The room of the caisson furnished on `sketchId` the unit it was again: the caisson taken away, that unit made at its width. */
-export function withCaissonUnfurnished(doc: CadDocument, sketchId: string): Made {
+export function withCaissonUnfurnished(doc: CadDocument, sketchId: string, patch: Partial<KitchenRunItem> = {}): Made {
   const at = held(doc, sketchId);
   if (!at) return "Ce caisson n'est plus sur le linéaire.";
   const { planId, run, item: { id } } = at;
@@ -89,7 +89,7 @@ export function withCaissonUnfurnished(doc: CadDocument, sketchId: string): Made
   const plan = kitchenPlanIn(freed, planId);
   if (!plan) return "Ce plan n'existe plus.";
   // A fridge's surround with its own height and its fridge's.
-  const unit: KitchenRunItem = { id, model, width: at.item.width, ...(applianceOf({ model }) && at.item.height ? { height: at.item.height } : {}), ...(at.item.fridge ? { fridge: at.item.fridge } : {}) };
+  const unit: KitchenRunItem = { id, model, width: at.item.width, ...(applianceOf({ model }) && at.item.height ? { height: at.item.height } : {}), ...(at.item.fridge ? { fridge: at.item.fridge } : {}), ...patch };
   return withKitchenBuilt(freed, planId, { runs: { ...plan.runs, [run]: (plan.runs?.[run] ?? []).map((i) => (i.id === id ? unit : i)) } });
 }
 
