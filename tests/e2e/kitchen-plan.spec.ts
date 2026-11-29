@@ -117,19 +117,15 @@ test("meubles de cuisine : un clic sur une largeur range le meuble dans le liné
   await expect(page.getByText("Bas 3 tiroirs 600 (A2)").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Bas 2 portes 1000 (A1)").first()).toBeVisible();
   await expect(page.locator("[data-units-where]")).toContainText("mur A, après le meuble choisi");
-  // A width one does not use: hidden by its ✕, shown again by the card's « ↺ 1 ».
+  // A width one does not use: deleted by its ✕, for good.
   const card = page.locator('article[data-model="Bas 3 tiroirs"]');
   await card.locator('[data-width-hide$="@400"]').click();
-  await expect(card.locator('[data-unit="base-bas-3-tiroirs-400"]')).toBeHidden();
-  await expect(card.locator("[data-widths-restore]")).toHaveText("↺ 1");
-  await card.locator("[data-widths-restore]").click();
-  await expect(card.locator('[data-unit="base-bas-3-tiroirs-400"]')).toBeVisible();
-  await expect(card.locator("[data-widths-restore]")).toBeHidden();
-  // A whole model one does not use: out of the list by the card's ✕, back by « ↺ Réafficher les modèles retirés ».
+  await expect(card.locator('[data-unit="base-bas-3-tiroirs-400"]')).toHaveCount(0);
+  await expect(card.locator('[data-unit="base-bas-3-tiroirs-500"]')).toBeVisible();
+  // A whole model: the card's ✕, once confirmed, deletes it from the list.
   await card.locator("[data-model-hide]").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer", exact: true }).click();
   await expect(card).toBeHidden();
-  await page.getByRole("button", { name: "↺ Réafficher les modèles retirés (1)" }).click();
-  await expect(page.locator('article[data-model="Bas 3 tiroirs"]')).toBeVisible();
   await shot(page, "5-meubles-dans-le-plan");
   expect(errors).toEqual([]);
 });

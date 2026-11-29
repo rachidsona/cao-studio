@@ -13,6 +13,7 @@ import { APPLIANCES, itemEntry, modelOf, SURROUND } from "../../features/kitchen
 import { formatLength, fromDisplay, parseNumber, UNIT_LABELS } from "../../measurements/units";
 import { el } from "../../ui/dom";
 import { myUnits } from "./my-units";
+import { askConfirm } from "../../ui/confirm-dialog";
 import { elevation, unitSummary } from "./unit-elevation";
 import type { Editor } from "../editor";
 import type { CardDepth } from "./kitchen-model-depth";
@@ -133,75 +134,42 @@ export function modelRow(entries: CatalogEntry[], unit: DisplayUnit, add: (e: Ca
   show(usual);
   // Its depth typed (in the display unit), for all of the model or the next added (kitchen-model-depth.ts).
   const deep = depth && !isAppliance(usual) ? depthField(usual, unit, depth) : null;
-  // A width one does not use is hidden by its ✕ (kept with the account); « ↺ n » shows the card's hidden ones again.
-  const restore = el("button", { type: "button", class: WIDTH, title: "Réafficher les largeurs cachées de ce modèle", "data-widths-restore": "" });
-  const widths = entries.map((e) => {
+  // A width one does not use is deleted from the card by its ✕, for good (kept with the account).
+  const gone = hiddenWidths();
+  const widths = entries.filter((e) => !gone.has(widthKey(e))).map((e) => {
     const label = formatLength(e.width, unit);
     const b = el("button", { type: "button", class: WIDTH, title: `Ajouter « ${e.name} » de ${label}`, "aria-label": `Ajouter ${e.name} de ${label}`, [attr]: e.id }, label.replace(/\s?(mm|cm|m)$/, ""));
     b.addEventListener("click", () => add(e));
     for (const event of ["pointerenter", "focus"]) b.addEventListener(event, () => show(e));
     for (const event of ["pointerleave", "blur"]) b.addEventListener(event, () => show(usual));
-    const x = el("button", { type: "button", class: "h-6 w-4 border border-l-0 border-gray-200 text-3xs text-gray-400 hover:text-red-600 dark:border-gray-600", title: `Cacher la largeur ${label} de « ${e.name} »`, "aria-label": `Cacher ${e.name} de ${label}`, "data-width-hide": widthKey(e) }, "✕");
+    const x = el("button", { type: "button", class: "h-6 w-4 border border-l-0 border-gray-200 text-3xs text-gray-400 hover:text-red-600 dark:border-gray-600", title: `Supprimer la largeur ${label} de « ${e.name} »`, "aria-label": `Supprimer ${e.name} de ${label}`, "data-width-hide": widthKey(e) }, "✕");
     const chip = el("span", { class: "inline-flex" }, b, x);
     x.addEventListener("click", () => {
       keepHidden(new Set([...hiddenWidths(), widthKey(e)]));
-      shown();
+      chip.remove();
     });
     return chip;
   });
-  const shown = () => {
-    const hidden = hiddenWidths();
-    widths.forEach((chip, i) => (chip.style.display = hidden.has(widthKey(entries[i]!)) ? "none" : ""));
-    const n = entries.filter((e) => hidden.has(widthKey(e))).length;
-    restore.style.display = n ? "" : "none";
-    restore.textContent = `↺ ${n}`;
-  };
-  restore.addEventListener("click", () => {
-    const hidden = hiddenWidths();
-    for (const e of entries) hidden.delete(widthKey(e));
-    keepHidden(hidden);
-    shown();
-  });
-  shown();
-  // A model of the catalogue one does not use: its card taken out of the list by its ✕ (« ↺ » above the list brings it back).
-  const out = usual.custom ? null : el("button", { type: "button", class: "absolute right-0 top-2 h-6 w-6 text-gray-400 hover:text-red-600", title: `Retirer « ${usual.name} » de la liste`, "aria-label": `Retirer ${usual.name} de la liste`, "data-model-hide": modelOf(usual) }, "✕");
+  // A model of the catalogue one does not use: its card deleted from the list by its ✕, for good, once confirmed.
+  const out = usual.custom ? null : el("button", { type: "button", class: "absolute right-0 top-2 h-6 w-6 text-gray-400 hover:text-red-600", title: `Supprimer « ${usual.name} » de la liste`, "aria-label": `Supprimer ${usual.name} de la liste`, "data-model-hide": modelOf(usual) }, "✕");
   const card = el(
     "article",
     { class: "relative grid grid-cols-[92px_1fr] gap-3 border-t border-gray-200 py-3 first:border-t-0 dark:border-gray-700", "data-model": usual.name },
     art,
-    el("div", { class: "flex min-w-0 flex-col" }, el("h3", { class: "pr-6 text-[13px] font-medium tracking-tight text-gray-900 dark:text-gray-50" }, usual.name), summary, size, deep, el("div", { class: "mt-auto flex flex-wrap gap-1 pt-1.5" }, ...widths, restore, ...(free && !isAppliance(usual) ? freeWidthButtons(usual, unit, add, show, free) : []))),
+    el("div", { class: "flex min-w-0 flex-col" }, el("h3", { class: "pr-6 text-[13px] font-medium tracking-tight text-gray-900 dark:text-gray-50" }, usual.name), summary, size, deep, el("div", { class: "mt-auto flex flex-wrap gap-1 pt-1.5" }, ...widths, ...(free && !isAppliance(usual) ? freeWidthButtons(usual, unit, add, show, free) : []))),
     out,
   );
-  if (hiddenWidths().has(cardKey(usual))) card.style.display = "none";
-  out?.addEventListener("click", () => {
+  if (gone.has(cardKey(usual))) card.style.display = "none";
+  out?.addEventListener("click", async () => {
+    if (!(await askConfirm(`Supprimer « ${usual.name} » de la liste pour de bon ? Il n'y reviendra pas.`, "Supprimer"))) return;
     keepHidden(new Set([...hiddenWidths(), cardKey(usual)]));
     card.style.display = "none";
-    for (const b of document.querySelectorAll<HTMLElement>("[data-models-restore]")) countRestore(b, Number(b.dataset.modelsRestore) + 1);
   });
   return card;
 }
 
-/** A model's card taken out of the list (kept with the widths hidden). */
+/** A model's card deleted from the list (kept with the widths deleted). */
 const cardKey = (e: CatalogEntry) => `card:${modelOf(e)}`;
-const countRestore = (b: HTMLElement, n: number) => {
-  b.dataset.modelsRestore = String(n);
-  b.style.display = n ? "" : "none";
-  b.textContent = `↺ Réafficher les modèles retirés (${n})`;
-};
-
-/** Above a list of cards: its models taken out, brought back in one click (`redraw`: the list made again). */
-export function restoreModels(groups: CatalogEntry[][], redraw: () => void): HTMLElement {
-  const keys = groups.map((g) => cardKey(g[0]!));
-  const b = el("button", { type: "button", class: "mb-1 h-7 w-full border border-gray-300 text-xs hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800", title: "Les modèles retirés par leur ✕ reviennent dans la liste" });
-  countRestore(b, keys.filter((k) => hiddenWidths().has(k)).length);
-  b.addEventListener("click", () => {
-    const hidden = hiddenWidths();
-    for (const k of keys) hidden.delete(k);
-    keepHidden(hidden);
-    redraw();
-  });
-  return b;
-}
 
 const HIDDEN = "cao.hidden-widths";
 /** A width of a model (its model and its width: an appliance's entries have no id). */

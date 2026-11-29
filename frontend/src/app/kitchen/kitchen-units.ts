@@ -28,7 +28,7 @@ import type { Editor } from "../editor";
 import { cornerChoice } from "./kitchen-corner-choice";
 import { kitchenRunOpen } from "./kitchen-plan-tool";
 import { applyOwnUnit, myUnitsSection } from "./my-units";
-import { familyModels, modelRow, restoreModels } from "./kitchen-catalog-view";
+import { familyModels, modelRow } from "./kitchen-catalog-view";
 import { BRASS } from "./unit-elevation";
 import { floatingPanel } from "../workshop/workshop-ui";
 
@@ -171,7 +171,7 @@ export function bindKitchenUnits(root: HTMLElement, viewport: Viewport, editor: 
       ? [corners]
       : family === "mine"
         ? [myUnitsSection({ doc: () => editor.doc, unit: () => editor.unit, selected: () => selectedCabinet(editor), add: (e) => void add(e), apply: (e) => void applyOwn(e), notify: (m, k) => editor.notify(m, k), refresh: render })]
-        : ((groups) => [restoreModels(groups, render), ...groups.map((entries) => modelRow(entries, editor.unit, (e) => void add(e), "data-unit", { limits: () => [100, 2400] }))])(familyModels(family as UnitKind | "cap"));
+        : familyModels(family as UnitKind | "cap").map((entries) => modelRow(entries, editor.unit, (e) => void add(e), "data-unit", { limits: () => [100, 2400] }));
     panel.body.style.setProperty("--brass", BRASS);
     panel.body.replaceChildren(
       tabs,
