@@ -6,7 +6,7 @@
  * refusée avec sa raison. Un mur hors d'équerre n'a pas de boîte d'axe à lui : ce qui était dans la pièce y reste, son
  * plancher vu de dessus (keepInRoom) — rien ne passe derrière un mur de biais non plus. Pur.
  */
-import { cabinetBox } from "./kitchen-catalog";
+import { cabinetAxes, cabinetBox } from "./kitchen-catalog";
 import { planRooms } from "./plan-room";
 import type { CabinetFeature, CadDocument, Vec3 } from "./types";
 import { clearGrown } from "../features/box-clear";
@@ -86,12 +86,24 @@ export function wallBody(doc: CadDocument): (bodyId: string) => boolean {
 export const roomKeepOuts = (doc: CadDocument): Box[] => wallKeepOuts(doc).map((w) => w.box);
 
 /**
+ * A cabinet made deeper or shallower in place: its back stays where it is (against its wall) and its front moves — not
+ * its back into the wall. Pur.
+ */
+export function backKept(before: CabinetFeature, next: CabinetFeature): CabinetFeature {
+  const grown = next.depth - before.depth;
+  if (Math.abs(grown) < 0.05 || (next.rotation ?? 0) !== (before.rotation ?? 0) || next.origin.some((v, i) => Math.abs(v - before.origin[i]!) > 0.05)) return next;
+  const back = cabinetAxes(next.rotation ?? 0).back;
+  return { ...next, origin: next.origin.map((v, i) => v - (back[i] ?? 0) * grown) as Vec3 };
+}
+
+/**
  * A cabinet whose sizes changed by hand, kept out of the walls and of the other cabinets: as asked when it stands in
  * nothing new; slid along the floor by what it took, flush, when there is room; a string: why this size cannot be.
  */
-export function cabinetKeptClear(doc: CadDocument, next: CabinetFeature): CabinetFeature | string {
-  const before = doc.features.find((f): f is CabinetFeature => f.id === next.id && f.type === "cabinet");
-  if (!before) return next;
+export function cabinetKeptClear(doc: CadDocument, asked: CabinetFeature): CabinetFeature | string {
+  const before = doc.features.find((f): f is CabinetFeature => f.id === asked.id && f.type === "cabinet");
+  if (!before) return asked;
+  const next = backKept(before, asked);
   const walls = wallKeepOuts(doc);
   const cabinets = doc.features.filter((f): f is CabinetFeature => f.type === "cabinet" && f.id !== next.id && !f.suppressed && !f.hidden);
   const others = [...walls.map((w) => w.box), ...cabinets.map(cabinetBox)];

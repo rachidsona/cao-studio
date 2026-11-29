@@ -5,6 +5,7 @@
  * de niche (document/niche-size.ts). Pur.
  */
 import { cabinetAxes } from "./kitchen-catalog";
+import { backKept } from "./cabinet-clear";
 import { bodyOrigin, findFeature, updateFeature } from "./operations";
 import { featureOfBody, type Axis, type CabinetFeature, type CadDocument, type ExtrudeFeature, type SketchFeature } from "./types";
 import { cabinetProblem } from "../features/cabinet-parts";
@@ -16,7 +17,7 @@ const LINED = new Set(["distance", "distanceX", "distanceY", "length"]);
 
 function cabinetSized(doc: CadDocument, c: CabinetFeature, axis: Axis, was: number, value: number): CadDocument | string {
   const key = axis === 2 ? "height" : cabinetAxes(c.rotation ?? 0).along[axis] ? "width" : "depth";
-  const next = { ...c, [key]: c[key] + value - was };
+  const next = backKept(c, { ...c, [key]: c[key] + value - was });
   return cabinetProblem(next) ?? updateFeature(doc, c.id, () => next);
 }
 

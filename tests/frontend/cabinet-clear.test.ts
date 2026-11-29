@@ -100,3 +100,19 @@ describe("une pièce hors d'équerre : rien ne passe derrière un mur de biais",
   });
 });
 
+
+describe("profondeur changée", () => {
+  it("le dos reste où il est (contre son mur), l'avant avance ou recule — quelle que soit son orientation", async () => {
+    const { backKept } = await import("../../frontend/src/document/cabinet-clear");
+    const c = { id: "c", type: "cabinet", name: "Casquette", width: 600, height: 332, depth: 580, origin: [1450, -580, 2168], rotation: 0 } as unknown as import("../../frontend/src/document/types").CabinetFeature;
+    expect(backKept(c, { ...c, depth: 600 }).origin).toEqual([1450, -600, 2168]);
+    expect(backKept(c, { ...c, depth: 400 }).origin).toEqual([1450, -400, 2168]);
+    // Turned a quarter (its back towards -x, say): the same, along its own back.
+    const turned = { ...c, rotation: 90, origin: [0, 0, 0] } as typeof c;
+    const moved = backKept(turned, { ...turned, depth: 600 }).origin;
+    expect(Math.abs(moved[0]) + Math.abs(moved[1])).toBe(20);
+    // Moved at the same time, or the same depth: left as asked.
+    expect(backKept(c, { ...c, depth: 600, origin: [1450, -500, 2168] }).origin).toEqual([1450, -500, 2168]);
+    expect(backKept(c, { ...c, width: 700 }).origin).toEqual([1450, -580, 2168]);
+  });
+});
