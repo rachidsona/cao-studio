@@ -51,10 +51,10 @@ describe("plan de travail qui suit les meubles", () => {
     expect(spans(plan([["base-bas-2-portes", 1000], ["tall-colonne-rangement", 600], ["base-bas-1-porte", 600]]), "worktop")).toEqual([["Plan de travail A", 0, 1000], ["Plan de travail A2", 1600, 2200]]);
   });
 
-  it("s'arrête au flanc du caisson, pas sur le fileur qui le sépare d'une colonne", () => {
-    // 3600 = 1000 + 600 + 600 + 1300 - 100 left over: closed by a filler. Against the column, the worktop starts at the caisson.
+  it("s'arrête au flanc du caisson, pas sur le reste ouvert qui le sépare d'une colonne", () => {
+    // 3600 = 1000 + 600 + 600 + 1300 - 100 left over, between the column and the caisson: kept open, no filler there.
     const p = { ...plan([["tall-colonne-rangement", 600], ["base-bas-2-portes", 1000], ["base-bas-2-portes", 1000], ["base-bas-2-portes", 900]], "start"), lengthA: 3600 };
-    expect(spans(p, "filler")).toEqual([["Fileur A", 600, 700]]);
+    expect(spans(p, "filler")).toEqual([]);
     expect(spans(p, "worktop")).toEqual([["Plan de travail A", 700, 3600]]);
   });
 
