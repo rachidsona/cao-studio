@@ -6,7 +6,7 @@
  * au-dessus d'elle. Les autres se posent dessus et dessous, chacun dans sa niche sur sa tablette. Le bloc du bas reprend
  * les façades d'un meuble bas, aux mêmes joints : une porte, un tiroir et une porte, ou un tiroir et deux casseroliers.
  * Rien entre deux appareils ; au-dessus, une porte qui s'ouvre comme on l'a choisi, relevable seulement de 18 à 60 cm de
- * haut. 5 mm d'air entre un appareil et une façade, comme les notices le demandent. Pur.
+ * haut, ou un bandeau fixe sous 18 cm. 5 mm d'air entre un appareil et une façade, comme les notices le demandent. Pur.
  */
 import { applianceDef } from "./appliance-library";
 import { GORGE, drawerHeights } from "./fronts-parts";
@@ -122,6 +122,8 @@ export interface ColumnFront {
   /** A lift-up door before a niche (its side its own), or a front of the handleless block under the appliances. */
   side?: KitchenUnit["side"];
   gorge?: boolean;
+  /** A fixed blind (« bandeau fixe »), in the fronts' colour: it closes a rest too short for a door. */
+  fixed?: boolean;
 }
 
 /**
@@ -141,15 +143,17 @@ export function underChoices(column: ApplianceColumn, at: ColumnBase = BASE): { 
   return { block, choices: block === "whole" ? ["door", "drawer-door", "drawers"] : ["door", "drawers"] };
 }
 
-/** Less than this over the highest appliance: no front there. */
+/** Less than this under the lowest appliance: no door nor drawer there, a fixed blind; under `SLIVER`, nothing (mm). */
 const LEAST = 100;
+const SLIVER = 10;
 /** A lift-up door's or a flap's height, as their fittings take them (Blum HK-S: 180 to 600 mm). */
 export const LIFT: [number, number] = [180, 600];
 
 /**
  * The fronts round a column's appliances, `height` its own: under the lowest, the base units' fronts at their joints
- * (and a drawer over them under a high appliance); nothing between two appliances; over the highest, one door — 5 mm
- * from each appliance, 1,5 from the column's ends. The top one last: it opens as chosen.
+ * (and a drawer over them under a high appliance); nothing between two appliances; over the highest, one door, or a
+ * fixed blind under LIFT's least (no lift-up door so low, a door that short a drawer's front) — 5 mm from each appliance,
+ * 1,5 from the column's ends. The top door last: it opens as chosen.
  */
 export function columnFronts(column: ApplianceColumn, height: number, under?: ColumnUnder, at: ColumnBase = BASE): ColumnFront[] {
   const slots = columnSlots(column, at);
@@ -168,6 +172,7 @@ export function columnFronts(column: ApplianceColumn, height: number, under?: Co
     // Over the base units' line, under a high appliance: one drawer more.
     if (top - line.to > GAP + 1) fronts.push({ rise: [line.to + GAP, top], drawers: 1 });
   } else if (top - b.from >= LEAST) fronts.push({ rise: [b.from, top], ...(choice !== "door" ? { drawers: block === "less" ? 2 : 1 } : {}) });
+  else if (top - b.from >= SLIVER) fronts.push({ rise: [b.from, top], fixed: true });
   // A niche behind its lift-up door, from 5 mm over the appliance under it; the next front 3 mm over that door.
   let high = 0;
   slots.forEach((s, i) => {
@@ -176,7 +181,8 @@ export function columnFronts(column: ApplianceColumn, height: number, under?: Co
     fronts.push({ rise: [from, from + NICHE_DOOR], side: "top" });
     high = Math.max(high, from + NICHE_DOOR + GAP);
   });
-  if (height - 1.5 - high >= LEAST) fronts.push({ rise: [high, height - 1.5] });
+  const rest = height - 1.5 - high;
+  if (rest >= SLIVER) fronts.push({ rise: [high, height - 1.5], ...(rest < LIFT[0] ? { fixed: true } : {}) });
   return fronts;
 }
 
@@ -188,7 +194,7 @@ export const lifts = ([a, b]: [number, number]): boolean => b - a >= LIFT[0] && 
  * side — `side`'s, else `end`'s: the end of its run it is nearer, by the wall or its end panel, away from the work.
  */
 export function columnUnit(column: ApplianceColumn, height: number, side?: KitchenUnit["side"], below?: ColumnUnder, at: ColumnBase = BASE, end: "left" | "right" = "left"): Pick<KitchenUnit, "layout" | "side" | "rise" | "drawers" | "more" | "vent" | "grip"> {
-  const fronts = columnFronts(column, height, below, at);
+  const fronts = columnFronts(column, height, below, at).filter((f) => !f.fixed);
   const top = fronts.at(-1);
   // Its back open from the lowest appliance to the top of the highest: the air rises behind them (35 mm at least).
   const slots = columnSlots(column, at);
@@ -201,6 +207,9 @@ export function columnUnit(column: ApplianceColumn, height: number, side?: Kitch
   // Handleless only the block under the appliances, as the base units beside: no finger space over an appliance.
   return { layout: "door", ...(opens ? { side: opens } : {}), rise: top.rise, ...drawers(top), grip: undefined, more: fronts.slice(0, -1).map((f) => ({ side: f.side ?? under, rise: f.rise, ...drawers(f), ...(f.gorge ? { grip: "gorge" as const } : {}) })), vent };
 }
+
+/** A column's fixed blinds, from and to up it (mm from the floor): not fronts of its cabinet, panels before it. */
+export const columnBlinds = (column: ApplianceColumn, height: number, at: ColumnBase = BASE): [number, number][] => columnFronts(column, height, undefined, at).filter((f) => f.fixed).map((f) => f.rise);
 
 /**
  * A wall unit's microwave: the shallow model (38 cm high, 31,8 deep), on the unit's bottom board, its front `front` over

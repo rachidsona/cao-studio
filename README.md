@@ -3032,7 +3032,9 @@ opération existante.
     « Meuble choisi » une porte, un tiroir et une porte, ou un tiroir et deux casseroliers 1 : 2 : 2 (moins le tiroir
     du haut sur la ligne basse, un tiroir de plus sous la haute) — `underOf`, gardé comme `layout` du meuble, que la
     3D ne réécrit pas ; rien entre deux appareils ; au-dessus, une porte comme choisie, relevable ou abattant
-    seulement de 180 à 600 mm de haut (`LIFT`, les ferrures) ; 5 mm d'air entre un appareil et une façade ; ses
+    seulement de 180 à 600 mm de haut (`LIFT`, les ferrures), et sous 180 mm un bandeau fixe de la matière des
+    façades, posé devant la colonne (`columnBlinds`, « Bandeau … » du plan ; de même un reste de moins de 100 mm
+    sous les appareils) ; 5 mm d'air entre un appareil et une façade ; ses
     portes du côté du bout du linéaire le plus proche, sauf choix (`columnUnit`, `end`) ; cuisine à gorge : seul le
     bloc du bas a sa gorge, arrêté comme les bas (822 avec des bas de 870), les appareils sur leurs lignes ; la porte
     du haut, dont le bas passe 1200 mm, a sa poignée 150 mm au-dessus de son bord bas (`fronts-drillings.ts`) ; le

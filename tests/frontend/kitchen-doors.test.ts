@@ -13,7 +13,7 @@ import { KITCHEN } from "../../frontend/src/features/kitchen-layout";
 import { modelOf, newItem, surroundFridge } from "../../frontend/src/features/kitchen-run-items";
 import { CATALOG } from "../../frontend/src/document/kitchen-catalog";
 import { turnedBox } from "../../frontend/src/features/turn-clear";
-import { APPLIANCE_COLUMNS, SHELF_VENT, columnFronts, columnLines, columnSlots, columnUnit, lifts } from "../../frontend/src/features/appliance-columns";
+import { APPLIANCE_COLUMNS, SHELF_VENT, columnBlinds, columnFronts, columnLines, columnSlots, columnUnit, lifts } from "../../frontend/src/features/appliance-columns";
 
 /** A cabinet's door, as it stands in the model. */
 const doorOf = (fr: FrontsFeature, cab: CabinetFeature) => {
@@ -155,6 +155,25 @@ describe("portes de cuisine en façades", () => {
       expect(fronts.at(-1)!.rise[0], column.name).toBeCloseTo(niche ? niche.rise[1] + 3 : high + 5, 3);
     }
     expect(lifts(columnFronts(APPLIANCE_COLUMNS[0]!, 2150).at(-1)!.rise)).toBe(false);
+  });
+
+  it("bandeau fixe au-dessus des appareils quand il reste moins de 18 cm", () => {
+    const column = APPLIANCE_COLUMNS.find((c) => c.model === "app-oven-compact-column")!;
+    const high = Math.max(...columnSlots(column).map((x) => x.bottom + x.size[1])) + 5;
+    expect(columnBlinds(column, 2150)).toEqual([]);
+    const [[z0, z1]] = columnBlinds(column, 1950) as [[number, number]];
+    expect([z0, z1]).toEqual([high, 1948.5]);
+    // Not a door of its cabinet: only the block under the appliances is.
+    const unit = columnUnit(column, 1950);
+    expect(unit.more).toEqual([]);
+    expect(unit.rise![1]).toBeLessThan(high);
+    // In the plan: a panel before the column, over the compact oven, in the fronts' material.
+    const layout = kitchenFromPlan({ ...KITCHEN_PLAN, model: "I", lengthA: 3600, rest: { A: "end" }, runs: { A: [{ ...newItem([], "app-oven-compact-column", 600), height: 1950 }] } });
+    const blind = layout.boxes.find((b) => b.name.startsWith("Bandeau "))!;
+    expect(blind.kind).toBe("panel");
+    expect(blind.carcass).toBeUndefined();
+    const s = kitchenSizes(KITCHEN_PLAN);
+    expect([blind.from[2], blind.to[2]]).toEqual(columnBlinds(column, 1950, { plinth: s.plinth, base: s.base })[0]);
   });
 
   it("priorités 3 et 4 : charnières par le bout du linéaire, cuisine à gorge, micro-ondes posable derrière sa porte relevable", () => {
