@@ -3665,7 +3665,10 @@ opération existante.
   applique ou encastrée, jeu, épaisseur, style, charnières, poignées, chaque changement fait aussitôt et annulable ;
   celles d'une Répartition ou posées sur des niches rouvrent leur outil, réglé comme elles sont ; `app/door-panel.ts`,
   `withDoorsChanged`) ; Ouvrir / fermer la
-  porte ; **Ouvrir de l'autre côté** (ses charnières passent à gauche ou à droite) ; Ôter ou mettre les poignées ;
+  porte ; **Ouvrir de l'autre côté** (ses charnières passent à gauche ou à droite) ; la porte seule d'un caisson,
+  comme une porte sur niches, **s'ouvre vers le haut (relevable)**, **vers le bas (abattant)** ou **sur le côté**
+  (`withDoorHinge`) — celle d'une casquette du plan reprend sa porte relevable quand la cuisine est refaite (passez-la
+  en Répartition par « Modifier » pour garder son choix) ; Ôter ou mettre les poignées ;
   **Renommer…** (un champ au pointeur, Entrée garde) ; Sélectionner le meuble entier ; **Remplacer par des tiroirs**
   ou Porte vitrée / pleine (porte d'un caisson), Portes plates / à cadre / vitrées (Répartition, porte sur niches) ;
   **Supprimer la porte**. Chaque choix est une

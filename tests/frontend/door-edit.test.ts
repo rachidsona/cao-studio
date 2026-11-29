@@ -1,6 +1,6 @@
 /** Le menu d'une porte : son sens, sa poignée, la retirer, la changer — pour un caisson, une Répartition, une porte d'angle. */
 import { describe, expect, it } from "vitest";
-import { doorOf, withDoorFlipped, withDoorHandles, withDoorRemoved, withDoorStyle } from "../../frontend/src/document/door-edit";
+import { doorOf, withDoorFlipped, withDoorHandles, withDoorHinge, withDoorRemoved, withDoorStyle } from "../../frontend/src/document/door-edit";
 import { syncPartitionDoors } from "../../frontend/src/document/partition-doors";
 import { emptySketchGeometry, type DoorSettings, type PartitionParams } from "../../frontend/src/document/sketch";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature, type NicheFeature, type SketchFeature } from "../../frontend/src/document/types";
@@ -123,5 +123,18 @@ describe("les portes d'une Répartition supprimées à la main", () => {
     expect(sketch.offsets?.[0]?.step).not.toHaveProperty("doors");
     const again = syncPartitionDoors(next, "sk1");
     expect(again.features.some((f) => f.type === "niche" && f.fill === "doors")).toBe(false);
+  });
+});
+
+describe("porte d'un caisson : vers le haut, le bas ou un côté", () => {
+  it("une porte relevable se dit vers le haut ; elle s'ouvre vers le bas (abattant) ou sur le côté ; deux portes, non", () => {
+    const lift = model({ ...fronts("door"), side: "top" });
+    expect(doorOf(lift, "fr1")).toMatchObject({ kind: "fronts", hinge: null, lift: "top" });
+    const flap = withDoorHinge(lift, "fr1", "bottom") as CadDocument;
+    expect((flap.features.find((f) => f.id === "fr1") as FrontsFeature).side).toBe("bottom");
+    const swing = withDoorHinge(flap, "fr1", "left") as CadDocument;
+    expect(doorOf(swing, "fr1")).toMatchObject({ hinge: "left", lift: null });
+    expect(withDoorHinge(swing, "fr1", "top")).not.toBeTypeOf("string");
+    expect(withDoorHinge(model(fronts("doors")), "fr1", "top")).toMatch(/porte seule/);
   });
 });

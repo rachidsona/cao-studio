@@ -62,7 +62,8 @@ export function doorOf(doc: CadDocument, bodyId: string): DoorInfo | null {
     const index = frontsParts(f, findFeature(doc, f.cabinet) as CabinetFeature | undefined)[partNumber(id)]?.of ?? partNumber(id);
     if (index > (f.layout === "doors" ? 1 : 0)) return null;
     // A lift-up door or a flap has no side: it turns the other way up.
-    return { kind: "fronts", feature: f.id, index, hinge: f.layout === "door" && f.side !== "top" && f.side !== "bottom" ? (f.side ?? "left") : null, handles: f.grip === "gorge" ? null : f.handles };
+    const lift = f.layout === "door" && (f.side === "top" || f.side === "bottom") ? f.side : null;
+    return { kind: "fronts", feature: f.id, index, hinge: f.layout === "door" && !lift ? (side(f.side) ?? "left") : null, lift, handles: f.grip === "gorge" ? null : f.handles };
   }
   if (f?.type === "niche" && (f.fill === "doors" || f.fill === "door")) {
     const count = f.fill === "door" ? 1 : nicheDoors(f, doc);
@@ -102,11 +103,12 @@ export function withDoorFlipped(doc: CadDocument, bodyId: string): CadDocument |
   return "Ce n'est pas une porte.";
 }
 
-/** A door over niches hinged where asked: on a side, along its top (lift-up) or its bottom (a flap). */
+/** A door over niches, or a cabinet's one door, hinged where asked: on a side, along its top (lift-up) or its bottom (a flap). */
 export function withDoorHinge(doc: CadDocument, bodyId: string, hinge: "left" | "right" | "top" | "bottom"): CadDocument | string {
   const door = doorOf(doc, bodyId);
   const f = door && findFeature(doc, door.feature);
-  if (door?.kind !== "niche" || f?.type !== "niche") return "Seule une porte posée sur des niches s'ouvre vers le haut ou le bas.";
+  if (door?.kind === "fronts" && f?.type === "fronts" && f.layout === "door") return updateFeature(doc, f.id, () => ({ ...f, side: hinge }) satisfies FrontsFeature);
+  if (door?.kind !== "niche" || f?.type !== "niche") return "Seule une porte posée sur des niches, ou la porte seule d'un caisson, s'ouvre vers le haut ou le bas.";
   return updateFeature(doc, f.id, () => ({ ...f, hinges: [hinge] }) satisfies NicheFeature);
 }
 
