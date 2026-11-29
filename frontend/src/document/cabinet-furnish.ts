@@ -13,7 +13,11 @@ import type { NicheRecipe } from "./niche-recipe";
 import { bodyOrigin, deleteFeatures, findFeature, updateFeature } from "./operations";
 import { featureOfBody, PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontsFeature } from "./types";
 import { shelfOf } from "../features/cabinet-parts";
-import { applianceOf, itemEntry, newItem, rowOf, SPACE, SPACE_WALL } from "../features/kitchen-run-items";
+import { applianceOf, heldUnits, itemEntry, newItem, rowOf, SPACE, SPACE_WALL } from "../features/kitchen-run-items";
+import { capUnitSpans } from "./kitchen-cap";
+import { kitchenFromPlan } from "./kitchen-plan-build";
+import { kitchenRoomInfo } from "./kitchen-plan-room";
+import { kitchenRuns, runGeometry } from "./kitchen-plan-shapes";
 
 /** The kitchen cabinet a body belongs to: one of its boards, or of its fronts; null for anything else. */
 export function cabinetOfBody(doc: CadDocument, bodyId: string): CabinetFeature | null {
@@ -86,6 +90,24 @@ function cabinetSpec(doc: CadDocument, c: CabinetFeature, fronts: FrontsFeature 
 }
 
 /**
+ * The cabinet `c`, when a plan's « Casquette en caissons » made it: its plan, its key there (`capSkip`), those already
+ * taken away; or null. shortcut: made a caisson in Répartition, it stays where it is — it no longer follows the wall unit
+ * under it, nor the casquette's height or depth set again in the plan.
+ */
+export function capUnitOf(doc: CadDocument, c: CabinetFeature): { plan: string; key: string; skip: string[] } | null {
+  const owner = kitchenRunOf(doc, c.id);
+  const plan = owner ? kitchenPlanIn(doc, owner.plan) : undefined;
+  const run = plan?.cap === "units" ? kitchenRuns(plan).find((r) => r.id === owner!.run) : undefined;
+  if (!plan || !run) return null;
+  const room = kitchenRoomInfo(doc, plan);
+  const fill = kitchenFromPlan(plan, room).fills[run.id];
+  if (!fill) return null;
+  const spans = capUnitSpans(plan, run, { ...fill, placed: [...fill.placed, ...heldUnits(fill)] }, runGeometry(plan, run, room?.[run.id]).wall !== null);
+  const span = spans.find((s) => s.name === c.name);
+  return span ? { plan: owner!.plan, key: span.key, skip: plan.capSkip ?? [] } : null;
+}
+
+/**
  * The cabinet made a caisson of the same size and place — its own, or `spec` (one of « Mes caissons ») at its width
  * and height —, its run, if a plan made it, keeping its place. The sketch of the new caisson, and what did not follow.
  */
@@ -100,10 +122,14 @@ export function withCabinetFurnished(doc: CadDocument, cabinetId: string, spec?:
   if (!spec && fronts[0]?.grip === "gorge") notes.push("Ses façades sans poignée reprennent des poignées.");
   if (!spec && (c.dividers ?? 0) > 0) notes.push("Ses cloisons sont à reposer (Cloisons).");
   if (!spec && c.top === "rails" && c.shelves > 0) notes.push("Son dessus est maintenant un panneau plein : pour un évier, découpez-le ou ôtez-le.");
-  const freed = freedFromPlan(doc, c);
+  // A caisson of a casquette in caissons: the plan makes it no more (`capSkip`), the caisson stands in its place.
+  const cap = capUnitOf(doc, c);
+  const capped = cap ? withKitchenBuilt(doc, cap.plan, { capSkip: [...cap.skip, cap.key] }) : null;
+  if (typeof capped === "string") return capped;
+  const freed = cap ? null : freedFromPlan(doc, c);
   if (typeof freed === "string") return freed;
   // Made again, the kitchen no longer has it (its ids now another's); otherwise it goes with its fronts.
-  const next = freed?.doc ?? deleteFeatures(doc, [c.id, ...fronts.map((f) => f.id)]).next;
+  const next = capped?.doc ?? freed?.doc ?? deleteFeatures(doc, [c.id, ...fronts.map((f) => f.id)]).next;
   const placed = withCaissonPlaced(next, made, { frame: panelsFrame(c, made.depth), width: c.width, height: c.height, name: `Caisson — ${spec ? c.name.replace(/\s*\([A-Z]\d+\)$/, "") : c.name}` });
   if (typeof placed === "string") return placed;
   if (!freed) return { doc: placed.doc, sketch: placed.sketch, notes };

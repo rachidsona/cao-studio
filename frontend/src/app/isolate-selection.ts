@@ -13,6 +13,8 @@
 import { bodyLabel, bodyOrigin, findFeature } from "../document/operations";
 import { featureOfBody, type CadDocument } from "../document/types";
 import { kitchenRunOf } from "../document/kitchen-floor";
+import { capUnitOf, withCabinetFurnished } from "../document/cabinet-furnish";
+import { partitionOf } from "../document/caisson-follow";
 import { isLocked, lockOf, withLockToggled } from "../document/locks";
 import { kindOf, sameKind } from "../document/same-kind";
 import { kitchenRunOpen } from "./kitchen/kitchen-plan-tool";
@@ -82,6 +84,10 @@ export function modifyMenuItem(editor: Editor, viewport: Viewport, clicked?: str
   const label = picked.length ? "Modifier la sélection" : `Modifier « ${bodyLabel(editor.doc, bodyId)} »`;
   // A door or a drawer front: the Façades tool; a shelf, a side of a cabinet: the Caisson tool (its shelves set there);
   // sliding doors: the Plan de dressing, where they are set.
+  // A caisson of the plan's casquette (or its door): made a caisson in Répartition in its place, its panel opened —
+  // its cases, doors, shelves and niches set as the other caissons'.
+  const cabinet = findFeature(editor.doc, feature.type === "fronts" ? feature.cabinet : feature.id);
+  if (cabinet?.type === "cabinet" && capUnitOf(editor.doc, cabinet)) return [label, () => void capAsCaisson(editor, cabinet.id)];
   if (feature.type === "fronts" || feature.type === "cabinet") return [label, () => editor.editFeature(feature.id)];
   if (feature.type === "trim" && /coulissant/i.test(feature.name)) return [label, () => document.querySelector<HTMLElement>('[data-workshop="dressing-plan"]')?.click()];
   // A corner unit's panel of the Plan de cuisine: the Façades tool on the door beside it (never a new one).
@@ -103,6 +109,17 @@ export function modifyMenuItem(editor: Editor, viewport: Viewport, clicked?: str
     const fold = /fileur/i.test(name) ? "fillers" : /d'angle/i.test(name) ? "corners" : null;
     if (fold && open?.plan === owner.plan && open.run === owner.run) open.show(fold);
   }];
+}
+
+/** The casquette caisson made a caisson in Répartition (one undo), its Répartition opened in the panel. */
+async function capAsCaisson(editor: Editor, cabinetId: string): Promise<void> {
+  const made = withCabinetFurnished(editor.doc, cabinetId);
+  if (typeof made === "string") return editor.notify(made, "error");
+  await editor.change(made.doc);
+  if (made.notes.length) editor.notify(made.notes.join(" "), "info");
+  const sketch = findFeature(editor.doc, made.sketch);
+  const record = sketch?.type === "sketch" ? partitionOf(sketch) : undefined;
+  if (record) editor.sketches.editOffset(made.sketch, record.id);
 }
 
 /** The line of a menu that isolates the selection (or shows everything again), or null: nothing to do. */
