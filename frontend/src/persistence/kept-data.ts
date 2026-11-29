@@ -24,6 +24,7 @@ export const KEPT_KEYS = new Set([
   "cao.part-tags",
   "cao.render-materials",
   "cao.worktop-bars",
+  "cao.hidden-widths",
   // The interface as one has arranged it: the same in another browser or at another address of the server.
   "cao.tool-columns",
   "cao.side-tools",

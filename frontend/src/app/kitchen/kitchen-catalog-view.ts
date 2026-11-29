@@ -133,20 +133,64 @@ export function modelRow(entries: CatalogEntry[], unit: DisplayUnit, add: (e: Ca
   show(usual);
   // Its depth typed (in the display unit), for all of the model or the next added (kitchen-model-depth.ts).
   const deep = depth && !isAppliance(usual) ? depthField(usual, unit, depth) : null;
+  // A width one does not use is hidden by its ✕ (kept with the account); « ↺ n » shows the card's hidden ones again.
+  const restore = el("button", { type: "button", class: WIDTH, title: "Réafficher les largeurs cachées de ce modèle", "data-widths-restore": "" });
   const widths = entries.map((e) => {
     const label = formatLength(e.width, unit);
     const b = el("button", { type: "button", class: WIDTH, title: `Ajouter « ${e.name} » de ${label}`, "aria-label": `Ajouter ${e.name} de ${label}`, [attr]: e.id }, label.replace(/\s?(mm|cm|m)$/, ""));
     b.addEventListener("click", () => add(e));
     for (const event of ["pointerenter", "focus"]) b.addEventListener(event, () => show(e));
     for (const event of ["pointerleave", "blur"]) b.addEventListener(event, () => show(usual));
-    return b;
+    const x = el("button", { type: "button", class: "h-6 w-4 border border-l-0 border-gray-200 text-3xs text-gray-400 hover:text-red-600 dark:border-gray-600", title: `Cacher la largeur ${label} de « ${e.name} »`, "aria-label": `Cacher ${e.name} de ${label}`, "data-width-hide": widthKey(e) }, "✕");
+    const chip = el("span", { class: "inline-flex" }, b, x);
+    x.addEventListener("click", () => {
+      keepHidden(new Set([...hiddenWidths(), widthKey(e)]));
+      shown();
+    });
+    return chip;
   });
+  const shown = () => {
+    const hidden = hiddenWidths();
+    widths.forEach((chip, i) => (chip.style.display = hidden.has(widthKey(entries[i]!)) ? "none" : ""));
+    const n = entries.filter((e) => hidden.has(widthKey(e))).length;
+    restore.style.display = n ? "" : "none";
+    restore.textContent = `↺ ${n}`;
+  };
+  restore.addEventListener("click", () => {
+    const hidden = hiddenWidths();
+    for (const e of entries) hidden.delete(widthKey(e));
+    keepHidden(hidden);
+    shown();
+  });
+  shown();
   return el(
     "article",
     { class: "grid grid-cols-[92px_1fr] gap-3 border-t border-gray-200 py-3 first:border-t-0 dark:border-gray-700", "data-model": usual.name },
     art,
-    el("div", { class: "flex min-w-0 flex-col" }, el("h3", { class: "text-[13px] font-medium tracking-tight text-gray-900 dark:text-gray-50" }, usual.name), summary, size, deep, el("div", { class: "mt-auto flex flex-wrap gap-1 pt-1.5" }, ...widths, ...(free && !isAppliance(usual) ? freeWidthButtons(usual, unit, add, show, free) : []))),
+    el("div", { class: "flex min-w-0 flex-col" }, el("h3", { class: "text-[13px] font-medium tracking-tight text-gray-900 dark:text-gray-50" }, usual.name), summary, size, deep, el("div", { class: "mt-auto flex flex-wrap gap-1 pt-1.5" }, ...widths, restore, ...(free && !isAppliance(usual) ? freeWidthButtons(usual, unit, add, show, free) : []))),
   );
+}
+
+const HIDDEN = "cao.hidden-widths";
+/** A width of a model (its model and its width: an appliance's entries have no id). */
+const widthKey = (e: CatalogEntry) => `${modelOf(e)}@${e.width}`;
+
+/** The widths hidden from the cards, as `widthKey` (persistence/kept-data.ts keeps them with the account). */
+export function hiddenWidths(): Set<string> {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(HIDDEN) ?? "[]");
+    return new Set(Array.isArray(list) ? list.filter((k): k is string => typeof k === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function keepHidden(keys: Set<string>): void {
+  try {
+    localStorage.setItem(HIDDEN, JSON.stringify([...keys]));
+  } catch {
+    // shortcut: no storage (private window), the width shows again next time.
+  }
 }
 
 /** A card's depth: typed in the display unit, within what the model may be, Entrée or out of the field to keep it. */

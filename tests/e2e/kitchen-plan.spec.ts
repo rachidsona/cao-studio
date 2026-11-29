@@ -117,6 +117,14 @@ test("meubles de cuisine : un clic sur une largeur range le meuble dans le liné
   await expect(page.getByText("Bas 3 tiroirs 600 (A2)").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Bas 2 portes 1000 (A1)").first()).toBeVisible();
   await expect(page.locator("[data-units-where]")).toContainText("mur A, après le meuble choisi");
+  // A width one does not use: hidden by its ✕, shown again by the card's « ↺ 1 ».
+  const card = page.locator('article[data-model="Bas 3 tiroirs"]');
+  await card.locator('[data-width-hide$="@400"]').click();
+  await expect(card.locator('[data-unit="base-bas-3-tiroirs-400"]')).toBeHidden();
+  await expect(card.locator("[data-widths-restore]")).toHaveText("↺ 1");
+  await card.locator("[data-widths-restore]").click();
+  await expect(card.locator('[data-unit="base-bas-3-tiroirs-400"]')).toBeVisible();
+  await expect(card.locator("[data-widths-restore]")).toBeHidden();
   await shot(page, "5-meubles-dans-le-plan");
   expect(errors).toEqual([]);
 });
