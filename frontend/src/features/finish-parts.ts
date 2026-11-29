@@ -55,6 +55,19 @@ export interface FinishPart {
 /** Feet: Ø30, 50 mm in from the edges of the bottom board, at most 800 mm apart. */
 const FOOT = { radius: 15, inset: 50, spacing: 800 };
 
+/** Adjustable feet under a bottom board (its box), from the floor `z[0]` up to `z[1]`, named from « Pied `first + 1` ». */
+export function feetUnder(b: Box, [z0, z1]: [number, number], first = 0): FinishPart[] {
+  const [x0, x1] = [b[0][0]! + FOOT.inset, b[1][0]! - FOOT.inset];
+  const [y0, y1] = [b[0][1]! + FOOT.inset, b[1][1]! - FOOT.inset];
+  if (x1 <= x0 || y1 <= y0) return [];
+  const along = (a: number, c: number) => {
+    const count = Math.max(1, Math.ceil((c - a) / FOOT.spacing));
+    return Array.from({ length: count + 1 }, (_, k) => a + ((c - a) * k) / count);
+  };
+  let n = first;
+  return along(x0, x1).flatMap((x) => along(y0, y1).map((y): FinishPart => ({ name: `Pied ${++n}`, from: [x, y, z0], to: [x, y, z1], radius: FOOT.radius, hardware: true })));
+}
+
 export const FINISH_DEFAULTS: FinishOptions = {
   front: { axis: 1, sign: -1 },
   thickness: 19,
@@ -271,17 +284,7 @@ export function finishParts(furniture: readonly Box[], given: readonly (Box | Fi
     const zb = Math.min(...flat.map((b) => b[0][2]!));
     const bottoms = flat.filter((b) => b[0][2]! <= zb + 1);
     if (!bottoms.length || zb - z0 < 20) notes.push("Pas de place sous le meuble pour des pieds : faites un socle (dessous relevé) dans la Répartition.");
-    let n = 0;
-    for (const b of bottoms) {
-      const [x0, x1] = [b[0][0]! + FOOT.inset, b[1][0]! - FOOT.inset];
-      const [y0, y1] = [b[0][1]! + FOOT.inset, b[1][1]! - FOOT.inset];
-      if (x1 <= x0 || y1 <= y0 || zb - z0 < 20) continue;
-      const along = (a: number, c: number) => {
-        const count = Math.max(1, Math.ceil((c - a) / FOOT.spacing));
-        return Array.from({ length: count + 1 }, (_, k) => a + ((c - a) * k) / count);
-      };
-      for (const x of along(x0, x1)) for (const y of along(y0, y1)) parts.push({ name: `Pied ${++n}`, from: [x, y, z0], to: [x, y, zb], radius: FOOT.radius, hardware: true });
-    }
+    if (zb - z0 >= 20) for (const b of bottoms) parts.push(...feetUnder(b, [z0, zb], parts.filter((q) => q.radius).length));
   }
   if (!parts.length && !notes.length) notes.push("Rien à ajouter avec ces réglages.");
   return { parts, notes, problems };

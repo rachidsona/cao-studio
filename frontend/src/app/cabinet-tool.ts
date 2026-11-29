@@ -284,7 +284,7 @@ export class CabinetTool extends PanelTool {
         ],
         (v) => this.set({ construction: v as Settings["construction"] }),
       ),
-      s.construction === "sides-to-bottom" && s.plinth > 0 ? this.info("Ses côtés s'arrêtent sous le dessous : posez ses pieds avec Finitions › « Pieds réglables (sous le socle) ».") : null,
+      s.construction === "sides-to-bottom" && s.plinth > 0 ? this.info("Ses côtés s'arrêtent sous le dessous ; ses pieds réglables sont posés dessous à l'OK et le suivent.") : null,
       this.selectRow(
         "Haut du caisson",
         s.top ?? "panel",

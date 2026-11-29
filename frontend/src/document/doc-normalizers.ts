@@ -10,8 +10,10 @@
  *   (document/kitchen-sync.ts, kitchen-delete-sync.ts).
  * - A zone the Plan de dressing made, moved or resized in the 3D: put back as the plan has it, with its boards
  *   (document/dressing-sync.ts).
+ * - A caisson on feet: its feet put under it when it goes on feet, then kept under it (document/cabinet-feet.ts).
  */
 import { appliancesFollow } from "./appliance-follow";
+import { withCabinetFeet } from "./cabinet-feet";
 import { syncDressingPlans } from "./dressing-sync";
 import { withDeletedFreed } from "./kitchen-delete-sync";
 import { syncKitchenPlans } from "./kitchen-sync";
@@ -24,6 +26,7 @@ const NORMALIZERS: readonly Normalizer[] = [
   (prev, next) => syncKitchenPlans(prev, withDeletedFreed(prev, next)),
   (prev, next) => appliancesFollow(prev, next, false),
   (prev, next) => syncDressingPlans(prev, next),
+  (prev, next) => withCabinetFeet(prev, next),
 ];
 
 export function normalizeDoc(prev: CadDocument, next: CadDocument): CadDocument {

@@ -1018,7 +1018,8 @@ opération existante.
     *étagères* (0 à 10, réparties également) ; *fond* vissé derrière (taille extérieure, le caisson est moins
     profond d'autant), encastré entre les côtés, ou sans fond ; *construction* côtés toute hauteur (jusqu'au sol),
     dessus et dessous toute largeur, ou côtés jusqu'au dessous (sur pieds : les côtés s'arrêtent sous le dessous, ses
-    pieds posés ensuite par Finitions › « Pieds réglables »). Les pièces ne partagent jamais de matière.
+    pieds réglables posés dessous à l'OK, qui le suivent déplacé, tourné ou redimensionné, et partent avec lui ; ôtés à
+    la main, ils ne reviennent pas). Les pièces ne partagent jamais de matière.
   - *Ép. des côtés* et *Ép. des étagères* : les deux côtés et les étagères à leur propre épaisseur (une niche à côtés
     de 30 mm, des étagères de 25 mm), l'épaisseur du caisson restant celle du dessus, du dessous et des cloisons ; le
     dessus, le dessous, le fond encastré, les étagères, les façades encastrées et les coulisses des tiroirs se mettent

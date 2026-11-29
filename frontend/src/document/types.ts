@@ -1047,6 +1047,8 @@ export interface TrimFeature extends FeatureBase {
   snack?: import("../features/snack-parts").SnackSettings;
   /** Made by « Plinthe technique » (features/plinth-tech.ts): grilles and plinth drawers, made again by that tool. */
   plinthTech?: import("../features/plinth-tech").PlinthTechSettings;
+  /** The feet of this caisson on feet (its id), kept under it by document/cabinet-feet.ts. */
+  feetOf?: string;
 }
 
 /** A door or a window in a wall of a Plan de cuisine (mm): on wall A or D, `at` from wall B's side; on B or C, from wall A. */
