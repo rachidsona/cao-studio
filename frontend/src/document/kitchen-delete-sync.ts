@@ -3,7 +3,8 @@
  * fait, supprimé (avec ses façades) : sa place devient un « Espace libre » de sa largeur — il ne revient pas quand la
  * cuisine est refaite, ses voisins ne bougent pas, et un autre meuble peut prendre cette place
  * (features/kitchen-run-items.ts). Un caisson aménagé dont on supprime les panneaux disparaît en entier, son esquisse
- * avec ; la place qu'il tenait redevient libre. Un fileur du linéaire supprimé (posé à la main, ou celui que le plan met
+ * avec ; la place qu'il tenait redevient libre — celle d'une colonne en haut aussi, les hauts d'après restant où ils
+ * sont. Un fileur du linéaire supprimé (posé à la main, ou celui que le plan met
  * dans le reste) laisse aussi sa place libre, sans fileur. Une plinthe supprimée : son linéaire n'en a plus. Un meuble
  * d'angle supprimé : son angle n'en a plus (angle mort, rien en haut). Des murs supprimés : le plan n'en dessine plus.
  * Supprimés avec d'autres pièces de la cuisine (un plan de travail, un mur), le plan les oublie aussi, sans rien refaire. Pur.
@@ -12,7 +13,7 @@ import { kitchenPlanIn, withKitchenBuilt } from "./kitchen-floor";
 import { planUnitCabinet, runCabinets } from "./kitchen-plan-add";
 import { deleteFeatures, findFeature, updateFeature } from "./operations";
 import type { CabinetFeature, CadDocument, KitchenFloorPlan, KitchenRunItem } from "./types";
-import { FILLER, isFiller, isSpace, itemEntry, newItem, rowOf, SPACE, SPACE_WALL } from "../features/kitchen-run-items";
+import { FILLER, isFiller, isSpace, itemEntry, newItem, rowOf, SPACE, SPACE_WALL, type RunFill } from "../features/kitchen-run-items";
 import { gapsAsItems } from "../features/kitchen-run-gaps";
 import { kitchenFromPlan } from "./kitchen-plan-build";
 import { kitchenRoomInfo } from "./kitchen-plan-room";
@@ -33,13 +34,40 @@ function deletedFillers(prev: CadDocument, made: Record<string, string[]>, delet
   }));
 }
 
+/**
+ * The wall units kept where they stood in `before`: a column taken away (a unit, or its caisson furnished by hand) no
+ * longer pushes them past it, and they would close up into its room — a room kept free in the wall row before the
+ * first one that would move, as wide as it would move. Each caisson stays where it is until one moves it oneself.
+ */
+function wallsKept(prev: CadDocument, before: KitchenFloorPlan, plan: KitchenFloorPlan, runs: Record<string, KitchenRunItem[]>): Record<string, KitchenRunItem[]> {
+  const room = kitchenRoomInfo(prev, before);
+  const was = kitchenFromPlan(before, room).fills;
+  const out = { ...runs };
+  for (const [run, start] of Object.entries(runs)) {
+    // Its units and its caissons furnished by hand (rooms kept, among its spaces).
+    const wall = (fill: RunFill | undefined) => [...(fill?.placed ?? []), ...(fill?.spaces ?? [])].filter((pl) => pl.row === "wall" && (!isSpace(pl.item) || pl.item.furnished));
+    const at = new Map(wall(was[run]).map((pl) => [pl.item.id, pl.at]));
+    let items = start;
+    for (let guard = 0; guard < 4 && at.size; guard++) {
+      const now = kitchenFromPlan({ ...plan, runs: { ...plan.runs, ...out, [run]: items } }, room).fills[run];
+      const moved = wall(now).filter((pl) => (at.get(pl.item.id) ?? pl.at) - pl.at >= 1).sort((a, b) => a.at - b.at)[0];
+      const k = moved ? items.findIndex((i) => i.id === moved.item.id) : -1;
+      if (!moved || k < 0) break;
+      items = [...items.slice(0, k), newItem(items, SPACE_WALL, Math.round((at.get(moved.item.id)! - moved.at) * 10) / 10), ...items.slice(k)];
+    }
+    out[run] = items;
+  }
+  return out;
+}
+
 /** `next` with the kitchen plans rid of what was deleted in the 3D since `prev` (none: `next` itself). */
 export function withDeletedFreed(prev: CadDocument, next: CadDocument): CadDocument {
   let doc = next;
   for (const sketch of next.features) {
     if (sketch.type !== "sketch" || !sketch.kitchenPlan || !findFeature(prev, sketch.id)) continue;
     const plan = kitchenPlanIn(doc, sketch.id);
-    if (!plan) continue;
+    const before = kitchenPlanIn(prev, sketch.id);
+    if (!plan || !before) continue;
     const runs: Record<string, KitchenRunItem[]> = { ...plan.runs };
     let freed = false;
     const made = Object.values(plan.made ?? {}).flat();
@@ -129,7 +157,7 @@ export function withDeletedFreed(prev: CadDocument, next: CadDocument): CadDocum
     if (emptied.length) doc = deleteFeatures(doc, emptied).next;
     const changed = freed || Object.keys(corners).length > 0 || "noWalls" in walls;
     if (only && (changed || noKick)) {
-      const built = withKitchenBuilt(doc, sketch.id, { runs, ...corners, ...walls, ...(noKick ? { noKick } : {}) });
+      const built = withKitchenBuilt(doc, sketch.id, { runs: wallsKept(prev, before, plan, runs), ...corners, ...walls, ...(noKick ? { noKick } : {}) });
       if (typeof built !== "string") doc = built.doc;
     } else if (changed || noKick) {
       // Taken away with other pieces of it (a worktop, a wall): the plan follows, nothing is made again.
@@ -139,7 +167,7 @@ export function withDeletedFreed(prev: CadDocument, next: CadDocument): CadDocum
       // A furnished caisson gone (its panels, or all of it with its sketch): its room, free again (kitchenPlanIn no
       // longer sees it held), and the kitchen made again without it — no worktop nor plinth left where it stood.
       const free = kitchenPlanIn(doc, sketch.id)?.runs;
-      const built = only && free ? withKitchenBuilt(doc, sketch.id, { runs: free }) : null;
+      const built = only && free ? withKitchenBuilt(doc, sketch.id, { runs: wallsKept(prev, before, kitchenPlanIn(doc, sketch.id)!, free) }) : null;
       doc = built && typeof built !== "string" ? built.doc : updateFeature(doc, sketch.id, (f) => (f.type === "sketch" && f.kitchenPlan ? { ...f, kitchenPlan: { ...f.kitchenPlan, ...(free ? { runs: free } : {}) } } : f));
     }
   }

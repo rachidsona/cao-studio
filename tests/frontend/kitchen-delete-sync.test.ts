@@ -1,6 +1,6 @@
 /** Supprimer dans la 3D un meuble du Plan de cuisine, ou un caisson aménagé : sa place est libre, rien ne revient. */
 import { describe, expect, it } from "vitest";
-import { withCabinetFurnished } from "../../frontend/src/document/cabinet-furnish";
+import { withCabinetFurnished, withCaissonsPlaced } from "../../frontend/src/document/cabinet-furnish";
 import { withCaissonRemoved, withDeletedFreed } from "../../frontend/src/document/kitchen-delete-sync";
 import { KICK_BACK } from "../../frontend/src/document/kitchen-corners";
 import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend/src/document/kitchen-floor";
@@ -166,5 +166,39 @@ describe("plinthe d'un linéaire", () => {
     // The run's fronts face −Y: set back by 4 cm instead of the 6 cm of every plinth, it is 20 mm nearer the fronts.
     expect(Math.min(...now.points.map((p) => p.y)) - Math.min(...was.points.map((p) => p.y))).toBeCloseTo(40 - KICK_BACK.default);
     expect(back.doc.bodyInfo?.[made.id]?.appearance).toBe("dekton-sirius");
+  });
+});
+
+describe("une colonne supprimée", () => {
+  const withColumn = (asCaissons: boolean) => {
+    const made = withKitchenPlan({ ...createReferencePlate(), features: [] }, { ...KITCHEN_PLAN, model: "I", lengthA: 3000, asCaissons });
+    let items: KitchenRunItem[] = [];
+    for (const [model, width] of [["wall-haut-1-porte", 400], ["tall-colonne-garde-manger", 500], ["base-bas-2-portes", 800], ["wall-haut-1-porte", 600], ["wall-haut-1-porte", 500]] as const) items = [...items, newItem(items, model, width)];
+    const built = withKitchenBuilt(made.doc, made.id, { runs: { A: items } });
+    if (typeof built === "string") throw new Error(built);
+    return { doc: asCaissons ? withCaissonsPlaced(built.doc, made.id).doc : built.doc, plan: made.id };
+  };
+
+  it("meuble : les hauts d'après gardent leur place, sa place libre en bas et en haut", () => {
+    const { doc } = withColumn(false);
+    const highs = (d: CadDocument) => d.features.filter((f): f is CabinetFeature => f.type === "cabinet" && f.name.startsWith("Haut")).map((c) => Math.round(c.origin[0]));
+    const was = highs(doc);
+    const column = cabinet(doc, "Colonne")!;
+    const freed = withDeletedFreed(doc, deleteFeatures(doc, [column.id]).next);
+    expect(cabinet(freed, "Colonne")).toBeUndefined();
+    expect(highs(freed)).toEqual(was);
+  });
+
+  it("caisson en Répartition : les caissons hauts d'après gardent leur place", () => {
+    const { doc, plan } = withColumn(true);
+    const items = kitchenPlanIn(doc, plan)!.runs!.A!;
+    const sketchX = (d: CadDocument, id: string) => Math.round((d.features.find((f) => f.id === id) as { frame: { origin: number[] } }).frame.origin[0]!);
+    const highs = items.filter((i) => i.model === "space-wall" && i.furnished).map((i) => i.furnished!);
+    expect(highs).toHaveLength(3);
+    const was = highs.map((id) => sketchX(doc, id));
+    const column = items.find((i) => i.from === "tall-colonne-garde-manger")!.furnished!;
+    const freed = withCaissonRemoved(doc, column);
+    expect(freed.features.some((f) => f.id === column)).toBe(false);
+    expect(highs.map((id) => sketchX(freed, id))).toEqual(was);
   });
 });

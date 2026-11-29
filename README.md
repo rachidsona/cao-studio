@@ -3230,7 +3230,9 @@ opération existante.
       place devient un « Espace libre » de sa largeur : il ne revient pas quand la cuisine est refaite, ses voisins ne
       bougent pas, et le prochain meuble ajouté assez étroit va dans cette place (`inKeptRoom`), une seule fois — la
       place prise, un autre meuble est refusé. Un caisson aménagé dont on supprime les panneaux disparaît en entier,
-      son esquisse avec, et sa place redevient libre (`document/kitchen-delete-sync.ts`). Un **meuble d'angle**
+      son esquisse avec, et sa place redevient libre (`document/kitchen-delete-sync.ts`). Une **colonne** supprimée
+      (meuble ou caisson aménagé) laisse aussi sa place libre en haut : les meubles et caissons hauts d'après ne
+      glissent pas dans sa place, chacun reste où il est tant qu'on ne le bouge pas soi-même (`wallsKept`). Un **meuble d'angle**
       supprimé : son angle n'en a plus (angle mort en bas, rien en haut) ; des **murs** supprimés : le plan n'en dessine
       plus. Supprimés avec d'autres pièces (un plan de travail, un mur, toute la cuisine d'un coup), le plan les oublie
       aussi, sans rien refaire : sa bande est vide comme la 3D. Un linéaire dont il ne reste rien de ce qu'il a bâti
