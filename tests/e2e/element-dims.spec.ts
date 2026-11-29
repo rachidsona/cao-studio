@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { newProject } from "./helpers";
 
-test("cotes de l'élément : le meuble choisi a ses trois cotes hors tout, effacées au second clic", async ({ page }) => {
+test("cotes de l'élément : le meuble choisi a ses trois cotes hors tout, la largeur tapée, effacées au second clic", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -19,6 +19,12 @@ test("cotes de l'élément : le meuble choisi a ses trois cotes hors tout, effac
   await expect(page.locator('[data-element-dim="width"]')).toHaveText(/^80(,0)? cm$|^800 mm$/);
   await expect(page.locator('[data-element-dim="height"]')).toBeVisible();
   await expect(page.locator('[data-element-dim="depth"]')).toBeVisible();
+  // Its width clicked and typed: the cabinet takes it, its dimension says it.
+  await page.locator('[data-element-dim="width"]').click();
+  const typed = page.locator("[data-dim-editor]");
+  await typed.fill("90 cm");
+  await typed.press("Enter");
+  await expect(page.locator('[data-element-dim="width"]')).toHaveText(/^90(,0)? cm$|^900 mm$/, { timeout: 20_000 });
   await button.click();
   await expect(dims).toHaveCount(0);
   expect(errors).toEqual([]);

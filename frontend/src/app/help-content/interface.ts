@@ -214,6 +214,7 @@ export const SCREEN: HelpFamily[] = [
         steps: [
           "Choisissez un élément (un caisson, une Répartition, un meuble du plan…) : une de ses pièces suffit, il est pris entier.",
           "Cliquez « Cotes de l'élément » : trois lignes de cote fléchées s'écrivent autour de lui, avec leurs lignes d'attache, du côté que vous voyez.",
+          "Cliquez une cote : elle devient un petit champ, à sa place ; tapez la valeur ou un calcul et Entrée : le caisson, la planche ou le caisson en Répartition du plan la prend (sa largeur, sa profondeur ; sa hauteur en haut seulement).",
           "Choisissez-en plusieurs (Ctrl ou Maj + clic) : chacun a les siennes. Recliquez le bouton pour les effacer.",
         ],
         tip: "Les cotes suivent la vue quand elle s'arrête de tourner. Pour les cotes de chaque pièce, prenez « Cotes des pièces », juste au-dessus.",

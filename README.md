@@ -3791,7 +3791,9 @@ opération existante.
 - **Cotes de l'élément** (bouton de la colonne Vue, à côté de « Cotes des pièces ») : l'élément choisi — le meuble
   entier dont on a choisi une pièce, plusieurs avec Ctrl ou Maj — est coté dans la 3D comme une mise en plan : sa
   largeur, sa profondeur et sa hauteur hors tout, sur des lignes de cote fléchées avec leurs lignes d'attache, du côté
-  qu'on voit ; elles suivent la vue quand elle s'arrête de tourner. Gardé dans ce navigateur (`app/element-dims.ts`).
+  qu'on voit ; elles suivent la vue quand elle s'arrête de tourner. Une cote cliquée se tape sur place et l'élément la
+  prend : un caisson ou une planche comme ses cotes de pièce, un caisson en Répartition du plan comme sa barre (largeur
+  de sa place, profondeur, hauteur en haut seulement ; `app/element-size.ts`). Gardé dans ce navigateur (`app/element-dims.ts`).
 - **Grille** (bouton de la colonne Vue, sous « Cotes des pièces ») : affiche ou cache la grille de la vue 3D ; cachée,
   le dessin s'accroche toujours à son pas. Le choix est gardé dans ce navigateur (`app/grid-toggle.ts`).
 - **Rayons X** et **Affichage** (colonne Vue, sous « Grille ») : les corps translucides d'un clic ;

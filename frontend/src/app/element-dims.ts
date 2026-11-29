@@ -3,7 +3,8 @@
  * dans la 3D comme une mise en plan — sa largeur, sa profondeur et sa hauteur hors tout, chacune sur une ligne de cote
  * fléchée, ses lignes d'attache partant de ses arêtes, la valeur dans la pastille orange des cotes. Le meuble entier
  * dont on a choisi une pièce (caisson et façades, Répartition…) ; plusieurs éléments choisis : chacun les siennes.
- * Les cotes se posent du côté qu'on voit, et suivent la vue quand elle s'arrête de tourner. Gardé dans ce navigateur.
+ * Les cotes se posent du côté qu'on voit, et suivent la vue quand elle s'arrête de tourner. Un clic sur une cote la fait
+ * taper sur place, et l'élément la prend (app/element-size.ts). Gardé dans ce navigateur.
  */
 import * as THREE from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
@@ -15,6 +16,8 @@ import type { Viewport } from "../viewport/viewport";
 import { around, bodyBox } from "./cabinet-stick";
 import type { Editor } from "./editor";
 import { elementOf } from "./zone-view";
+import { editValue } from "./dim-editor";
+import { elementSized } from "./element-size";
 
 const KEY = "cao.element-dims";
 const COLOR = 0xf8500a;
@@ -27,6 +30,7 @@ const MAX = 30;
 const LABEL_ROOM = 80;
 /** How far beside a short line its value is set (px). */
 const BESIDE = 28;
+const AXIS = { width: 0, depth: 1, height: 2 } as const;
 
 type Box = [Vec3, Vec3];
 const v = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2]);
@@ -88,25 +92,25 @@ export function bindElementDims(root: HTMLElement, viewport: Viewport, editor: E
     }
   };
 
-  /** The boxes of the elements chosen: each whole, as « Isoler » takes it. */
-  const boxes = (): Box[] => {
+  /** The elements chosen, each whole as « Isoler » takes it: its key, one of its bodies, its box. */
+  const elements = (): { key: string; body: string; box: Box }[] => {
     const doc = editor.doc;
     const keys = new Set(editor.picked.selection.bodies.map((id) => elementOf(doc, id)));
     if (!keys.size) return [];
-    const by = new Map<string, Box[]>();
+    const by = new Map<string, { body: string; boxes: Box[] }>();
     for (const id of viewport.displayedBodies) {
       const key = elementOf(doc, id);
       const b = keys.has(key) ? bodyBox(viewport, id) : null;
-      if (b) by.set(key, [...(by.get(key) ?? []), b]);
+      if (b) by.set(key, { body: by.get(key)?.body ?? id, boxes: [...(by.get(key)?.boxes ?? []), b] });
     }
-    return [...by.values()].slice(0, MAX).map(around).filter((b): b is Box => !!b);
+    return [...by].slice(0, MAX).flatMap(([key, e]) => ((box) => (box ? [{ key, body: e.body, box }] : []))(around(e.boxes)));
   };
 
   const draw = () => {
     clear();
     if (!on || root.dataset.mode !== "model") return;
     const eye = viewport.camera.position.toArray() as Vec3;
-    for (const box of boxes()) {
+    for (const { key, body, box } of elements()) {
       for (const d of boxDimensions(box, eye)) {
         if (d.length < 1) continue;
         // Seen end on (its line a dot on the screen): unreadable, left out.
@@ -118,6 +122,11 @@ export function bindElementDims(root: HTMLElement, viewport: Viewport, editor: E
         span.className = "cad-pill-dim";
         span.dataset.elementDim = d.name;
         span.textContent = formatLength(d.length, editor.unit);
+        // Clicked: typed in its place, the element made to it (a value or a calculation, as the other dimensions).
+        span.style.pointerEvents = "auto";
+        span.title = "Cliquez pour taper la cote : l'élément la prend";
+        span.addEventListener("pointerdown", (event) => event.stopPropagation());
+        span.addEventListener("click", () => editValue(editor, span, d.length, (mm) => elementSized(editor.doc, key, body, AXIS[d.name], d.length, mm)));
         const label = new CSS2DObject(span);
         // In the middle of its line; too short for its value there (a thin board, a line seen almost end on): just
         // beside it, further off the element, so that it stays by its line and off the others.
