@@ -2979,7 +2979,8 @@ opération existante.
     qu'il laisse, un « Espace libre » de sa rangée devant lui, hachuré sur la bande et compté dans la place libre
     (`document/kitchen-moves.ts`) ; l'espace gardé qui suit le dernier meuble poussé rétrécit d'autant (ou grandit),
     de sorte que le plan de travail et la plinthe le suivent même collé contre un autre meuble. Les meubles poussés ensemble gardent leurs écarts. Le linéaire les liste dans
-    « Place libre » → « Espaces gardés », chacun à sa largeur tapée ou supprimé (ses meubles se resserrent). Une colonne
+    « Place libre » → « Espaces gardés », chacun à sa largeur tapée ou supprimé (ses meubles se resserrent) ; en bas,
+    « Plan dessus » y fait passer le plan de travail et la crédence comme sur un meuble (`topped`). Une colonne
     (ou un habillage de réfrigérateur) remise là où un « Espace libre » est gardé en haut le prend : ce qu'il en reste de
     chaque côté reste gardé, les hauts d'après restent où ils étaient (`keptBesideColumns`). Un linéaire
     **vidé** oublie où allait son reste : son premier meuble se pose là où le plan le met de lui-même, contre l'angle. Une

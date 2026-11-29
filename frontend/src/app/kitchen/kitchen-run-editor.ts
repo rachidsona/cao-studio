@@ -14,7 +14,7 @@ import { jointOf, kitchenSizes, restOf, runGeometry, type Joint, type KitchenRun
 import type { KitchenFloorPlan, KitchenRunItem } from "../../document/types";
 import type { CatalogEntry } from "../../document/kitchen-catalog";
 import { applianceOf, entryItem, fillRun, inKeptRoom, insertItem, isFiller, isSpace, itemEntry, joinedSpaces, newItem, openRoom, rowOf, runModels, sizeLimits, spaceLeft, widestRoom, WIDTHS, type RunFill } from "../../features/kitchen-run-items";
-import { formatLength, fromDisplay, parseNumber, toDisplay, trim, UNIT_LABELS } from "../../measurements/units";
+import { formatLength } from "../../measurements/units";
 import { el } from "../../ui/dom";
 import { panelHeader } from "../../ui/panel-close";
 import type { Editor } from "../editor";
@@ -34,7 +34,7 @@ import { missingRows, noRoomFor } from "./kitchen-run-missing"; import { jointRo
 import { fillerFromGap, fillerRows } from "./kitchen-run-fillers";
 import { caissonActions, furnishItem, insideRows } from "./kitchen-unit-inside";
 import { heldRows } from "./kitchen-held-rows";
-import { widenRows } from "./kitchen-widen-rows";
+import { widenRows } from "./kitchen-widen-rows"; import { spaceRows } from "./kitchen-space-rows";
 import { doorsToggle, rowsToggle } from "./strip-doors";
 import { heldFace } from "./held-face";
 import { sizeFields } from "./kitchen-unit-sizes";
@@ -45,7 +45,6 @@ import { multiRows, pickAllRow } from "./kitchen-run-multi-view";
 
 const SMALL = "h-7 shrink-0 border border-gray-300 px-2 font-medium hover:bg-gray-100 disabled:opacity-40 dark:border-gray-600 dark:hover:bg-gray-800";
 const WIDE = "h-8 w-full border border-gray-300 font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800";
-const FIELD = "h-7 w-full min-w-0 border border-gray-300 bg-white px-2 text-right font-mono text-xs focus:border-sky-500 focus:outline-none aria-invalid:border-red-500 dark:border-gray-600 dark:bg-gray-900";
 const SELECT = "h-7 w-full border border-gray-300 bg-white px-1 text-xs dark:border-gray-600 dark:bg-gray-900";
 const ROW = "grid grid-cols-[6rem_1fr] items-center gap-1.5";
 type Family = "base" | "wall" | "cap" | "tall" | "appliance" | "mine";
@@ -303,7 +302,7 @@ export class RunEditor {
       foldFocus() && f.open && !this.chosen && !this.other ? null : actions.bar, // a card open alone: under the plan, only what is chosen's buttons
       this.dirty || (foldFocus() && f.open) ? null : this.keepMoves(),
       // Every titled part folds; one open at a time, all closed at first.
-      f.fold("space", `Place libre : ${spaceLeft(fill, (mm) => formatLength(mm, unit), run.wall)}`, () => [this.restChoice(), widenRows({ plan: this.current(), geometry: this.geometry(), items: this.items, unit, change: (items, id) => this.change(items, id), notify: (m) => this.host.editor.notify(m, "info") }), this.spaceRows()]),
+      f.fold("space", `Place libre : ${spaceLeft(fill, (mm) => formatLength(mm, unit), run.wall)}`, () => [this.restChoice(), widenRows({ plan: this.current(), geometry: this.geometry(), items: this.items, unit, change: (items, id) => this.change(items, id), notify: (m) => this.host.editor.notify(m, "info") }), spaceRows(this.items, unit, (items) => this.change(items))]),
       this.picked.length > 1
         ? f.fold("chosen", `Meubles choisis (${this.picked.length})`, () => multiRows({ plan, items: this.items, picked: this.picked, fill, unit, change: (items, picked) => this.change(items, null, picked), notify: (m, k) => this.host.editor.notify(m, k) }).filter((r): r is HTMLElement => r !== null))
         : corner
@@ -378,28 +377,6 @@ export class RunEditor {
   }
 
   /** The room kept free where units were pushed in the 3D: each, its width typed or taken out (its units then close up). */
-  private spaceRows(): HTMLElement | null {
-    const spaces = this.items.filter((i) => isSpace(i) && !i.furnished);
-    if (!spaces.length) return null;
-    const unit = this.host.editor.unit;
-    const rows = spaces.map((item) => {
-      const row = rowOf(itemEntry(item));
-      const same = this.items.filter((i) => rowOf(itemEntry(i)) === row);
-      const input = el("input", { type: "text", inputmode: "decimal", class: FIELD, value: trim(toDisplay(item.width, unit), 4), "aria-label": `Espace libre (${UNIT_LABELS[unit]})`, "data-space-width": item.id });
-      input.addEventListener("keydown", (event) => event.stopPropagation());
-      input.addEventListener("change", () => {
-        const parsed = parseNumber(input.value);
-        const mm = parsed === null ? NaN : Math.round(fromDisplay(parsed, unit) * 10) / 10;
-        if (mm >= 1 && mm <= 6000) this.change(this.items.map((i) => (i.id === item.id ? { ...i, width: mm } : i)));
-        else input.setAttribute("aria-invalid", "true");
-      });
-      const out = el("button", { type: "button", class: SMALL, "data-space-remove": item.id, title: "Les meubles d'après se resserrent" }, "Supprimer");
-      out.addEventListener("click", () => this.change(this.items.filter((i) => i.id !== item.id)));
-      return el("div", { class: "flex items-center gap-1" }, el("span", { class: "flex-1" }, `${row === "wall" ? "En haut" : "En bas"}, ${((b) => (b ? `après « ${itemEntry(b).name} »` : "au début"))(same.slice(0, same.indexOf(item)).reverse().find((i) => !isSpace(i)))}`), input, out);
-    });
-    return el("div", { class: "space-y-1 border-t border-gray-200 pt-1.5 dark:border-gray-700", "data-spaces": String(spaces.length) }, el("p", { class: "font-medium" }, "Espaces gardés"), el("p", { class: "text-2xs text-gray-500 dark:text-gray-400" }, "Les places laissées vides : un meuble supprimé, glissé sur la bande ou poussé dans la 3D. Côte à côte, elles ne font qu'une ; un meuble ajouté s'y met s'il y tient. « Supprimer » referme la place : les meubles d'après se rapprochent."), ...rows);
-  }
-
   /** The changes not yet applied: the units, where the rest goes, the corners. */
   pending(): [KitchenRunItem[], RestSide, CornerSetting] {
     return [this.items, this.rest, this.settings];

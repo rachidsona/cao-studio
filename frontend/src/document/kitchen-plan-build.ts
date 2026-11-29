@@ -330,12 +330,12 @@ const NARROW = 50;
  * Where the worktop of a run lies, along it: it follows the units — none over the room left open, nor over a room
  * kept free that no furnished caisson holds, nor through a column, which stands from the floor to the top of the wall
  * units. Only over what stands: a stretch with no unit, no furnished caisson and no corner unit (`corners`, along the
- * run) has none — nothing over the rest of a run beside a place kept free. The splashback follows it.
+ * run) has none — nothing over the rest of a run beside a place kept free, unless it is « Plan dessus ». The splashback follows it.
  */
 export function worktopSpans(run: KitchenRun, fill: RunFill, corners: [number, number][] = []): [number, number][] {
   // A column furnished by hand is a column still: no worktop over it.
   const tall = new Set(heldUnits(fill).filter((pl) => pl.entry.kind === "tall").map((pl) => pl.item.id));
-  const held = fill.spaces.filter((pl) => pl.row === "base" && pl.item.furnished && !tall.has(pl.item.id)).map((pl): [number, number] => [pl.at, pl.at + pl.item.width]);
+  const held = fill.spaces.filter((pl) => pl.row === "base" && (pl.item.furnished || pl.item.topped) && !tall.has(pl.item.id)).map((pl): [number, number] => [pl.at, pl.at + pl.item.width]);
   const open = fill.free.flatMap((gap) => without(gap, held)).filter(([a, b]) => b - a >= NARROW);
   const columns = [...fill.placed, ...heldUnits(fill)].filter((pl) => pl.row === "base" && pl.entry.kind === "tall").map((pl): [number, number] => [pl.at, pl.at + pl.item.width]);
   const units = [...fill.placed.filter((pl) => pl.row === "base" && pl.entry.kind !== "tall").map((pl): [number, number] => [pl.at, pl.at + pl.item.width]), ...held];
