@@ -174,6 +174,8 @@ export interface KitchenRunItem {
   furnished?: string;
   /** The model of the unit that stood there before its caisson was furnished by hand: put back by « Remettre le meuble d'origine ». */
   from?: string;
+  /** One of « Mes caissons » made in this room: its id and version, for « ↻ » to make it again once it is updated. */
+  ownFrom?: { id: string; version?: number };
 }
 
 /** How all the fronts of a kitchen plan are made and look (`KitchenFloorPlan.frontLook`). */

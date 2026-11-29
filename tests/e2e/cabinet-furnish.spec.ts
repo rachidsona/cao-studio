@@ -150,6 +150,39 @@ test("caisson de cuisine : isolé et aménagé par le clic droit, étagères pos
   expect(await page.evaluate(() => document.body.innerText)).toMatch(/Caisson — Mon caisson rangement/);
   await shot(page, "caisson-repose");
 
+  // The first caisson (5 cm less deep) kept under the same name: « Mon caisson rangement » updated, the one put from it
+  // left as it was; « ↻ » makes it again so, in its place.
+  const putDepth = async () => {
+    await page.keyboard.press("Control+s");
+    await expect(page.locator('[data-ref="status-save"]')).toHaveText("Enregistré", { timeout: 30_000 });
+    return page.evaluate(async (url) => {
+      const doc = (await (await fetch(url, { headers: { Accept: "application/json" } })).json()).document as { features: { name: string; offsets?: { step?: { kind: string; depth?: number } }[] }[] };
+      return doc.features.find((f) => f.name === "Caisson — Mon caisson rangement")!.offsets!.find((r) => r.step?.kind === "partition")!.step!.depth!;
+    }, api);
+  };
+  const deepPut = await putDepth();
+  await tool.locator('[data-open-run="A"]').click();
+  // The first one, at 80 cm (the one put is 100 cm wide).
+  await tool.locator('[data-run-strip="A"] [data-held]').filter({ hasText: /\b80\b/ }).click();
+  await unfold(tool, "chosen");
+  await tool.locator("[data-held-keep]").click();
+  await page.locator("[data-caisson-name]").fill("Mon caisson rangement");
+  await page.locator("[data-caisson-name]").press("Enter");
+  await expect(page.getByText(/« Mon caisson rangement » mis à jour dans vos meubles \(version 2\)/).first()).toBeVisible();
+  expect(await putDepth()).toBe(deepPut);
+  await tool.locator("[data-run-close]").click();
+  // « ↻ » in « Meubles de cuisine › Mes meubles ».
+  await click(page, '[data-workshop="kitchen-units"]');
+  await page.getByRole("tablist", { name: "Familles de meubles" }).getByRole("tab").filter({ hasText: "Mes meubles" }).click();
+  const refresh = page.locator("[data-my-units] [data-own-apply]");
+  await expect(refresh).toHaveCount(1);
+  await expect(refresh).toHaveAttribute("title", /Refaire les 1 caisson posé comme lui/);
+  await refresh.click();
+  await expect(page.getByText(/Les caissons « Mon caisson rangement » posés sont refaits comme lui/).first()).toBeVisible({ timeout: 60_000 });
+  await expect(refresh).toHaveCount(0);
+  expect(await putDepth()).toBeCloseTo(deepPut - 50, 0);
+  await click(page, '[data-workshop="kitchen-units"]');
+
   // The rest of the wall sent to the other side: the furnished caissons go with their places.
   const caissons = async () => {
     await expect(page.locator('[data-ref="status-save"]')).toHaveText("Enregistré", { timeout: 30_000 });

@@ -13,6 +13,7 @@ import { KINDS, customEntry, entryFromCabinet, ownNamed, withOwnKept, type Catal
 import type { CabinetFeature, CadDocument, DisplayUnit } from "../../document/types";
 import { formatLength, fromDisplay, toDisplay } from "../../measurements/units";
 import { ownPlacedOld } from "../../document/kitchen-floor";
+import { ownCaissonsOld } from "../../document/cabinet-furnish";
 import { el } from "../../ui/dom";
 
 const KEY = "cao.kitchen-own-units";
@@ -85,8 +86,10 @@ export function myUnitsSection(host: Host): HTMLElement {
     const drop = el("button", { type: "button", class: `${BUTTON} w-7 px-0`, "aria-label": `Retirer « ${e.name} » de ma liste` }, "✕");
     drop.addEventListener("click", () => keep(myUnits().filter((x) => x.id !== e.id), `« ${e.name} » retiré de vos meubles.`));
     // Units put from an earlier version of it: made again as it is now.
-    const old = ownPlacedOld(host.doc(), e);
-    const apply = old ? el("button", { type: "button", class: `${BUTTON} w-7 px-0`, "data-own-apply": e.id, "aria-label": `Appliquer « ${e.name} » aux ${old} meuble${old > 1 ? "s" : ""} posé${old > 1 ? "s" : ""}`, title: `Appliquer aux ${old} meuble${old > 1 ? "s" : ""} posé${old > 1 ? "s" : ""}` }, "↻") : null;
+    const old = e.caisson ? ownCaissonsOld(host.doc(), e) : ownPlacedOld(host.doc(), e);
+    const s = old > 1 ? "s" : "";
+    // A caisson is made again whole: what was changed in it by hand goes with the old one.
+    const apply = old ? el("button", { type: "button", class: `${BUTTON} w-7 px-0`, "data-own-apply": e.id, "aria-label": `Appliquer « ${e.name} » aux ${old} meuble${s} posé${s}`, title: e.caisson ? `Refaire les ${old} caisson${s} posé${s} comme lui (ce qui y a été changé à la main est remplacé)` : `Appliquer aux ${old} meuble${s} posé${s}` }, "↻") : null;
     apply?.addEventListener("click", () => host.apply(e));
     return el("div", { class: "flex gap-1" }, put, apply, drop);
   });

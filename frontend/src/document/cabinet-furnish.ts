@@ -11,7 +11,8 @@ import { kitchenPlanIn, kitchenRunOf, withKitchenBuilt } from "./kitchen-floor";
 import { runCabinets } from "./kitchen-plan-add";
 import type { NicheRecipe } from "./niche-recipe";
 import { bodyOrigin, deleteFeatures, findFeature, updateFeature } from "./operations";
-import { featureOfBody, PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontsFeature } from "./types";
+import { featureOfBody, PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontsFeature, type KitchenRunItem } from "./types";
+import type { CatalogEntry } from "./kitchen-catalog";
 import { shelfOf } from "../features/cabinet-parts";
 import { applianceOf, heldUnits, itemEntry, newItem, rowOf, SPACE, SPACE_WALL } from "../features/kitchen-run-items";
 import { capUnitSpans } from "./kitchen-cap";
@@ -46,7 +47,7 @@ function freedFromPlan(doc: CadDocument, c: CabinetFeature): { doc: CadDocument;
   // Its depth, and up in the wall row its height: the room is where the cabinet was, the caisson in it. A surround
   // keeps its width (its sides round the caisson), its height and its fridge's: the plan still makes them (heldUnits).
   const surround = applianceOf(item)?.role === "fridge-surround";
-  const space = { ...newItem(items, wall ? SPACE_WALL : SPACE, surround ? item.width : c.width), id: item.id, depth: c.depth, ...(wall ? { height: c.height } : surround && item.height ? { height: item.height } : {}), ...(surround && item.fridge ? { fridge: item.fridge } : {}), ...(item.own && !item.own.surround ? {} : { from: item.model }) };
+  const space = { ...newItem(items, wall ? SPACE_WALL : SPACE, surround ? item.width : c.width), id: item.id, depth: c.depth, ...(wall ? { height: c.height } : surround && item.height ? { height: item.height } : {}), ...(surround && item.fridge ? { fridge: item.fridge } : {}), ...(item.own && !item.own.surround ? {} : { from: item.model }), ...(item.own?.caisson ? { ownFrom: { id: item.own.id, ...(item.own.version ? { version: item.own.version } : {}) } } : {}) };
   const built = withKitchenBuilt(doc, owner.plan, { runs: { ...plan.runs, [owner.run]: items.map((i) => (i === item ? space : i)) } });
   return typeof built === "string" ? built : { doc: built.doc, plan: owner.plan, run: owner.run, item: item.id };
 }
@@ -155,9 +156,46 @@ export function withCaissonsPlaced(base: CadDocument, planId: string): { doc: Ca
  * deleted with them, their panels and their sketch: nothing is left in the 3D the plan no longer knows.
  */
 export function withRoomsLeft(doc: CadDocument, planId: string, run: string, items: readonly { id: string }[]): CadDocument {
-  const left = (kitchenPlanIn(doc, planId)?.runs?.[run] ?? []).filter((i) => i.furnished && !items.some((x) => x.id === i.id)).map((i) => i.furnished!);
-  const ids = doc.features.filter((f) => left.includes(f.id) || ((f.type === "extrude" || f.type === "niche") && !!f.sketch && left.includes(f.sketch))).map((f) => f.id);
+  return withCaissonsDeleted(doc, (kitchenPlanIn(doc, planId)?.runs?.[run] ?? []).filter((i) => i.furnished && !items.some((x) => x.id === i.id)).map((i) => i.furnished!));
+}
+
+/** The caissons of these sketches deleted, their panels with them. */
+function withCaissonsDeleted(doc: CadDocument, sketches: readonly string[]): CadDocument {
+  const ids = doc.features.filter((f) => sketches.includes(f.id) || ((f.type === "extrude" || f.type === "niche") && !!f.sketch && sketches.includes(f.sketch))).map((f) => f.id);
   return ids.length ? deleteFeatures(doc, ids).next : doc;
+}
+
+/** The rooms of the plans holding a caisson made of `entry` in another version of it: plan by plan. */
+function ownRoomsOld(doc: CadDocument, entry: CatalogEntry): [string, KitchenRunItem[]][] {
+  const old = (i: KitchenRunItem) => !!i.furnished && i.ownFrom?.id === entry.id && (i.ownFrom.version ?? 1) !== (entry.version ?? 1);
+  return doc.features.flatMap((f): [string, KitchenRunItem[]][] => {
+    const rooms = f.type === "sketch" && f.kitchenPlan ? Object.values(f.kitchenPlan.runs ?? {}).flat().filter(old) : [];
+    return rooms.length ? [[f.id, rooms]] : [];
+  });
+}
+
+/** How many caissons made of `entry` (one of « Mes caissons ») are still an earlier version of it. */
+export const ownCaissonsOld = (doc: CadDocument, entry: CatalogEntry): number => ownRoomsOld(doc, entry).reduce((n, [, rooms]) => n + rooms.length, 0);
+
+/**
+ * Every caisson made of `entry` in an earlier version made again as it is now, in its room, at the room's width (« ↻ »):
+ * the old one deleted, what was changed in it by hand with it.
+ */
+export function withOwnCaissonsApplied(base: CadDocument, entry: CatalogEntry): { doc: CadDocument; problems: string[] } | string {
+  let doc = base;
+  const problems: string[] = [];
+  for (const [planId, rooms] of ownRoomsOld(base, entry)) {
+    doc = withCaissonsDeleted(doc, rooms.map((r) => r.furnished!));
+    const plan = kitchenPlanIn(doc, planId);
+    const ids = new Set(rooms.map((r) => r.id));
+    const runs = Object.fromEntries(Object.entries(plan?.runs ?? {}).map(([run, items]) => [run, items.map((i): KitchenRunItem => (ids.has(i.id) ? { id: i.id, model: entry.id, width: i.width, own: entry } : i))]));
+    const built = withKitchenBuilt(doc, planId, { runs });
+    if (typeof built === "string") return built;
+    const placed = withCaissonsPlaced(built.doc, planId);
+    doc = placed.doc;
+    problems.push(...built.problems, ...placed.problems);
+  }
+  return { doc, problems };
 }
 
 /** Every unit the plan made, one after the other, made a caisson of the dressing in its place. */

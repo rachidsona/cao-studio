@@ -3422,8 +3422,11 @@ opération existante.
       nouveau » (`withOwnKept`, `document/kitchen-catalog.ts`).
     - **« ↻ » sur un de ses meubles** : quand des meubles des linéaires ont été posés d'une version plus ancienne, il
       les refait comme lui, dans une seule annulation ; ce qu'on avait réglé sur place sur chacun reste
-      (`withOwnApplied`, `document/kitchen-floor.ts`). Les caissons aménagés (« Mes caissons ») et les meubles posés
-      hors d'un plan de cuisine ne sont pas concernés.
+      (`withOwnApplied`, `document/kitchen-floor.ts`). Sur un de « Mes caissons », il refait entier chaque caisson posé
+      depuis dans un linéaire, à sa place et à sa largeur, l'ancien supprimé avec ce qu'on y avait changé à la main : la
+      place garde lequel de « Mes caissons » elle tient et sa version (`ownFrom`, `withOwnCaissonsApplied`,
+      `document/cabinet-furnish.ts`). Les caissons posés avant cette trace, et les meubles posés hors d'un plan de
+      cuisine, ne sont pas concernés.
     - La liste suit le compte, pour tous les projets (`app/kitchen/my-units.ts`, `persistence/kept-data.ts`).
   - **Isoler et aménager un caisson** : un clic droit sur un caisson de cuisine (ou sur sa porte) propose « Isoler et
     aménager ».
