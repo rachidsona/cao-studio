@@ -299,7 +299,7 @@ export const SMALL = 0.8;
 export const cm = (mm: number) => Number((mm / 10).toFixed(1)).toLocaleString("fr-FR");
 
 /** The size of the labels (mm), to read them at the width and the height the panel gives the face. */
-export const faceFont = (face: Pick<PartitionFace, "length" | "height">) => Math.max(50, face.length / 30, face.height / 22);
+export const faceFont = (face: Pick<PartitionFace, "length" | "height">) => Math.max(36, face.length / 30, face.height / 22);
 
 /**
  * Where the dimension lines lie outside the face, in label sizes: the first chain (each case's width over it, the
