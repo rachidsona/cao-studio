@@ -209,6 +209,16 @@ export const SCREEN: HelpFamily[] = [
         tip: "Seules les cotes visibles s'écrivent (une porte cache le caisson derrière). Une Répartition a ses cotes de plan, affichées d'elles-mêmes pendant que vous y travaillez.",
       },
       {
+        keys: [], selector: "[data-element-dims]", name: "Cotes de l'élément",
+        what: "Cote l'élément choisi dans la 3D comme une mise en plan : sa largeur, sa profondeur et sa hauteur hors tout.",
+        steps: [
+          "Choisissez un élément (un caisson, une Répartition, un meuble du plan…) : une de ses pièces suffit, il est pris entier.",
+          "Cliquez « Cotes de l'élément » : trois lignes de cote fléchées s'écrivent autour de lui, avec leurs lignes d'attache, du côté que vous voyez.",
+          "Choisissez-en plusieurs (Ctrl ou Maj + clic) : chacun a les siennes. Recliquez le bouton pour les effacer.",
+        ],
+        tip: "Les cotes suivent la vue quand elle s'arrête de tourner. Pour les cotes de chaque pièce, prenez « Cotes des pièces », juste au-dessus.",
+      },
+      {
         keys: [], selector: "[data-part-tags]", name: "Repères des pièces",
         what: "Écrit sur chaque pièce la lettre qu'elle porte dans la liste de débit.",
         steps: [

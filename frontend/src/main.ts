@@ -66,6 +66,7 @@ import { bindCabinetDrag } from "./app/cabinet-drag";
 import { bindGroupSlide } from "./app/kitchen/group-slide";
 import { bindKitchenUnits } from "./app/kitchen/kitchen-units";
 import { bindPieceDims } from "./app/piece-dims";
+import { bindElementDims } from "./app/element-dims";
 import { bindSelectWhole } from "./app/select-whole";
 import { bindGridToggle } from "./app/grid-toggle";
 import { bindDisplayToggles } from "./app/display-toggles";
@@ -235,6 +236,7 @@ async function start(): Promise<void> {
   bindGroupSlide(root, viewport, editor);
   bindKitchenUnits(root, viewport, editor);
   bindPieceDims(root, viewport, editor);
+  bindElementDims(root, viewport, editor);
   bindSelectWhole(root, viewport, editor);
   bindGridToggle(root, viewport);
   bindDisplayToggles(root, viewport, editor);

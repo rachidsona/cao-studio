@@ -3788,6 +3788,10 @@ opération existante.
     Répartition élargie ou haussée, une niche retouchée — dans la même annulation (`document/module-follow.ts`, appelé
     par `withSketchExtrusion`). Cliqué, il rouvre ses formules ; changé sans formules, il redevient fixe. « Mes
     modules » garde le programme avec le reste.
+- **Cotes de l'élément** (bouton de la colonne Vue, à côté de « Cotes des pièces ») : l'élément choisi — le meuble
+  entier dont on a choisi une pièce, plusieurs avec Ctrl ou Maj — est coté dans la 3D comme une mise en plan : sa
+  largeur, sa profondeur et sa hauteur hors tout, sur des lignes de cote fléchées avec leurs lignes d'attache, du côté
+  qu'on voit ; elles suivent la vue quand elle s'arrête de tourner. Gardé dans ce navigateur (`app/element-dims.ts`).
 - **Grille** (bouton de la colonne Vue, sous « Cotes des pièces ») : affiche ou cache la grille de la vue 3D ; cachée,
   le dessin s'accroche toujours à son pas. Le choix est gardé dans ce navigateur (`app/grid-toggle.ts`).
 - **Rayons X** et **Affichage** (colonne Vue, sous « Grille ») : les corps translucides d'un clic ;
