@@ -130,5 +130,13 @@ test("un caisson en Répartition pris par lui-même dans la vue : il suit le poi
   await typed.press("Enter");
   await expect.poll(async () => Math.round(Math.abs((await cm()) / unit - room)), { timeout: 20_000 }).toBe(5);
   expect(await page.evaluate(() => document.documentElement.dataset.carrying)).toBeUndefined();
+  // Its width, height and depth written in the bar; the depth clicked and typed (50 cm): the caisson is made to it.
+  const dims = page.locator("[data-cabinet-bar] .cad-driver");
+  await expect(dims).toHaveText([/^L 65/, /^H /, /^P /]);
+  await dims.filter({ hasText: /^P / }).click();
+  const depth = page.locator("[data-cabinet-bar] .cad-driver input");
+  await depth.fill(String(50 * unit));
+  await depth.press("Enter");
+  await expect(dims.filter({ hasText: /^P / })).toHaveText(/^P 50/, { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
