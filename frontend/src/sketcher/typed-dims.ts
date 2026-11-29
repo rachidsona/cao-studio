@@ -15,7 +15,7 @@
 import { solveSketch } from "../constraints/solver";
 import type { SketchConstraint, SketchGeometry } from "../document/sketch";
 import type { DisplayUnit } from "../document/types";
-import { evaluateExpression } from "../measurements/expression";
+import { evaluateExpression, repairBrackets } from "../measurements/expression";
 import { toDisplay, trim } from "../measurements/units";
 import type { Annotation } from "./annotations";
 import { addConstraint, findCurve, pointPos, type Vec2 } from "./edit";
@@ -53,7 +53,7 @@ export class TypedDims {
     if (!typedFields(tool).length || !/^[0-9.,+\-*/()×÷]$/.test(key)) return false;
     // One decimal sign in a number.
     if (/[.,]/.test(key) && /[.,]/.test(/[0-9.,]*$/.exec(this.text)![0])) return true;
-    this.text += key;
+    this.text = key === ")" ? repairBrackets(`${this.text})`) : this.text + key;
     return true;
   }
 

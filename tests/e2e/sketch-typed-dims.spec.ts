@@ -34,6 +34,11 @@ test("un rectangle, une ligne et un cercle tracés en tapant leurs cotes : Tab p
   await expect(page.locator('[data-ref="status-hint"]')).toContainText("tapez la largeur");
   await page.keyboard.type("3");
   await expect(field("w")).toHaveText("3");
+  // The 5 of an AZERTY keyboard without Maj (« ( ») types 5; Retour arrière takes it back.
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "(", code: "Digit5", bubbles: true, cancelable: true })));
+  await expect(field("w")).toHaveText("35");
+  await page.keyboard.press("Backspace");
+  await expect(field("w")).toHaveText("3");
   await page.keyboard.press("Tab");
   await expect(field("w")).toHaveAttribute("data-state", "locked");
   await expect(field("h")).toHaveAttribute("data-state", "active");

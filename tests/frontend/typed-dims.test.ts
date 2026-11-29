@@ -39,6 +39,13 @@ describe("cotes tapées pendant le tracé", () => {
     const other = new TypedDims();
     type(other, "line", "1,5+2,,5");
     expect(other.values("line", "mm")).toEqual({ l: 4 });
+    // AZERTY without Maj: the 5 key's « ( » is typed as 5 (ui/digit-keys.ts); a « ) » after it makes it a bracket again.
+    const azerty = new TypedDims();
+    type(azerty, "rectangle", "58");
+    expect(azerty.values("rectangle", "cm")).toEqual({ w: 580 });
+    const bracket = new TypedDims();
+    type(bracket, "rectangle", "52+8)*2");
+    expect(bracket.values("rectangle", "cm")).toEqual({ w: 200 });
   });
 
   it("rectangle : la largeur tapée, Tab, la hauteur — le pointeur donne le côté", () => {

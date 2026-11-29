@@ -8,6 +8,7 @@ import { openCalculator } from "../ui/calculator";
 import type { Annotation } from "./annotations";
 import { CoordEntry } from "./coord-entry";
 import { typedDigit } from "./edge-offset-tool";
+import { expressionKey } from "../ui/digit-keys";
 import type { Vec2 } from "./edit";
 import type { SketchMode } from "./mode";
 import type { PointerSnap } from "./smart-snap";
@@ -83,8 +84,8 @@ export class ShapeEntry {
     const { mode } = this;
     const tool = mode.tool;
     if (!tool || !tool.anchor(mode.geometry) || !typedFields(tool.name).length) return false;
-    // A digit, or a sign of a calculation: (190+100)/2.
-    const digit = typedDigit(event) ?? (/^[.,+\-*/()×÷]$/.test(event.key) ? event.key : null);
+    // A digit, or a sign of a calculation: (190+100)/2. The 5 of an AZERTY keyboard without Maj (« ( ») types 5; a « ) » after it makes it a bracket again.
+    const digit = expressionKey(event) ?? typedDigit(event);
     if (digit !== null) this.typed.type(tool.name, digit);
     else if (event.key === "Tab") this.typed.next(tool.name, mode.host.unit());
     else if (event.key === "Backspace") {
