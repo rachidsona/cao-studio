@@ -165,3 +165,54 @@ test("un caisson en Répartition pris par lui-même dans la vue : il suit le poi
   await expect(page.locator('[data-room-label="left"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("la barre d'un caisson en Répartition : son nom se tape ; Dupliquer, Cacher, Isoler, Supprimer", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const api = await newProject(page, "zz-test-barre-caisson");
+  await click(page, '[data-ribbon-tab="kitchen"]');
+  await click(page, '[data-workshop="kitchen-plan"]');
+  const tool = page.getByRole("dialog", { name: "Plan de cuisine" });
+  await tool.getByRole("button", { name: "Droite (I)", exact: true }).click();
+  await tool.getByRole("button", { name: "Créer le plan" }).click();
+  await tool.locator('[data-open-run="A"]').click();
+  const add = tool.locator('[data-fold="add"]');
+  if ((await add.getAttribute("aria-expanded")) !== "true") await add.click();
+  await tool.locator("[data-run-as-caissons]").check();
+  await tool.locator('[data-add="base-bas-1-porte-600"]').click();
+  await expect(tool.locator('[data-run-strip="A"] [data-held]')).toHaveCount(1, { timeout: 60_000 });
+  await page.waitForTimeout(2500);
+  await tool.locator("[data-run-close]").click();
+  await page.waitForTimeout(1500);
+  await page.locator('[data-head^="group:"]').filter({ hasText: /Bas 1 porte 600/ }).first().click();
+  const bar = page.locator("[data-cabinet-bar]");
+  // Its name clicked and typed.
+  await bar.locator("[data-cabinet-name]").click();
+  await page.locator("[data-cabinet-rename]").fill("Mon bas");
+  await page.locator("[data-cabinet-rename]").press("Enter");
+  await expect(bar.locator("[data-cabinet-name]")).toHaveText("Mon bas");
+  const folders = page.locator('[data-head^="group:"]').filter({ hasText: /Mon bas/ });
+  await expect(folders).toHaveCount(1);
+  // Duplicated with its inside, just after it.
+  await bar.getByText("⧉ Dupliquer").click();
+  await expect(page.getByText(/« Mon bas » dupliqué juste après lui/).first()).toBeVisible({ timeout: 60_000 });
+  await expect(folders).toHaveCount(2, { timeout: 30_000 });
+  // Isolated, then all shown again.
+  await folders.first().click();
+  await bar.getByText("Isoler", { exact: true }).click();
+  await expect(page.locator("[data-zone-isolated]")).toBeVisible();
+  await page.locator("[data-zone-isolated]").getByRole("button", { name: "Tout montrer" }).click();
+  // Hidden: its pieces among the project's hidden bodies.
+  await folders.first().click();
+  await bar.getByText("Cacher", { exact: true }).click();
+  await page.keyboard.press("Control+s");
+  await expect(page.locator('[data-ref="status-save"]')).toHaveText("Enregistré", { timeout: 30_000 });
+  const hidden = await page.evaluate(async (url) => ((await (await fetch(url, { headers: { Accept: "application/json" } })).json()).document.hiddenBodies ?? []).length, api);
+  expect(hidden).toBeGreaterThan(0);
+  // The copy deleted from its bar: one left.
+  await folders.last().click();
+  await bar.getByText("✕ Supprimer").click();
+  await expect(folders).toHaveCount(1, { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});

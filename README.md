@@ -2950,7 +2950,8 @@ opération existante.
   - **Les caissons en Répartition aussi** (`app/kitchen/held-drag.ts`) : survol relié, place libre tapée (0 : aucune, contre le voisin ; plusieurs choisis ensemble : autour du groupe, qui glisse d'un bloc, `app/kitchen/group-slide.ts`) autour du
     caisson choisi, copier-coller (le meuble dont il est fait, à ses cotes, refait en caisson ; pas son aménagement fait à
     la main), « ✥ » et « ↔ » dans la 3D (sa place dans le linéaire glisse ou s'élargit, le caisson refait), ses cotes L, H (en haut
-    seulement) et P dans la barre du bas de la vue, à cliquer pour les taper (`app/drivers-3d.ts`), « Cacher :
+    seulement) et P dans la barre du bas de la vue, à cliquer pour les taper (`app/drivers-3d.ts`), son nom à cliquer pour le renommer, « ⧉ Dupliquer »
+    (avec son intérieur, juste après lui : `withHeldDuplicated`), « Cacher », « Isoler » et « ✕ Supprimer » dans la même barre, « Cacher :
     Hauts ».
   - **Un meuble poussé le long de son mur** dans la 3D (Pousser, Déplacer, Coller par face) y reste : le linéaire garde la place libre
     qu'il laisse, un « Espace libre » de sa rangée devant lui, hachuré sur la bande et compté dans la place libre

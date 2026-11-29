@@ -9,11 +9,14 @@ import { itemsMoved, unitsMoved } from "./kitchen-moves";
 import { kitchenRuns, kitchenSizes, runGeometry } from "./kitchen-plan-shapes";
 import { kitchenPlanIn, withKitchenBuilt } from "./kitchen-floor";
 import { kitchenFromPlan } from "./kitchen-plan-build";
-import { planItemOf, runCabinets } from "./kitchen-plan-add";
+import { addToKitchenPlan, planItemOf, runCabinets } from "./kitchen-plan-add";
 import { kitchenRoomInfo } from "./kitchen-plan-room";
 import { findFeature, uniqueId, uniqueName } from "./operations";
 import { featureOfBody, type CabinetFeature, type CadDocument, type FrontsFeature, type Vec3 } from "./types";
 import { insertItem, itemEntry, newItem, rowOf, widestRoom } from "../features/kitchen-run-items";
+import { withCaissonsPlaced } from "./cabinet-furnish";
+import { caissonEntry } from "./caisson-spec";
+import { held, withSurroundKept } from "./caisson-unit";
 
 const cm = (mm: number) => `${Number((mm / 10).toFixed(1)).toLocaleString("fr-FR")} cm`;
 
@@ -162,4 +165,21 @@ function freeBeside(doc: CadDocument, c: CabinetFeature): Vec3 | null {
   const out: Vec3 = [0, 0, 0];
   out[axis] = best;
   return out;
+}
+
+/**
+ * A caisson in Répartition of a plan duplicated: the same caisson, its inside, doors and materials with it (one of
+ * « Mes caissons » made of it), put just after it on its run — on another if it has no room for it; the kitchen made again.
+ */
+export function withHeldDuplicated(doc: CadDocument, sketchId: string): { doc: CadDocument; note: string } | string {
+  const at = held(doc, sketchId);
+  if (!at) return "Ce caisson n'est plus sur son linéaire.";
+  const name = at.sketch.name.replace(/^Caisson — /, "").replace(/\s*\([A-Z]+\d+\)$/, "");
+  const made = caissonEntry(doc, sketchId, name);
+  if (typeof made === "string") return made;
+  const added = addToKitchenPlan(doc, withSurroundKept(doc, sketchId, made), { plan: at.planId, run: at.run, item: at.item.id });
+  if (!added) return "Ce caisson n'est plus sur son linéaire.";
+  if (typeof added === "string") return `Pas de place pour une copie de « ${name} » : ${added}`;
+  const placed = withCaissonsPlaced(added.doc, at.planId);
+  return { doc: placed.doc, note: [`« ${name} » dupliqué ${added.run.id === at.run ? "juste après lui" : `sur le ${added.run.label}`}, avec son intérieur.`, ...placed.problems].join(" ") };
 }

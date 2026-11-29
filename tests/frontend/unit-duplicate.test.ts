@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { kitchenPlanIn, withKitchenBuilt, withKitchenPlan } from "../../frontend/src/document/kitchen-floor";
 import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, PART_SEPARATOR, type CabinetFeature, type CadDocument, type FrontsFeature, type KitchenRunItem, type RoomFeature } from "../../frontend/src/document/types";
-import { withCabinetDuplicated } from "../../frontend/src/document/unit-duplicate";
+import { withCabinetDuplicated, withHeldDuplicated } from "../../frontend/src/document/unit-duplicate";
+import { withCaissonsPlaced } from "../../frontend/src/document/cabinet-furnish";
 import { syncKitchenPlans } from "../../frontend/src/document/kitchen-sync";
 import { runCabinets } from "../../frontend/src/document/kitchen-plan-add";
 import { parseDocument } from "../../frontend/src/document/validate";
@@ -137,3 +138,25 @@ describe("dupliquer un meuble de cuisine", () => {
   });
 });
 
+describe("dupliquer un caisson en Répartition", () => {
+  it("le même caisson, avec son intérieur, juste après lui sur son linéaire", () => {
+    const made = withKitchenPlan({ ...createReferencePlate(), features: [] }, { ...KITCHEN_PLAN, model: "I", lengthA: 3000, asCaissons: true });
+    let items: KitchenRunItem[] = [];
+    for (const [model, width] of [["base-bas-1-porte", 450], ["base-bas-3-tiroirs", 600]] as const) items = [...items, newItem(items, model, width)];
+    const built = withKitchenBuilt(made.doc, made.id, { runs: { A: items } });
+    if (typeof built === "string") throw new Error(built);
+    const doc = withCaissonsPlaced(built.doc, made.id).doc;
+    const [first, second] = kitchenPlanIn(doc, made.id)!.runs!.A!;
+    const copy = withHeldDuplicated(doc, first!.furnished!);
+    if (typeof copy === "string") throw new Error(copy);
+    expect(copy.note).toMatch(/dupliqué juste après lui/);
+    const after = kitchenPlanIn(copy.doc, made.id)!.runs!.A!.filter((i) => i.furnished);
+    expect(after).toHaveLength(3);
+    expect(after[0]!.id).toBe(first!.id);
+    expect(after[2]!.id).toBe(second!.id);
+    expect(after[1]!.width).toBe(450);
+    const name = (id: string) => copy.doc.features.find((f) => f.id === id)!.name;
+    expect(name(after[1]!.furnished!)).toMatch(/^Caisson — Bas 1 porte/);
+    expect(() => parseDocument(copy.doc)).not.toThrow();
+  });
+});

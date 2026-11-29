@@ -19,8 +19,10 @@ import { kitchenRunOf } from "../document/kitchen-floor";
 import * as THREE from "three";
 import { keepInRoom, roomKeepOuts, wallBody } from "../document/cabinet-clear";
 import { cabinetAxes, slideCabinet, turnCabinet } from "../document/kitchen-catalog";
-import { bodyOrigin, deleteFeatures, findFeature, updateFeature } from "../document/operations";
-import { withCabinetDuplicated } from "../document/unit-duplicate";
+import { bodyOrigin, deleteFeatures, findFeature, setHidden, updateFeature } from "../document/operations";
+import { withCabinetDuplicated, withHeldDuplicated } from "../document/unit-duplicate";
+import { withCaissonRemoved } from "../document/kitchen-delete-sync";
+import { elementOf, isolateElements } from "./zone-view";
 import { featureOfBody, type CabinetFeature, type CadDocument, type Vec3 } from "../document/types";
 import { clearOf } from "../features/box-clear";
 import { alignBox, middleOfRoom, pulledEdge, roomAlong, type Box } from "../features/smart-align";
@@ -334,8 +336,11 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       g.addEventListener("click", (event) => (event.stopPropagation(), go()));
       return g;
     };
-    const copy = act("⧉ Dupliquer", "Une copie du caisson à côté de lui ; sur un linéaire du Plan de cuisine, juste après lui s'il y a la place (Ctrl + D)", "Dupliquer le caisson", () => duplicate(cabinet.id));
-    const remove = act("✕", "Supprimer le caisson et ses façades ; sur un linéaire, sa place reste libre pour un autre meuble (Suppr)", "Supprimer le caisson", () => void editor.change(deleteFeatures(editor.doc, [cabinet.id]).next));
+    const copy = act("⧉ Dupliquer", "Une copie du caisson à côté de lui ; sur un linéaire du Plan de cuisine, juste après lui s'il y a la place, avec son intérieur (Ctrl + D)", "Dupliquer le caisson", () => (held ? duplicateHeld(held) : duplicate(cabinet.id)));
+    const remove = act("✕ Supprimer", "Supprimer le caisson et ses façades ; sur un linéaire, sa place reste libre pour un autre meuble (Suppr)", "Supprimer le caisson", () => void editor.change(held ? withCaissonRemoved(editor.doc, held.sketch.id) : deleteFeatures(editor.doc, [cabinet.id]).next));
+    const bodies = () => (held ? heldBodies(editor.doc, viewport.displayedBodies, held) : cabinetBodies(editor.doc, viewport.displayedBodies, cabinet.id));
+    const hide = act("Cacher", "Cacher le caisson ; le navigateur (œil) ou « Tout montrer » le remontre", "Cacher le caisson", () => void editor.change(setHidden(editor.doc, [...new Set(bodies().map((b) => bodyOrigin(editor.doc, b)))], true)));
+    const alone = act("Isoler", "Ne montrer que ce caisson ; « Tout montrer » rend le reste", "Isoler le caisson", () => isolateElements(new Set(bodies().map((b) => elementOf(editor.doc, b))), cabinet.name));
     const wide = grip("↔", "Tirez pour changer sa largeur par son bout, l'autre restant en place : il s'arrête contre un voisin ou s'aligne sur lui (Alt : sans aimant, Échap : annuler) ; cliquez pour la taper", "Tirer la largeur du caisson");
     wide.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
@@ -344,7 +349,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       start(cabinet, event, true, held ?? undefined);
     });
     // A unit of a plan always faces the room: no turning it (the plan would make it again unturned).
-    bar.grips.replaceChildren(...(held ? [slide, wide] : kitchenRunOf(editor.doc, cabinet.id) ? [slide, wide, copy, remove] : [slide, wide, turn, copy, remove]));
+    bar.grips.replaceChildren(...(held || kitchenRunOf(editor.doc, cabinet.id) ? [slide, wide, copy, hide, alone, remove] : [slide, wide, turn, copy, hide, alone, remove]));
     bar.refresh();
     slider = slide;
     widener = wide;
@@ -461,6 +466,12 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
   });
   bindOpenHand(viewport, () => (current && !drag && !root.dataset.tool && root.dataset.mode === "model" ? (current.held ? heldBodies(editor.doc, viewport.displayedBodies, current.held) : cabinetBodies(editor.doc, viewport.displayedBodies, current.cabinet.id)) : []));
 
+  const duplicateHeld = (held: Held) => {
+    const made = withHeldDuplicated(editor.doc, held.sketch.id);
+    if (typeof made === "string") return editor.notify(made, "error");
+    void editor.change(made.doc);
+    editor.notify(made.note, "success");
+  };
   const duplicate = (id: string) => {
     const made = withCabinetDuplicated(editor.doc, id);
     if (typeof made === "string") return editor.notify(made, "error");

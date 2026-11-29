@@ -9,7 +9,7 @@
  */
 import { cabinetKeptClear } from "../document/cabinet-clear";
 import { applyExpressions } from "../document/expressions";
-import { bodyOrigin, updateFeature } from "../document/operations";
+import { bodyOrigin, findFeature, updateFeature } from "../document/operations";
 import { featureOfBody, type CabinetFeature } from "../document/types";
 import { cabinetProblem } from "../features/cabinet-parts";
 import { formatLength, fromDisplay, toDisplay } from "../measurements/units";
@@ -18,6 +18,7 @@ import { caissonSizes, held as heldAt, withCaissonSized } from "../document/cais
 import type { CadDocument } from "../document/types";
 import { SPACE_WALL } from "../features/kitchen-run-items";
 import { cabinetBar } from "./cabinet-bar";
+import { askName } from "./door-menu";
 import type { Editor } from "./editor";
 import { heldWidened, selectedHeld, type Held } from "./kitchen/held-drag";
 
@@ -43,9 +44,25 @@ export function selectedCabinet(editor: Pick<Editor, "doc" | "picked">): Cabinet
 export function bindDrivers(root: HTMLElement, viewport: Viewport, editor: Editor): void {
   const bar = cabinetBar(viewport);
   let shown = "";
+  // Its name clicked: typed again (the cabinet, or the sketch of a caisson in Répartition), one undo.
+  let named: string | null = null;
+  bar.name.title = "Cliquez pour le renommer";
+  bar.name.style.cursor = "pointer";
+  bar.name.dataset.cabinetName = "";
+  bar.name.addEventListener("click", () => {
+    const id = named;
+    const now = id ? findFeature(editor.doc, id)?.name : undefined;
+    if (!id || now === undefined) return;
+    const { left, top } = bar.name.getBoundingClientRect();
+    askName(left, top - 40, now, (name) => {
+      const typed = name.trim();
+      if (typed && typed !== now) void editor.change(updateFeature(editor.doc, id, (f) => ({ ...f, name: typed })));
+    }, { label: "Nom du caisson", attr: "data-cabinet-rename" });
+  });
   const clear = () => {
     bar.dims.replaceChildren();
     bar.name.textContent = "";
+    named = null;
     bar.refresh();
     shown = "";
   };
@@ -136,6 +153,7 @@ export function bindDrivers(root: HTMLElement, viewport: Viewport, editor: Edito
     if (key === shown && !force) return;
     clear();
     shown = key;
+    named = held ? held.sketch.id : cabinet!.id;
     if (held) heldLabels(held);
     else {
       bar.name.textContent = cabinet!.name;
