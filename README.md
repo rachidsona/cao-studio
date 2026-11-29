@@ -2841,7 +2841,9 @@ opération existante.
     (ou Suppr) l'enlève de ce meuble seul (`capSkip` du plan, `capUnitSpans`), « Remettre les caissons de casquette » les
     remet tous ; **clic droit › Modifier** sur un caisson de casquette le change en caisson en Répartition à sa place
     (le plan ne le refait plus : `capSkip`, `capUnitOf`) et ouvre son panneau — cases, portes, étagères, niches comme les
-    autres caissons ; il reste alors où il est, sans suivre le meuble haut dessous ; sous un
+    autres caissons ; il reste alors où il est, sans suivre le meuble haut dessous — choisi dans la 3D, sa barre du bas
+    a son nom, ses cotes L, H, P (un clic ouvre sa Répartition), « Cacher », « Isoler », « ✕ Supprimer »
+    (`app/loose-caisson-bar.ts`) ; sous un
     plafond trop bas, pas de caisson là et un mot (`capUnits`). Un « Panneau entre hauts et caissons » (0 : aucun ; 1,8 cm
     pour un panneau de finition, jusqu'à 5) se pose sous chaque caisson, de sa largeur, du mur au nu de sa porte, pris sur
     sa hauteur : le haut des caissons et des colonnes ne bouge pas ; sur la bande, ce panneau choisit la casquette, son

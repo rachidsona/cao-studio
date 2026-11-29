@@ -6,6 +6,7 @@ import { KITCHEN_PLAN } from "../../frontend/src/document/kitchen-plan-shapes";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type KitchenRunItem } from "../../frontend/src/document/types";
 import { partitionOf } from "../../frontend/src/document/caisson-follow";
 import { newItem } from "../../frontend/src/features/kitchen-run-items";
+import { selectedHeld, selectedLoose } from "../../frontend/src/app/kitchen/held-drag";
 
 describe("casquette en caisson de Répartition", () => {
   it("le caisson de casquette devient un caisson en Répartition à sa place ; le plan ne le refait plus, les autres restent", () => {
@@ -28,6 +29,10 @@ describe("casquette en caisson de Répartition", () => {
     expect(sketch.type === "sketch" && sketch.hidden).toBe(true);
     const record = sketch.type === "sketch" ? partitionOf(sketch) : undefined;
     expect(record?.step.input).toMatchObject({ length: cap.width, height: cap.height });
+    // Chosen in the 3D: a caisson alone (no plan holds its room), with its bar of its own.
+    const panel = done.doc.features.find((f) => f.type === "extrude" && f.sketch === done.sketch)!.id;
+    expect(selectedLoose(done.doc, [panel])?.id).toBe(done.sketch);
+    expect(selectedHeld(done.doc, [panel])).toBeNull();
     // Not a casquette: unchanged path (no plan cap involved).
     expect(capUnitOf(built.doc, { ...cap, id: "nope" } as CabinetFeature)).toBeNull();
   });

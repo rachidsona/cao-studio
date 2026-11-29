@@ -9,6 +9,7 @@ import { kitchenFromPlan } from "../../document/kitchen-plan-build";
 import { kitchenRoomInfo } from "../../document/kitchen-plan-room";
 import { absorbed, pushedOut } from "../../features/kitchen-run-absorb";
 import { bodyOrigin, findFeature, updateFeature } from "../../document/operations";
+import { isPartition } from "../../sketcher/partition-history";
 import { featureOfBody, type CabinetFeature, type CadDocument, type SketchFeature, type Vec3 } from "../../document/types";
 
 /** What a caisson furnished by hand may be made to (mm), as on the strip (kitchen-strip-edit.ts). */
@@ -37,6 +38,18 @@ export function selectedHelds(doc: CadDocument, bodies: readonly string[]): Held
   if (!all.length || all.some((h) => !h)) return null;
   const held = all as Held[];
   return held.every((h) => h.plan === held[0]!.plan && h.run === held[0]!.run) ? held : null;
+}
+
+/**
+ * A caisson in Répartition standing alone (« Caisson — … », made of a cabinet: none of a plan holds its room — a
+ * casquette made one, a cabinet isolated and furnished) all the bodies chosen are pieces of, or null.
+ */
+export function selectedLoose(doc: CadDocument, bodies: readonly string[]): SketchFeature | null {
+  const ids = new Set(bodies.map((b) => sketchOf(doc, b) ?? ""));
+  const id = ids.size === 1 ? [...ids][0]! : "";
+  const sketch = id ? findFeature(doc, id) : undefined;
+  if (sketch?.type !== "sketch" || !sketch.name.startsWith("Caisson —") || !(sketch.offsets ?? []).some(isPartition) || heldOf(doc, id)) return null;
+  return sketch;
 }
 
 /** The caisson in Répartition of a plan on this sketch, or null. */

@@ -15,12 +15,13 @@ import { cabinetProblem } from "../features/cabinet-parts";
 import { formatLength, fromDisplay, toDisplay } from "../measurements/units";
 import type { Viewport } from "../viewport/viewport";
 import { caissonSizes, held as heldAt, withCaissonSized } from "../document/caisson-unit";
-import type { CadDocument } from "../document/types";
+import type { CadDocument, SketchFeature } from "../document/types";
 import { SPACE_WALL } from "../features/kitchen-run-items";
 import { cabinetBar } from "./cabinet-bar";
 import { askName } from "./door-menu";
 import type { Editor } from "./editor";
-import { heldWidened, selectedHeld, type Held } from "./kitchen/held-drag";
+import { heldWidened, selectedHeld, selectedLoose, type Held } from "./kitchen/held-drag";
+import { partitionOf } from "../document/caisson-follow";
 
 type Key = "width" | "height" | "depth" | "shelves";
 const LABELS: Record<Key, string> = { width: "L", height: "H", depth: "P", shelves: "Étagères" };
@@ -147,6 +148,8 @@ export function bindDrivers(root: HTMLElement, viewport: Viewport, editor: Edito
   const show = (force = false) => {
     const cabinet = root.dataset.tool ? null : selectedCabinet(editor);
     const held = cabinet || root.dataset.tool ? null : selectedHeld(editor.doc, editor.picked.selection.bodies);
+    const loose = cabinet || held || root.dataset.tool ? null : selectedLoose(editor.doc, editor.picked.selection.bodies);
+    if (loose) return looseLabels(loose);
     if (!cabinet && !held) return clear();
     const sizes = held ? caissonSizes(editor.doc, held.sketch.id) : null;
     const key = (cabinet ? JSON.stringify(cabinet) : `${held!.sketch.id}|${held!.sketch.name}|${held!.width}|${sizes?.height}|${sizes?.depth}`) + editor.unit;
@@ -158,6 +161,25 @@ export function bindDrivers(root: HTMLElement, viewport: Viewport, editor: Edito
     else {
       bar.name.textContent = cabinet!.name;
       for (const k of ["width", "height", "depth", "shelves"] as const) label(LABELS[k], cabinet![k], k === "shelves", (v) => set(cabinet!, k, v));
+    }
+    bar.refresh();
+  };
+
+  /** A caisson in Répartition alone: its name, its width, height and depth — a click opens its Répartition, where they are set. */
+  const looseLabels = (sketch: SketchFeature) => {
+    const record = partitionOf(sketch);
+    const sizes = caissonSizes(editor.doc, sketch.id);
+    const key = `loose|${sketch.id}|${sketch.name}|${record?.step.input.length}|${sizes?.height}|${sizes?.depth}|${editor.unit}`;
+    if (key === shown || !record || !sizes) return;
+    clear();
+    shown = key;
+    named = sketch.id;
+    bar.name.textContent = sketch.name;
+    for (const [name, value] of [["L", record.step.input.length], ["H", sizes.height], ["P", sizes.depth]] as const) {
+      label(name, value, false);
+      const span = bar.dims.lastElementChild as HTMLElement;
+      span.title = "Cliquez pour régler ses cotes dans sa Répartition";
+      span.addEventListener("click", () => editor.sketches.editOffset(sketch.id, record.id));
     }
     bar.refresh();
   };

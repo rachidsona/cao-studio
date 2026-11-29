@@ -64,6 +64,7 @@ import { bindReplace } from "./app/replace-panel";
 import { bindDrivers } from "./app/drivers-3d";
 import { bindCabinetDrag } from "./app/cabinet-drag";
 import { bindGroupSlide } from "./app/kitchen/group-slide";
+import { bindLooseBar } from "./app/loose-caisson-bar";
 import { bindKitchenUnits } from "./app/kitchen/kitchen-units";
 import { bindPieceDims } from "./app/piece-dims";
 import { bindElementDims } from "./app/element-dims";
@@ -234,6 +235,7 @@ async function start(): Promise<void> {
   bindDrivers(root, viewport, editor);
   bindCabinetDrag(root, viewport, editor);
   bindGroupSlide(root, viewport, editor);
+  bindLooseBar(root, viewport, editor);
   bindKitchenUnits(root, viewport, editor);
   bindPieceDims(root, viewport, editor);
   bindElementDims(root, viewport, editor);
