@@ -215,7 +215,8 @@ export function bindToolColumns(root: HTMLElement): void {
     fold.addEventListener("click", () => save(toggleFold(state, index)));
     const head = el("div", { class: "flex w-full shrink-0 flex-col items-center border-b border-gray-100 pb-0.5 dark:border-gray-800" }, fold, nameOf(index));
     const section = el("section", {
-      class: "flex w-12 shrink-0 flex-col items-center border-r border-gray-100 last:border-r-0 dark:border-gray-800",
+      // A little room between the column's lines and its cards' (56 px for cards of 46).
+      class: "flex w-14 shrink-0 flex-col items-center border-r border-gray-100 last:border-r-0 dark:border-gray-800",
       "aria-label": name,
       "data-tool-column": String(index),
     }, head);
