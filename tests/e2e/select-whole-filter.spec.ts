@@ -45,5 +45,9 @@ test("« Meuble entier » : un clic sur une pièce prend tout le caisson ; « Co
   expect(await count()).toBeLessThanOrEqual(1);
   await click(page, '[data-select-filter="whole"]');
   await expect(page.locator('[data-select-filter="whole"]')).toHaveAttribute("aria-pressed", "true");
+  // Clicked again: off, back to « Auto ».
+  await click(page, '[data-select-filter="whole"]');
+  await expect(page.locator('[data-select-filter="whole"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator('[data-select-filter="auto"]')).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });

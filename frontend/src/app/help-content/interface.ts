@@ -155,7 +155,7 @@ export const SCREEN: HelpFamily[] = [
           "« Auto » : un clic prend l'arête si le pointeur est dessus, sinon l'esquisse ou la face.",
           "« Faces », « Arêtes » ou « Points » : un clic ne prend que ce type, sur les corps comme sur les esquisses.",
           "« Corps » : un clic prend le corps ou l'esquisse en entier, et plusieurs à la fois.",
-          "« Meuble entier » : un clic sur une pièce (une porte, un côté, une étagère) prend tout le meuble — le caisson et ses façades, la Répartition avec ses panneaux et ses portes, l'appareil. Sans ce filtre, un double-clic fait de même.",
+          "« Meuble entier » : un clic sur une pièce (une porte, un côté, une étagère) prend tout le meuble — le caisson et ses façades, la Répartition avec ses panneaux et ses portes, l'appareil. Recliquez « Meuble entier » pour l'éteindre (retour à « Auto »). Sans ce filtre, un double-clic fait de même.",
         ],
         tip: "Changer de filtre vide la sélection. Le choix est retenu.",
       },

@@ -1,6 +1,7 @@
 /**
  * Selection filter of the 3D model toolbar (Auto / Faces / Arêtes / Points / Corps / Meuble entier):
- * what a click selects. « Meuble entier » picks bodies, then the whole unit of the one clicked (app/select-whole.ts). The choice is remembered per browser. The "Fenêtre" button
+ * what a click selects. « Meuble entier » picks bodies, then the whole unit of the one clicked (app/select-whole.ts); clicked
+ * again, it is off (« Auto »). The choice is remembered per browser. The "Fenêtre" button
  * makes a drag draw a selection window instead of turning the view.
  */
 import type { SelectionFilter, Viewport } from "../viewport/viewport";
@@ -37,8 +38,10 @@ export function bindSelectionFilter(root: HTMLElement, viewport: Viewport): void
       return;
     }
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-select-filter]");
-    const filter = button?.dataset.selectFilter;
-    if (!filter || !FILTERS.has(filter)) return;
+    const clicked = button?.dataset.selectFilter;
+    if (!clicked || !FILTERS.has(clicked)) return;
+    // « Meuble entier » clicked again: off, back to « Auto ».
+    const filter = clicked === "whole" && current === "whole" ? "auto" : clicked;
     // A different filter starts a fresh selection (faces and bodies are not mixed).
     if (filter !== current) viewport.clearSelection();
     apply(filter as Filter);
