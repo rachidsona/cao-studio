@@ -21,7 +21,7 @@ function standardOk(s: unknown): boolean {
   if (!isObject(s) || typeof s.id !== "string" || typeof s.name !== "string") return false;
   if (!["thickness", "backThickness", "frontGap", "frontThickness", "band", "bandTrim", "jointSpacing"].every((k) => isFiniteNumber(s[k]))) return false;
   if ((s.plinth !== undefined && !isFiniteNumber(s.plinth)) || (s.autoJoints !== undefined && typeof s.autoJoints !== "boolean")) return false;
-  if (!["none", "applied", "inset"].includes(s.back as string) || !["sides-through", "top-bottom-through"].includes(s.construction as string)) return false;
+  if (!["none", "applied", "inset"].includes(s.back as string) || !["sides-through", "top-bottom-through", "sides-to-bottom"].includes(s.construction as string)) return false;
   if (!["overlay", "inset"].includes(s.frontMount as string) || !["confirmat", "dowel", "minifix"].includes(s.joint as string)) return false;
   return ["carcass", "fronts", "backs"].every((k) => s[k] === undefined || typeof s[k] === "string");
 }
@@ -178,7 +178,7 @@ function checkFeature(feature: Json, where: string, errors: string[]): void {
       if (!isVec3(feature.origin)) errors.push(`${where} : position du caisson invalide.`);
       checkNumbers(feature, ["width", "height", "depth", "thickness", "backThickness", "shelves", "plinth"], where, errors);
       if (!["none", "applied", "inset"].includes(feature.back as string)) errors.push(`${where} : type de fond invalide.`);
-      if (!["sides-through", "top-bottom-through"].includes(feature.construction as string)) errors.push(`${where} : construction du caisson invalide.`);
+      if (!["sides-through", "top-bottom-through", "sides-to-bottom"].includes(feature.construction as string)) errors.push(`${where} : construction du caisson invalide.`);
       if (feature.top !== undefined && !["panel", "rails"].includes(feature.top as string)) errors.push(`${where} : haut du caisson invalide.`); if (feature.open !== undefined && feature.open !== "left" && feature.open !== "right") errors.push(`${where} : côté ouvert inconnu.`); if (feature.railFront !== undefined && feature.railFront !== "edge") errors.push(`${where} : traverse avant invalide.`);
       if (feature.rotation !== undefined && ![0, 90, 180, 270].includes(feature.rotation as number)) errors.push(`${where} : orientation du caisson invalide (0, 90, 180 ou 270°).`);
       if (feature.standard !== undefined && typeof feature.standard !== "string") errors.push(`${where} : standard de construction invalide.`);

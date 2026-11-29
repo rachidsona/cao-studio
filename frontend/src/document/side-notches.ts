@@ -18,8 +18,8 @@ export function sideNotches(doc: CadDocument, bodyId: string): CabinetNotch[] {
   const cabinet = findFeature(doc, featureOfBody(origin));
   const index = Number(origin.split(PART_SEPARATOR)[1]);
   if (cabinet?.type !== "cabinet" || !SIDES.has(index)) return [];
-  // The sides start on the floor (sides through), else on the bottom board.
-  const bottom = cabinet.construction === "sides-through" ? 0 : cabinet.plinth + cabinet.thickness;
+  // The sides start on the floor (sides through), under the bottom board (on feet), else on it.
+  const bottom = cabinet.construction === "sides-through" ? 0 : cabinet.construction === "sides-to-bottom" ? cabinet.plinth : cabinet.plinth + cabinet.thickness;
   return doc.features
     .flatMap((f) => (f.type === "fronts" && f.cabinet === cabinet.id ? gorgeNotches(f, cabinet) : []))
     .map((n) => ({ z0: n.z0 - bottom, z1: n.z1 - bottom, depth: n.depth }))

@@ -577,8 +577,11 @@ export interface CabinetFeature extends FeatureBase {
   plinth: number;
   /** Upright boards between the bottom and the top, evenly spaced (missing: none); the shelves are cut bay by bay. */
   dividers?: number;
-  /** Sides run full height, or top and bottom run full width. */
-  construction: "sides-through" | "top-bottom-through";
+  /**
+   * Sides run full height, down to the floor; or top and bottom run full width; or the sides stop under the bottom (a
+   * caisson on feet: its feet put by the Finitions tool, « Pieds réglables »).
+   */
+  construction: "sides-through" | "top-bottom-through" | "sides-to-bottom";
   /** What closes its top: a full board (missing), or two rails, in front and at the back, under a sink. */
   top?: "panel" | "rails";
   /** The rails' width when the top is two rails (mm): 100 when missing. */

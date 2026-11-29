@@ -1016,8 +1016,9 @@ opération existante.
     suivant de la séance.
   - *Largeur, hauteur, profondeur, épaisseur* ; *socle* (le dessous est relevé, les côtés descendent au sol) ;
     *étagères* (0 à 10, réparties également) ; *fond* vissé derrière (taille extérieure, le caisson est moins
-    profond d'autant), encastré entre les côtés, ou sans fond ; *construction* côtés toute hauteur ou dessus et
-    dessous toute largeur. Les pièces ne partagent jamais de matière.
+    profond d'autant), encastré entre les côtés, ou sans fond ; *construction* côtés toute hauteur (jusqu'au sol),
+    dessus et dessous toute largeur, ou côtés jusqu'au dessous (sur pieds : les côtés s'arrêtent sous le dessous, ses
+    pieds posés ensuite par Finitions › « Pieds réglables »). Les pièces ne partagent jamais de matière.
   - *Ép. des côtés* et *Ép. des étagères* : les deux côtés et les étagères à leur propre épaisseur (une niche à côtés
     de 30 mm, des étagères de 25 mm), l'épaisseur du caisson restant celle du dessus, du dessous et des cloisons ; le
     dessus, le dessous, le fond encastré, les étagères, les façades encastrées et les coulisses des tiroirs se mettent

@@ -60,12 +60,13 @@ export function cabinetParts(f: CabinetFeature): CabinetPart[] {
   // A screwed-on back makes the whole carcass shallower; an inset one only the boards in front of it.
   const sideDepth = f.back === "applied" ? D - bt : D;
   const boardDepth = D - bt;
-  const sidesThrough = f.construction === "sides-through";
+  // On feet (« sides-to-bottom »): the sides as through, from under the bottom rather than from the floor.
+  const sidesThrough = f.construction !== "top-bottom-through";
   const parts: CabinetPart[] = [];
   const box = (name: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
     parts.push({ name, from: [ox + x0, oy + y0, oz + z0], to: [ox + x1, oy + y1, oz + z1] });
 
-  const [sz0, sz1] = sidesThrough ? [0, H] : [p + t, H - t];
+  const [sz0, sz1] = f.construction === "sides-to-bottom" ? [p, H] : sidesThrough ? [0, H] : [p + t, H - t];
   // A side left open for a door (`open`): no board there, the top and the bottom run out to its edge.
   if (f.open !== "left") box("Côté gauche", 0, ts, 0, sideDepth, sz0, sz1);
   if (f.open !== "right") box("Côté droit", W - ts, W, 0, sideDepth, sz0, sz1);
