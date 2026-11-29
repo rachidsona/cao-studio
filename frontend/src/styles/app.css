@@ -586,11 +586,8 @@
   .cad-pill-dim {
     @apply inline-flex min-h-5 cursor-pointer items-center justify-center rounded-full border border-dimension bg-white px-2 font-mono text-2xs leading-none font-semibold whitespace-nowrap text-dimension shadow-sm hover:bg-orange-50;
   }
-  /* The cards of the panels (ui/fold.ts: « Meuble choisi », « Place libre », « Ajouter des meubles »…): framed in green,
-     #63df0f; their titles darker on a light panel, to stay readable. */
-  [data-fold-section] {
-    border: 2px solid #63df0f !important;
-  }
+  /* The titles of the cards of the panels (ui/fold.ts: « Meuble choisi », « Place libre », « Ajouter des meubles »…) in
+     green, #63df0f, their frames as usual; darker on a light panel, to stay readable. */
   [data-fold-section] > [data-fold] {
     @apply !text-[#2f7d05] dark:!text-[#63df0f];
   }
