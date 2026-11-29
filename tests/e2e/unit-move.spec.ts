@@ -1,0 +1,113 @@
+/** Déplacer un caisson en Répartition dans la 3D : place libre écrite et tapée, flèches du clavier, échange avec un voisin par le glisser. */
+import { expect, test, type Page } from "@playwright/test";
+import { newProject } from "./helpers";
+
+const click = (page: Page, selector: string) => page.evaluate((s) => document.querySelector<HTMLElement>(s)?.click(), selector);
+
+test("caissons en Répartition : la place libre dans la 3D, tapée ; les flèches ; l'échange au glisser", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await newProject(page, "zz-test-deplacer-caisson");
+  await click(page, '[data-ribbon-tab="kitchen"]');
+  await click(page, '[data-workshop="kitchen-plan"]');
+  const tool = page.getByRole("dialog", { name: "Plan de cuisine" });
+  await tool.getByRole("button", { name: "Droite (I)", exact: true }).click();
+  await tool.getByRole("button", { name: "Créer le plan" }).click();
+  await tool.locator('[data-open-run="A"]').click();
+  const add = tool.locator('[data-fold="add"]');
+  if ((await add.getAttribute("aria-expanded")) !== "true") await add.click();
+  await tool.locator("[data-run-as-caissons]").check();
+  await tool.locator('[data-add="base-bas-1-porte-600"]').click();
+  await tool.locator('[data-add="base-bas-1-porte-400"]').click();
+  const strip = tool.locator('[data-run-strip="A"]');
+  const held = strip.locator("[data-held]");
+  await expect(held).toHaveCount(2, { timeout: 60_000 });
+  await page.waitForTimeout(2500);
+  await tool.locator("[data-run-close]").click();
+  await page.waitForTimeout(1500);
+  const order = async () => (await held.evaluateAll((all) => all.map((g) => g.getAttribute("data-held"))));
+
+  // The second caisson (40) chosen in the 3D, by its folder in the navigator.
+  const folder = page.locator('[data-head^="group:"]').filter({ hasText: /Bas 1 porte 400/ }).first();
+  await folder.click();
+  const right = page.locator('[data-room-label="right"]');
+  await expect(right).toBeVisible({ timeout: 20_000 });
+  const cm = async () => Number((await right.textContent())!.replace(/[^\d,.]/g, "").replace(",", "."));
+  const unit = (await right.textContent())!.includes("mm") ? 10 : 1;
+  const before = (await cm()) / unit;
+  expect(before).toBeGreaterThan(100);
+  // Typed: 50 left on its right, it slides that far.
+  await right.click();
+  const typed = page.locator("[data-room-typed]");
+  await typed.fill(String(50 * unit));
+  await typed.press("Enter");
+  await expect.poll(async () => Math.round((await cm()) / unit), { timeout: 20_000 }).toBe(50);
+  // The arrow (Maj: 10 cm), the way it points on the screen: the room on the right changes by 10.
+  await page.locator("canvas.cad-view").hover();
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect.poll(async () => Math.abs(Math.round((await cm()) / unit) - 50), { timeout: 20_000 }).toBe(10);
+
+  // Its grip dragged to the left, over the other caisson: « Échanger », let go, their places swapped.
+  const first = await order();
+  const bar = page.locator("[data-cabinet-bar]");
+  const box = (await bar.getByText(/✥/).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  let swapping = false;
+  for (let dx = 10; dx < 900 && !swapping; dx += 10) {
+    await page.mouse.move(box.x + box.width / 2 - dx, box.y + box.height / 2);
+    swapping = /Échanger/.test((await bar.textContent()) ?? "");
+    if (!swapping) {
+      await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2);
+      swapping = /Échanger/.test((await bar.textContent()) ?? "");
+    }
+  }
+  expect(swapping).toBe(true);
+  await page.mouse.up();
+  await page.waitForTimeout(3000);
+  await click(page, '[data-workshop="kitchen-plan"]');
+  await tool.locator('[data-open-run="A"]').click();
+  await expect.poll(order, { timeout: 30_000 }).toEqual([...first].reverse());
+  expect(errors).toEqual([]);
+});
+
+test("un caisson en Répartition pris par lui-même dans la vue : il suit le pointeur, posé au lâcher", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await newProject(page, "zz-test-prendre-caisson");
+  await click(page, '[data-ribbon-tab="kitchen"]');
+  await click(page, '[data-workshop="kitchen-plan"]');
+  const tool = page.getByRole("dialog", { name: "Plan de cuisine" });
+  await tool.getByRole("button", { name: "Droite (I)", exact: true }).click();
+  await tool.getByRole("button", { name: "Créer le plan" }).click();
+  await tool.locator('[data-open-run="A"]').click();
+  const add = tool.locator('[data-fold="add"]');
+  if ((await add.getAttribute("aria-expanded")) !== "true") await add.click();
+  await tool.locator("[data-run-as-caissons]").check();
+  await tool.locator('[data-add="base-bas-1-porte-600"]').click();
+  await expect(tool.locator('[data-run-strip="A"] [data-held]')).toHaveCount(1, { timeout: 60_000 });
+  await page.waitForTimeout(2500);
+  await tool.locator("[data-run-close]").click();
+  await page.waitForTimeout(1500);
+  await page.locator('[data-head^="group:"]').filter({ hasText: /Bas 1 porte 600/ }).first().click();
+  const right = page.locator('[data-room-label="right"]');
+  await expect(right).toBeVisible({ timeout: 20_000 });
+  const start = await right.textContent();
+  // Pressed on the caisson (just left of the room written on its right), carried 40 px to the right, let go.
+  let moved = false;
+  for (let k = 2; k < 30 && !moved; k++) {
+    const label = (await right.boundingBox())!;
+    const x = label.x - k * 15, y = label.y + label.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 20, y);
+    await page.mouse.move(x + 40, y);
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    moved = (await right.textContent()) !== start;
+  }
+  expect(moved).toBe(true);
+  expect(errors).toEqual([]);
+});

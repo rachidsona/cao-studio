@@ -8,6 +8,10 @@
  * un coin qu'on clique ensuite (app/cabinet-stick.ts). « ↔ » se tire pour changer sa largeur par son bout, l'autre restant en place. « ↻ » le tourne d'un quart de tour sur place. « ⧉ Dupliquer »
  * (Ctrl + D) en met une copie à côté — sur son linéaire quand le Plan de cuisine l'a fait
  * (document/unit-duplicate.ts) — et « ✕ » le supprime avec ses façades.
+ * Le caisson choisi se prend aussi par lui-même dans la vue (il suit le pointeur passé quelques pixels) ; la place
+ * libre de chaque côté est écrite dans la 3D, en direct, et se tape d'un clic (kitchen/room-labels.ts) ; les flèches le
+ * poussent de 1 cm (Maj : 10 cm), un double-clic sur un côté le colle à ce qui est là. Un meuble d'un plan lâché sur un
+ * autre l'échange, avec Ctrl s'insère, au-delà d'un angle passe au mur d'à côté (kitchen/unit-drop.ts).
  * Le document ne change qu'au lâcher, une annulation ; Échap rend le caisson à sa place. Rien ne s'affiche pendant un
  * outil.
  */
@@ -23,7 +27,11 @@ import { alignBox, middleOfRoom, pulledEdge, roomAlong, type Box } from "../feat
 import { cabinetKeptClear } from "../document/cabinet-clear";
 import { cabinetProblem } from "../features/cabinet-parts";
 import { heldAsCabinet, heldBodies, heldSlid, heldWidened, selectedHeld, type Held } from "./kitchen/held-drag";
-import { formatLength } from "../measurements/units";
+import { formatLength, fromDisplay, parseNumber, toDisplay, trim } from "../measurements/units";
+import { askName } from "./door-menu";
+import { RoomLabels } from "./kitchen/room-labels";
+import { dropMode, dropText, unitOfDrag, withDrop, type DropMode } from "./kitchen/unit-drop";
+import type { PlanItem } from "../document/kitchen-plan-add";
 import { SnapGuides } from "../viewport/snap-guides";
 import type { Viewport } from "../viewport/viewport";
 import { cabinetBar } from "./cabinet-bar";
@@ -63,6 +71,9 @@ interface Drag {
   screen: [number, number];
   /** From the pointer to the middle of the cabinet's top, on the screen. */
   offset: [number, number];
+  /** A unit of a kitchen plan: let go on another, between two (Ctrl) or past a corner, the plan does it (kitchen/unit-drop.ts). */
+  unit: PlanItem | null;
+  mode: DropMode | null;
 }
 
 export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: Editor): void {
@@ -74,6 +85,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
   let slider: HTMLElement | null = null;
   /** The grip that pulls its width (it says the width while pulled). */
   let widener: HTMLElement | null = null;
+  const labels = new RoomLabels(viewport);
 
   const clear = () => {
     bar.grips.replaceChildren();
@@ -112,6 +124,17 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (!p) return;
     if (drag.width !== undefined) return pull(drag, p, event.altKey);
     let delta: Vec3 = [p[0] - drag.from[0], p[1] - drag.from[1], 0];
+    // Over another unit of its wall, between two with Ctrl, past a corner: shown where the pointer is, done when let go.
+    const raw = along(drag, delta);
+    drag.mode = drag.unit && !event.altKey ? dropMode(editor.doc, drag.unit, [(drag.box[0][0] + drag.box[1][0]) / 2 + raw[0], (drag.box[0][1] + drag.box[1][1]) / 2 + raw[1], 0], event.ctrlKey || event.metaKey) : null;
+    if (drag.mode) {
+      drag.delta = raw;
+      pose(drag, raw);
+      guides.clear();
+      labels.hide();
+      if (slider) slider.textContent = dropText(drag.mode);
+      return;
+    }
     const free = event.shiftKey && !drag.held && !kitchenRunOf(editor.doc, drag.cabinet.id);
     // Along its wall (its width), unless Maj frees it on the floor (a unit or a caisson of a plan: along its wall only, the plan keeps no other place).
     if (!free) {
@@ -138,6 +161,28 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     const [lo, hi] = free ? [-Infinity, Infinity] : roomAlong(drag.box, drag.others, delta, axes[0]!);
     const sides = [drag.box[0][axes[0]!]! + delta[axes[0]!]! - lo, hi - drag.box[1][axes[0]!]! - delta[axes[0]!]!].filter(Number.isFinite).map((v) => formatLength(Math.max(0, v), editor.unit));
     if (slider) slider.textContent = `✥ ${formatLength(moved, editor.unit)}${sides.length === 2 ? ` — ${sides.join(" | ")}${middle ? " (milieu)" : ""}` : ""}`;
+    labels.show(free ? [] : roomLabels(drag.box, delta, axes[0]!, [lo, hi]));
+  };
+
+  /** A move along the cabinet's wall only. */
+  const along = (d: Pick<Drag, "cabinet">, delta: Vec3): Vec3 => {
+    const a = cabinetAxes(d.cabinet.rotation ?? 0).along;
+    const s = delta[0] * a[0] + delta[1] * a[1];
+    return [Math.round(a[0] * s), Math.round(a[1] * s), 0];
+  };
+
+  /** The free room on each side of the box moved by `delta`, written in the middle of each, in front, half way up. */
+  const roomLabels = (box: Box, delta: Vec3, axis: number, [lo, hi]: [number, number], click?: (side: 0 | 1, free: number, event: MouseEvent) => void) => {
+    const a = box[0][axis]! + delta[axis]!, b = box[1][axis]! + delta[axis]!;
+    const other = 1 - axis;
+    const mid = (box[0][2] + box[1][2]) / 2;
+    return ([[lo, a], [b, hi]] as const).map(([x0, x1], side) => {
+      if (!Number.isFinite(x0) || !Number.isFinite(x1) || x1 - x0 < 1) return null;
+      const at: Vec3 = [0, 0, mid];
+      at[axis] = (x0 + x1) / 2;
+      at[other] = (box[0][other]! + box[1][other]!) / 2 + delta[other]!;
+      return { at, text: formatLength(x1 - x0, editor.unit), ...(click ? { click: (event: MouseEvent) => click(side as 0 | 1, x1 - x0, event) } : {}) };
+    });
   };
 
   /** Its end pulled along its wall, from its other end: held on a neighbour's face, stopped before the next body. */
@@ -188,6 +233,14 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       pose(d, null);
       return show(true);
     }
+    labels.hide();
+    if (apply && d.mode && d.unit) {
+      const made = withDrop(editor.doc, d.unit, d.mode);
+      pose(d, null);
+      if (typeof made === "string") editor.notify(made, "error");
+      else await editor.change(made).then(() => editor.notify(`${d.cabinet.name} : ${dropText(d.mode!).slice(2)}.`, "success"));
+      return show(true);
+    }
     if (apply && Math.hypot(d.delta[0], d.delta[1]) >= 1) {
       await editor.change(d.held ? heldSlid(editor.doc, d.held, d.delta) : updateFeature(editor.doc, d.cabinet.id, (f) => (f.type === "cabinet" ? slideCabinet(f, d.delta) : f)));
       editor.notify(`${d.cabinet.name} déplacé de ${formatLength(Math.hypot(d.delta[0], d.delta[1]), editor.unit)}.`, "success");
@@ -203,21 +256,31 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     void finish(false);
   };
 
-  const start = (cabinet: CabinetFeature, event: PointerEvent, widthPull = false, held?: Held) => {
+  /** The cabinet (or caisson) as displayed: its bodies, its box, the others' boxes, and those it never goes into. */
+  const context = (cabinet: CabinetFeature, held?: Held) => {
     const bodies = held ? heldBodies(editor.doc, viewport.displayedBodies, held) : cabinetBodies(editor.doc, viewport.displayedBodies, cabinet.id);
     const box = around(bodies.map(boxOf).filter((b): b is Box => !!b));
-    if (!box) return;
+    if (!box) return null;
     const own = new Set(bodies);
     const others = viewport.displayedBodies.filter((id) => !own.has(id)).map(boxOf).filter((b): b is Box => !!b);
+    const wall = wallBody(editor.doc);
+    const solid = [...viewport.displayedBodies.filter((id) => !own.has(id) && !wall(id)).map(boxOf).filter((b): b is Box => !!b), ...roomKeepOuts(editor.doc)];
+    const axis = Math.abs(cabinetAxes(cabinet.rotation ?? 0).along[0]) ? 0 : 1;
+    return { bodies, box, others, solid, axis };
+  };
+
+  /** Taken by its grip (in the bar: as if taken on its top), or by itself in the view (`grab`: where the pointer is). */
+  const start = (cabinet: CabinetFeature, event: PointerEvent, widthPull = false, held?: Held, grab = false) => {
+    const c = context(cabinet, held);
+    if (!c) return;
+    const { bodies, box, others, solid } = c;
     const z = box[1][2];
     const top = new THREE.Vector3((box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2, z).project(viewport.camera);
     const rect = viewport.renderer.domElement.getBoundingClientRect();
-    const offset: [number, number] = [rect.left + ((top.x + 1) / 2) * rect.width - event.clientX, rect.top + ((1 - top.y) / 2) * rect.height - event.clientY];
+    const offset: [number, number] = grab ? [0, 0] : [rect.left + ((top.x + 1) / 2) * rect.width - event.clientX, rect.top + ((1 - top.y) / 2) * rect.height - event.clientY];
     const from = onPlane(event, z, offset);
     if (!from) return;
-    const wall = wallBody(editor.doc);
-    const solid = viewport.displayedBodies.filter((id) => !own.has(id) && !wall(id)).map(boxOf).filter((b): b is Box => !!b);
-    drag = { cabinet, bodies, box, others, solid: [...solid, ...roomKeepOuts(editor.doc)], z, from, delta: [0, 0, 0], screen: [event.clientX, event.clientY], offset, ...(widthPull ? { width: cabinet.width } : {}), ...(held ? { held } : {}) };
+    drag = { cabinet, bodies, box, others, solid, z, from, delta: [0, 0, 0], screen: [event.clientX, event.clientY], offset, unit: widthPull ? null : unitOfDrag(editor.doc, cabinet.id, held), mode: null, ...(widthPull ? { width: cabinet.width } : {}), ...(held ? { held } : {}) };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("keydown", key, true);
@@ -239,6 +302,8 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     // A caisson in Répartition of a kitchen plan: slid and pulled as a unit of the plan.
     const held = own || root.dataset.tool ? null : selectedHeld(editor.doc, editor.picked.selection.bodies);
     const cabinet = own ?? (held ? heldAsCabinet(held) : null);
+    current = cabinet ? { cabinet, held: held ?? undefined } : null;
+    restLabels();
     if (!cabinet) return clear();
     const stamp = JSON.stringify(cabinet);
     if (stamp === shown && !force) return;
@@ -281,6 +346,103 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     slider = slide;
     widener = wide;
   };
+
+  /** The cabinet (or caisson) chosen, as the grips have it. */
+  let current: { cabinet: CabinetFeature; held?: Held } | null = null;
+
+  /** Slid by `delta` along its wall, flush against what is in the way, as a drag let go. */
+  const slideBy = async (cabinet: CabinetFeature, held: Held | undefined, wanted: Vec3) => {
+    const c = context(cabinet, held);
+    if (!c) return;
+    const delta = keepInRoom(editor.doc, c.box, clearOf(c.box, c.solid, wanted, [c.axis]) ?? [0, 0, 0]);
+    if (Math.hypot(delta[0], delta[1]) < 0.5) return editor.notify(`${cabinet.name} ne peut pas aller plus loin de ce côté.`, "info");
+    await editor.change(held ? heldSlid(editor.doc, held, delta) : updateFeature(editor.doc, cabinet.id, (f) => (f.type === "cabinet" ? slideCabinet(f, delta) : f)));
+  };
+
+  /** The free room on each side of the caisson chosen, clicked to type it (it slides by the difference). */
+  const restLabels = () => {
+    const c = current && !drag && !root.dataset.tool ? context(current.cabinet, current.held) : null;
+    if (!c || !current) return labels.hide();
+    const { cabinet, held } = current;
+    const room = roomAlong(c.box, c.others, [0, 0, 0], c.axis);
+    labels.show(roomLabels(c.box, [0, 0, 0], c.axis, room, (side, free, event) => {
+      askName(event.clientX, event.clientY + 12, trim(toDisplay(free, editor.unit), 4), (text) => {
+        const typed = parseNumber(text);
+        if (typed === null || typed < 0) return editor.notify("Tapez une longueur.", "error");
+        // What stays free on the left grows: it goes towards the right, and the other way round.
+        const by = (fromDisplay(typed, editor.unit) - free) * (side === 0 ? 1 : -1);
+        const wanted: Vec3 = [0, 0, 0];
+        wanted[c.axis] = by;
+        void slideBy(cabinet, held, wanted);
+      }, { label: `Place libre ${side === 0 ? "à gauche" : "à droite"} (${editor.unit})`, attr: "data-room-typed" });
+    }));
+  };
+
+  // The arrows of the keyboard, on the caisson chosen: 1 cm along its wall (Maj: 10 cm), the way the arrow points on the screen.
+  window.addEventListener("keydown", (event) => {
+    if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || !current || drag || root.dataset.tool || root.dataset.mode !== "model") return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [data-run-strip], [role='tree'], [role='tablist'], [role='menu']")) return;
+    event.preventDefault();
+    const { cabinet, held } = current;
+    const a = cabinetAxes(cabinet.rotation ?? 0).along;
+    const c = context(cabinet, held);
+    if (!c) return;
+    // Which way « along » goes on the screen.
+    const p0 = new THREE.Vector3(c.box[0][0], c.box[0][1], c.box[0][2]).project(viewport.camera);
+    const p1 = new THREE.Vector3(c.box[0][0] + a[0] * 100, c.box[0][1] + a[1] * 100, c.box[0][2]).project(viewport.camera);
+    const sign = (event.key === "ArrowRight" ? 1 : -1) * (p1.x >= p0.x ? 1 : -1);
+    const step = (event.shiftKey ? 100 : 10) * sign;
+    void slideBy(cabinet, held, [a[0] * step, a[1] * step, 0]);
+  });
+
+  // A double-click on a side of the caisson chosen: it goes against what is on that side (a neighbour, a wall).
+  viewport.renderer.domElement.addEventListener("dblclick", (event) => {
+    if (!current || drag || root.dataset.tool || root.dataset.mode !== "model") return;
+    const { cabinet, held } = current;
+    const c = context(cabinet, held);
+    const hit = c ? viewport.pickFace(event as PointerEvent) : null;
+    if (!c || !hit || !c.bodies.includes(hit.bodyId)) return;
+    const x = hit.point.getComponent(c.axis);
+    const side = Math.abs(x - c.box[0][c.axis]!) < 25 ? 0 : Math.abs(x - c.box[1][c.axis]!) < 25 ? 1 : null;
+    if (side === null) return;
+    const [lo, hi] = roomAlong(c.box, c.others, [0, 0, 0], c.axis);
+    const by = side === 0 ? lo - c.box[0][c.axis]! : hi - c.box[1][c.axis]!;
+    if (!Number.isFinite(by)) return editor.notify("Rien de ce côté pour s'y coller.", "info");
+    const wanted: Vec3 = [0, 0, 0];
+    wanted[c.axis] = by;
+    void slideBy(cabinet, held, wanted);
+  });
+
+  // The caisson chosen taken by itself in the view (not its grip): it follows the pointer once it has moved a little;
+  // a plain click still picks a piece of it, and a press anywhere else still turns the view.
+  let armed: { event: PointerEvent; camera: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  viewport.renderer.domElement.addEventListener("pointerdown", (event) => {
+    armed = null;
+    if (!current || drag || event.button !== 0 || event.shiftKey || root.dataset.tool || root.dataset.mode !== "model" || viewport.inSketch) return;
+    const c = context(current.cabinet, current.held);
+    const hit = c ? viewport.pickFace(event) : null;
+    if (!c || !hit || !c.bodies.includes(hit.bodyId)) return;
+    const { camera, controls } = viewport.rig;
+    armed = { event, camera: camera.position.clone(), target: controls.target.clone() };
+  }, true);
+  window.addEventListener("pointermove", (event) => {
+    if (!armed || !current || drag || (event.buttons & 1) === 0) return;
+    if (Math.hypot(event.clientX - armed.event.clientX, event.clientY - armed.event.clientY) < 6) return;
+    const { camera, controls } = viewport.rig;
+    // The view turned the first pixels: back where it was, and still while the caisson is carried.
+    controls.enabled = false;
+    camera.position.copy(armed.camera);
+    controls.target.copy(armed.target);
+    camera.lookAt(controls.target);
+    const pressed = armed.event;
+    armed = null;
+    start(current.cabinet, pressed, false, current.held, true);
+    move(event);
+  });
+  window.addEventListener("pointerup", () => {
+    armed = null;
+    viewport.rig.controls.enabled = true;
+  });
 
   const duplicate = (id: string) => {
     const made = withCabinetDuplicated(editor.doc, id);

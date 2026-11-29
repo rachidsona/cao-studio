@@ -2915,6 +2915,20 @@ opération existante.
   - **Un appareil qui ne tient plus** (`document/appliance-fit.ts`) : plus large que son meuble (le meuble rétréci),
     il est signalé sous « À revoir » de la bande avec le modèle de sa famille qui tient — le sien d'abord, en une
     autre largeur — et, posé à la main, « Prendre ce modèle ».
+  - **Déplacer un caisson dans la 3D** (`app/cabinet-drag.ts`, meuble ou caisson en Répartition, choisi) :
+    - **pris par lui-même** : appuyé sur le caisson choisi, il suit le pointeur dès qu'il a bougé de quelques pixels
+      (la vue ne tourne pas), posé au lâcher, Échap le rend ; un simple clic choisit toujours une de ses pièces, un
+      appui ailleurs tourne la vue ;
+    - **la place libre de chaque côté** est écrite dans la 3D, au milieu de chaque vide (`app/kitchen/room-labels.ts`),
+      en direct pendant le glisser (aimant contre le voisin et au milieu) ; **cliquée**, elle se tape : le caisson
+      glisse pour qu'il en reste autant ;
+    - **les flèches ← →** le poussent de 1 cm le long de son mur (Maj : 10 cm), dans le sens de la flèche à l'écran ;
+    - **un double-clic sur un de ses côtés** le colle contre ce qu'il y a de ce côté (voisin, mur) ;
+    - **lâché sur un autre meuble de son mur**, ils **échangent** leurs places ; **avec Ctrl**, il **s'insère** entre
+      deux, ceux d'après s'écartent s'il reste de la place plus loin ; **tiré au-delà d'un angle**, il **passe sur le
+      mur d'à côté**, contre l'angle, sa place d'avant restant libre (`document/unit-moves.ts`,
+      `app/kitchen/unit-drop.ts`) — la poignée dit ce qui se fera ; le plan refait la cuisine, chaque caisson suit.
+      Rien ne sort du linéaire (refusé avec la raison), un meuble verrouillé ne bouge pas.
   - **Le travail d'atelier tient sur une Répartition refaite** (`document/sketch-extrusion.ts`) : perçages, chanfreins,
     congés et usinages posés sur ses panneaux passent au panneau refait à leur place (même sorte, même rang), avec
     leur matière, leur nom et leur état caché — une zone de dressing allongée, un caisson élargi les gardent.
