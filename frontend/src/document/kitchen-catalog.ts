@@ -52,6 +52,8 @@ export interface CatalogEntry {
   custom?: boolean;
   /** One of « Mes caissons »: the caisson it makes, its inside furnished (document/caisson-spec.ts). */
   caisson?: CaissonSpec;
+  /** One's own unit kept again under its name: how many times (1: never updated). */
+  version?: number;
 }
 
 /** Height, depth, plinth and floor-to-bottom of each kind (those of the Implantation). */
@@ -270,6 +272,22 @@ export function customEntry(e: Omit<CatalogEntry, "id" | "custom">): CatalogEntr
   if (problem) return problem;
   if (e.layout === "drawers" && !(Number.isInteger(e.drawers) && e.drawers! >= 1 && e.drawers! <= 8)) return "De 1 à 8 tiroirs.";
   return { ...e, name, height, id: `own-${slug(name)}-${Date.now().toString(36)}`, custom: true };
+}
+
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("fr") === b.trim().toLocaleLowerCase("fr");
+
+/** One's own unit of this name in the list, if any. */
+export const ownNamed = (list: readonly CatalogEntry[], name: string): CatalogEntry | undefined => list.find((e) => sameName(e.name, name));
+
+/**
+ * `entry` kept in one's list: in place of the one of the same name, which it updates (its id kept, its version one
+ * more), or first of the list. The units already placed keep the copy they were made from.
+ */
+export function withOwnKept(list: readonly CatalogEntry[], entry: CatalogEntry): { list: CatalogEntry[]; version: number } {
+  const same = ownNamed(list, entry.name);
+  if (!same) return { list: [{ ...entry, version: 1 }, ...list], version: 1 };
+  const version = (same.version ?? 1) + 1;
+  return { list: list.map((e) => (e === same ? { ...entry, id: same.id, version } : e)), version };
 }
 
 /** One's own unit made from a cabinet of the project: its sort, its sizes, its fronts and shelves. */

@@ -3385,7 +3385,10 @@ opération existante.
       deux, des tiroirs ou aucune, étagères).
     - Ou on reprend le caisson sélectionné (« Ajouter « … » à ma liste »), avec ses cotes et ses façades.
     - Un clic le pose dans la cuisine comme les autres, sous son nom ; ✕ le retire de la liste.
-    - La liste est gardée dans ce navigateur, pour tous les projets (`app/kitchen/my-units.ts`).
+    - **Gardé de nouveau sous le même nom**, il est mis à jour au lieu d'être doublé : le bouton devient « Mettre à jour
+      « … » dans ma liste », son identifiant est gardé et sa version monte (« v2 » dans la liste). Les meubles déjà
+      posés gardent leur copie ; pour garder les deux, on donne un autre nom (`withOwnKept`, `document/kitchen-catalog.ts`).
+    - La liste suit le compte, pour tous les projets (`app/kitchen/my-units.ts`, `persistence/kept-data.ts`).
   - **Isoler et aménager un caisson** : un clic droit sur un caisson de cuisine (ou sur sa porte) propose « Isoler et
     aménager ».
     - Le caisson devient un caisson comme ceux du dressing (une Répartition), de mêmes cotes et à la même place, avec
@@ -3415,7 +3418,7 @@ opération existante.
       seule la case cliquée est gardée, ses côtés autour d'elle.
     - Il est gardé : cotes, construction, fond, portes, étagères, cloisons, penderie, tiroirs, matières
       (`document/caisson-spec.ts`). Il rejoint « Mes meubles » (bas, haut ou colonne d'après sa place et sa hauteur),
-      marqué « Caisson aménagé ».
+      marqué « Caisson aménagé ». Sous un nom déjà pris, celui de la liste est mis à jour, sa version montant.
     - **En cuisine** : « Ajouter des meubles » d'un linéaire, onglet « Mes meubles », ou « Meubles de cuisine ». Il
       entre dans le linéaire à la largeur choisie, l'aperçu le montre aménagé ; à OK, il est fait à sa place, son
       intérieur adapté à sa largeur, et le linéaire lui garde cette place.

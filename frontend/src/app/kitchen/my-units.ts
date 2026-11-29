@@ -4,9 +4,10 @@
  * - Ou on reprend le caisson sélectionné dans le projet.
  *
  * Un clic sur l'un d'eux le pose dans la cuisine comme ceux du commerce (document/kitchen-catalog.ts) ; ✕ le retire
- * de la liste. La liste est gardée dans ce navigateur, pour tous les projets.
+ * de la liste. Gardé de nouveau sous le même nom, il est mis à jour (sa version monte) au lieu d'être doublé ; les
+ * meubles déjà posés gardent leur copie. La liste suit le compte, pour tous les projets (persistence/kept-data.ts).
  */
-import { KINDS, customEntry, entryFromCabinet, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
+import { KINDS, customEntry, entryFromCabinet, ownNamed, withOwnKept, type CatalogEntry, type UnitKind } from "../../document/kitchen-catalog";
 import type { CabinetFeature, CadDocument, DisplayUnit } from "../../document/types";
 import { formatLength, fromDisplay, toDisplay } from "../../measurements/units";
 import { el } from "../../ui/dom";
@@ -25,10 +26,15 @@ export function myUnits(): CatalogEntry[] {
   }
 }
 
-/** One more of one's own units (one of « Mes caissons »…), first in the list; false if it could not be kept. */
-export function addMyUnit(entry: CatalogEntry): boolean {
-  return save([entry, ...myUnits()]);
+/** One of one's own units kept (one of « Mes caissons »…), the one of its name updated; its version, or 0 if it could not be kept. */
+export function addMyUnit(entry: CatalogEntry): number {
+  const kept = withOwnKept(myUnits(), entry);
+  return save(kept.list) ? kept.version : 0;
 }
+
+/** What is said once kept: added, or updated (and that the units placed are left as they were). */
+export const keptMessage = (name: string, version: number, added: string): string =>
+  version > 1 ? `« ${name} » mis à jour dans vos meubles (version ${version}) ; les meubles déjà posés restent comme ils étaient.` : added;
 
 function save(list: CatalogEntry[]): boolean {
   try {
@@ -60,19 +66,24 @@ export function myUnitsSection(host: Host): HTMLElement {
     host.notify(message, "success");
     host.refresh();
   };
+  const keepOne = (e: CatalogEntry, added: string) => {
+    const version = addMyUnit(e);
+    if (!version) return host.notify("Impossible d'enregistrer la liste dans ce navigateur.", "error");
+    host.notify(keptMessage(e.name, version, added), "success");
+    host.refresh();
+  };
   const rows = list.map((e) => {
-    const put = el("button", { type: "button", class: `${BUTTON} min-w-0 flex-1 truncate text-left`, "data-own-unit": e.id, title: `Ajouter « ${e.name} » dans la cuisine` }, `${e.name} · ${formatLength(e.width, unit)} × ${formatLength(e.height ?? KINDS[e.kind].height, unit)}`);
+    const put = el("button", { type: "button", class: `${BUTTON} min-w-0 flex-1 truncate text-left`, "data-own-unit": e.id, title: `Ajouter « ${e.name} » dans la cuisine` }, `${e.name}${(e.version ?? 1) > 1 ? ` · v${e.version}` : ""} · ${formatLength(e.width, unit)} × ${formatLength(e.height ?? KINDS[e.kind].height, unit)}`);
     put.addEventListener("click", () => host.add(e));
     const drop = el("button", { type: "button", class: `${BUTTON} w-7 px-0`, "aria-label": `Retirer « ${e.name} » de ma liste` }, "✕");
     drop.addEventListener("click", () => keep(myUnits().filter((x) => x.id !== e.id), `« ${e.name} » retiré de vos meubles.`));
     return el("div", { class: "flex gap-1" }, put, drop);
   });
   const selected = host.selected();
-  const fromSelection = selected ? el("button", { type: "button", class: `${BUTTON} w-full` }, `Ajouter « ${selected.name} » à ma liste`) : null;
-  fromSelection?.addEventListener("click", () => {
-    const e = entryFromCabinet(host.doc(), selected!);
-    keep([...myUnits(), e], `« ${e.name} » est dans vos meubles.`);
-  });
+  const picked = selected ? entryFromCabinet(host.doc(), selected) : null;
+  // Already in the list under its name: it is updated, as it is now.
+  const fromSelection = picked ? el("button", { type: "button", class: `${BUTTON} w-full`, "data-own-from-selection": "" }, ownNamed(list, picked.name) ? `Mettre à jour « ${picked.name} » dans ma liste` : `Ajouter « ${picked.name} » à ma liste`) : null;
+  fromSelection?.addEventListener("click", () => keepOne(picked!, `« ${picked!.name} » est dans vos meubles.`));
   const toggle = el("button", { type: "button", class: `${BUTTON} w-full`, "aria-expanded": String(open) }, open ? "Fermer le formulaire" : "＋ Décrire un nouveau meuble");
   toggle.addEventListener("click", () => ((open = !open), host.refresh()));
   return el(
@@ -82,7 +93,7 @@ export function myUnitsSection(host: Host): HTMLElement {
     ...(rows.length ? rows : [el("p", { class: "text-2xs text-gray-500" }, "Aucun pour l'instant : décrivez-en un, ou reprenez le caisson sélectionné.")]),
     fromSelection,
     toggle,
-    open ? form(host, unit, (e) => keep([...myUnits(), e], `« ${e.name} » est dans vos meubles ; un clic le pose dans la cuisine.`)) : null,
+    open ? form(host, unit, (e) => keepOne(e, `« ${e.name} » est dans vos meubles ; un clic le pose dans la cuisine.`)) : null,
   );
 }
 

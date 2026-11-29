@@ -5,7 +5,8 @@
  * du meuble propose aussi l'outil tout de suite (un accessoire, des étagères, des tiroirs) : le meuble est isolé et
  * aménagé, et l'outil s'ouvre sur la niche cliquée.
  * « Mes caissons » : un caisson gardé (clic droit dans une de ses niches), avec son intérieur, pour tous les projets ;
- * il se pose dans un linéaire de cuisine (onglet « Mes meubles ») ou dans une case d'un dressing.
+ * il se pose dans un linéaire de cuisine (onglet « Mes meubles ») ou dans une case d'un dressing. Gardé de nouveau
+ * sous le même nom, il est mis à jour au lieu d'être doublé.
  */
 import { withCabinetFurnished } from "../document/cabinet-furnish";
 import { caissonEntry, withCaissonInCase } from "../document/caisson-spec";
@@ -15,7 +16,7 @@ import { askName } from "./door-menu";
 import { nicheAt, type PickedNiche } from "./dressing/niche-pick";
 import { Joinery3D } from "./joinery-3d";
 import type { Editor } from "./editor";
-import { addMyUnit } from "./kitchen/my-units";
+import { addMyUnit, keptMessage } from "./kitchen/my-units";
 import { isolateSketch } from "./zone-view";
 
 /** The cabinet made a caisson to furnish, alone in the view; its Répartition (null: it could not be). `quiet`: a tool opens next, it says the rest. */
@@ -52,8 +53,9 @@ export function keepCaissonAt(x: number, y: number, editor: Editor, sketch: stri
   askName(x, y, name.replace(/^(Caisson|Plan) — /, "").replace(/\s*\([A-Z]+\d+\)$/, ""), (typed) => {
     const entry = caissonEntry(editor.doc, sketch, typed, at);
     if (typeof entry === "string") return editor.notify(entry, "info");
-    if (!addMyUnit(entry)) return editor.notify("Mes caissons n'ont pas pu être gardés dans ce navigateur.", "error");
-    editor.notify(`« ${entry.name} » gardé dans Mes caissons : posez-le dans un linéaire (Plan de cuisine, Ajouter des meubles, onglet « Mes meubles ») ou dans une case d'un dressing (clic droit dans la case).`, "success");
+    const version = addMyUnit(entry);
+    if (!version) return editor.notify("Mes caissons n'ont pas pu être gardés dans ce navigateur.", "error");
+    editor.notify(keptMessage(entry.name, version, `« ${entry.name} » gardé dans Mes caissons : posez-le dans un linéaire (Plan de cuisine, Ajouter des meubles, onglet « Mes meubles ») ou dans une case d'un dressing (clic droit dans la case).`), "success");
   }, { label: "Nom du caisson", attr: "data-caisson-name" });
 }
 

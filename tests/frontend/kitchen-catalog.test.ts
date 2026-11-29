@@ -1,6 +1,6 @@
 /** Meubles de cuisine pris dans la liste : posés à côté du caisson choisi, construits comme lui ; glissés, tournés. */
 import { describe, expect, it } from "vitest";
-import { CATALOG, addKitchenUnit, cabinetBox, customEntry, entryFromCabinet, slideCabinet, stickDelta, turnCabinet } from "../../frontend/src/document/kitchen-catalog";
+import { CATALOG, addKitchenUnit, cabinetBox, customEntry, entryFromCabinet, slideCabinet, withOwnKept, stickDelta, turnCabinet } from "../../frontend/src/document/kitchen-catalog";
 import { createReferencePlate, type CabinetFeature, type CadDocument, type FrontsFeature } from "../../frontend/src/document/types";
 import { drawerHeights, frontsParts } from "../../frontend/src/features/fronts-parts";
 import { cabinetParts } from "../../frontend/src/features/cabinet-parts";
@@ -208,3 +208,18 @@ describe("deux tiroirs et un casserolier sous deux traverses", () => {
   });
 });
 
+describe("Mes meubles gardés de nouveau", () => {
+  it("le même nom met à jour le meuble (son identifiant gardé, sa version +1) au lieu de le doubler ; un autre nom l'ajoute en tête", () => {
+    const a = customEntry({ name: "Bas poubelle", kind: "base", width: 450, layout: "door", shelves: 0 }) as ReturnType<typeof entryFromCabinet>;
+    const first = withOwnKept([], a);
+    expect(first).toMatchObject({ version: 1, list: [{ id: a.id, version: 1 }] });
+    const wider = { ...a, id: "own-autre", name: " bas POUBELLE ", width: 500 };
+    const again = withOwnKept(first.list, wider);
+    expect(again.version).toBe(2);
+    expect(again.list).toHaveLength(1);
+    expect(again.list[0]).toMatchObject({ id: a.id, width: 500, version: 2 });
+    expect(withOwnKept(again.list, wider).version).toBe(3);
+    const other = withOwnKept(again.list, { ...a, id: "own-b", name: "Bas épices" });
+    expect(other.list.map((e) => e.id)).toEqual(["own-b", a.id]);
+  });
+});
