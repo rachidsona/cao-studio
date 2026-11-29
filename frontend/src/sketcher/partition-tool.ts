@@ -12,7 +12,6 @@ import { el } from "../ui/dom";
 import { asCards, panelFooter, panelHeader } from "../ui/panel-close";
 import { placePanel } from "../ui/dock";
 import { fixedPlanClass, fixedPlanToggle } from "../ui/fixed-plan";
-import type { Vec2 } from "./edit";
 import type { PartitionPlan } from "../features/partition-dims";
 import { extrusionOption } from "./extrusion-option";
 import { doorStyleRows } from "./partition-door-style";
@@ -20,7 +19,7 @@ import { FacePanel } from "./partition-face-panel";
 import { extrusionGroups, isPartition, isShelves, partitionRecord, rebuildChain, stepName } from "./partition-history";
 import { casesText, defaultDividers, KIND_NAMES, partitionElements, partitionGeometry, partitionLayout, type DividerKind, type PartitionInput, type PartitionLayout, type OuterPass } from "./partition";
 import { extractLoops, sketchFaces } from "./loops";
-import { pointPos, removeEntities } from "./edit";
+import { pointPos, removeEntities, type Vec2 } from "./edit";
 import { regionAt } from "./region-pick";
 import { CASE_CHOICES, caseChoice, chosenCases } from "./partition-cases";
 import type { SketchExtrusion } from "./mode";
@@ -46,6 +45,7 @@ export interface PartitionHost {
   notify(message: string, kind?: "info" | "success" | "error"): void;
   /** What goes under the title (the walls of a dressing plan), drawn again by `redraw`; none: nothing. */
   header?(redraw: () => void): HTMLElement | null;
+  /** Its card of shelves, niches and cloisons (3D view: app/dressing/works-card.ts). */ works?(): HTMLElement | null;
   /** The sketch as a feature and what equips its niches, for the face of the panel (the 3D view only). */
   equipment?(): { sketch: SketchFeature; niches: readonly NicheFeature[] } | null;
 }
@@ -57,8 +57,7 @@ const last: PartitionInput = {
   thickness: 18,
   cases: 3,
   dividers: defaultDividers(3),
-  boards: true,
-  plinth: 0,
+  boards: true, plinth: 0,
   outer: "board",
   single: "board",
   double: "side",
@@ -349,6 +348,7 @@ export class SketchPartitionTool {
       // Option: the bottom is raised, which leaves a plinth under it.
       this.input.boards ? check("Socle (dessous relevé)", this.input.plinth > 0, (v) => this.set({ plinth: v ? plinthHeight : 0 })) : null,
       this.input.boards && this.input.plinth > 0 ? number("Hauteur du socle", this.input.plinth, (v) => ((plinthHeight = v), this.set({ plinth: v }))) : null,
+      ...(this.host.works ? [heading("Étagères, niches et cloisons"), this.host.works()] : []),
       this.input.boards ? heading("Qui passe aux angles") : null,
       this.input.boards ? info("Un côté qui passe monte de bout en bout et coupe le dessus et le dessous.") : null,
       this.input.boards ? pass("Côtés extérieurs", "outer") : null,
