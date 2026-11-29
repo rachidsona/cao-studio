@@ -8,13 +8,15 @@ import type { Viewport } from "../viewport/viewport";
 export function bindOpenHand(viewport: Viewport, bodies: () => string[]): void {
   const canvas = viewport.renderer.domElement;
   let waiting = 0;
+  // Only the hand it put is taken away: a tool's own (Déformer's hand over a handle) is left to it.
+  let mine = false;
   canvas.addEventListener("pointermove", (event) => {
     if (waiting || event.buttons) return;
     waiting = requestAnimationFrame(() => {
       waiting = 0;
       const own = bodies();
-      if (own.length && own.includes(viewport.pickFace(event)?.bodyId ?? "")) canvas.style.cursor = "grab";
-      else if (canvas.style.cursor === "grab") canvas.style.cursor = "";
+      if (own.length && own.includes(viewport.pickFace(event)?.bodyId ?? "")) [canvas.style.cursor, mine] = ["grab", true];
+      else if (mine) [canvas.style.cursor, mine] = ["", false];
     });
   });
 }
