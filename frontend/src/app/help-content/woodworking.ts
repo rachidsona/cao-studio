@@ -336,7 +336,7 @@ export const WOODWORKING: HelpFamily[] = [
         name: "Travailler dans la vue",
         what: "Règle les niches directement sur le meuble, sans ouvrir d'outil.",
         steps: [
-          "Clic droit sur une niche : étagères, cloisons, hauteur, penderie, tiroirs, module, copier, isoler le caisson, le garder dans Mes caissons ou y poser un de Mes caissons. L'outil s'ouvre sur cette niche.",
+          "Clic droit sur une niche : étagères, cloisons, hauteur, penderie, tiroirs, module, poser ou ôter le fond (8 mm, un seul panneau), copier, isoler le caisson, le garder dans Mes caissons ou y poser un de Mes caissons. L'outil s'ouvre sur cette niche.",
           "Cliquez une cote de niche dans la vue, tapez la valeur, Entrée : les autres cases se partagent le reste.",
           "Sélectionnez une étagère ou une cloison et tirez sa poignée ⇕ : elle s'accroche au pas de 32 mm (Alt : librement), ses voisines ne bougent pas.",
           "Touche R : relance le dernier outil avec ses réglages, sur la niche sous le pointeur.",

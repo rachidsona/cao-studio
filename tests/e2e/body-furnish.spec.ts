@@ -24,7 +24,7 @@ test("un cadre de 60 × 40 cm, 72 de haut, ouvert dessus et dessous : clic droit
   await page.reload();
   await expect(page.locator('[data-ref="loading"]')).toHaveCount(0, { timeout: 60_000 });
   const status = page.locator('[data-ref="status-recompute"]');
-  type F = { id: string; type: string; host?: { bodies: string[] }; lean?: number[]; offsets?: { step?: { kind: string; input?: { inside?: boolean } } }[] };
+  type F = { id: string; type: string; fill?: string; host?: { bodies: string[] }; lean?: number[]; offsets?: { step?: { kind: string; input?: { inside?: boolean } } }[] };
   const doc = async () => {
     await page.keyboard.press("Control+s");
     await expect(page.locator('[data-ref="status-save"]')).toHaveText(/Enregistré|Aucune modification/, { timeout: 30_000 });
@@ -67,6 +67,13 @@ test("un cadre de 60 × 40 cm, 72 de haut, ouvert dessus et dessous : clic droit
   expect(made).toHaveLength(2);
   for (const f of made) expect([f.host!.bodies.length, f.lean]).toEqual([4, [1, 0, 0]]);
   await expect(status).not.toContainText("erreur", { timeout: 30_000 });
+  // Its back, from the niche's menu: put, then taken off.
+  await page.mouse.click(cx, cy, { button: "right" });
+  await page.getByRole("menu", { name: "Menu de la niche" }).getByRole("menuitem", { name: "Poser un fond (8 mm)" }).click();
+  await expect.poll(async () => (await doc()).some((f) => f.type === "niche" && f.fill === "back"), { timeout: 30_000 }).toBe(true);
+  await page.mouse.click(cx, cy, { button: "right" });
+  await page.getByRole("menu", { name: "Menu de la niche" }).getByRole("menuitem", { name: "Ôter le fond" }).click();
+  await expect.poll(async () => (await doc()).some((f) => f.type === "niche" && f.fill === "back"), { timeout: 30_000 }).toBe(false);
   await page.waitForTimeout(1000);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/amenager-corps.png` });
   expect(errors).toEqual([]);

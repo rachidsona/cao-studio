@@ -25,6 +25,7 @@ import { canFurnishBody, furnishBody, furnishChoices, openInBody } from "../body
 import { openNicheCopy } from "./niche-copy-tool";
 import { applianceMenuItem } from "../kitchen/appliance-pick";
 import { nicheUnderPointer, type PickedNiche } from "./niche-pick";
+import { hasBack, withBack } from "../../document/partition-back";
 
 type NicheAction = "shelves" | "cloisons" | "niche" | "rod" | "drawers" | "door" | "module" | "accessory";
 
@@ -40,6 +41,14 @@ export const NICHE_ACTIONS: { action: NicheAction; label: string; icon: string }
   { action: "accessory", label: "Accessoire intérieur", icon: "i-accessory" },
 ];
 const BUTTON_ACTION: Record<string, NicheAction> = { "data-action:shelves": "shelves", "data-action:cloisons": "cloisons", "data-action:niche": "niche", "data-action:penderie": "rod", "data-action:tiroirs": "drawers", "data-action:module": "module", "data-action:accessory": "accessory" };
+
+/** The back of the caisson put or taken off, said; none when its panels are not made in volume yet. */
+function toggleBack(editor: Editor, sketch: string, name: string): void {
+  const on = !hasBack(editor.doc, sketch);
+  const next = withBack(editor.doc, sketch, on);
+  if (on && !hasBack(next, sketch)) return editor.notify(`« ${name} » n'a pas encore ses panneaux en volume : pas de fond à poser.`, "error");
+  void editor.change(next).then(() => editor.notify(on ? `Fond posé derrière « ${name} » (8 mm, un seul panneau) ; son épaisseur se règle dans sa Répartition.` : `Fond retiré de « ${name} ».`, "success"));
+}
 
 /** The tool opened on this niche, already chosen. */
 export function runNiche(editor: Editor, action: NicheAction, niche: PickedNiche): void {
@@ -126,6 +135,8 @@ export function bindNicheMenu(root: HTMLElement, viewport: Viewport, editor: Edi
       ...first,
       ...NICHE_ACTIONS.map(({ action, label }): [string, () => void] => [label, () => runNiche(editor, action, niche)]),
       ["Façade de cette case", () => openNicheFront(viewport, editor, niche)],
+      // Its back, put or taken off in one click (document/partition-back.ts), as under a zone of the Plan de dressing.
+      [hasBack(editor.doc, niche.sketch) ? "Ôter le fond" : "Poser un fond (8 mm)", () => toggleBack(editor, niche.sketch, sketchName)],
       ["Copier cette niche", () => openNicheCopy(viewport, editor, "all", niche)],
       ["Aligner sur cette niche", () => openNicheCopy(viewport, editor, "heights", niche)],
       ...(isolatedSketch() === niche.sketch ? [] : [[`Isoler « ${sketchName} »`, () => isolateSketch(niche.sketch, sketchName)] as [string, () => void]]),

@@ -3697,7 +3697,8 @@ opération existante.
   Dans une cuisine du Plan de cuisine, le sens choisi passe au meuble du linéaire (`KitchenRunItem.side`) et reste quand
   la cuisine est refaite (`document/door-edit.ts`, `app/door-menu.ts`). Les deux portes d'un caisson s'ouvrent déjà du
   milieu : leur sens ne change pas, et une seule se retire comme une pièce.
-- **Concevoir dans la vue** : clic droit sur une niche pour ses outils, cotes de niche cliquables, étagères et cloisons tirées
+- **Concevoir dans la vue** : clic droit sur une niche pour ses outils (et « Poser un fond (8 mm) » / « Ôter le fond » de
+  son caisson, `document/partition-back.ts`), cotes de niche cliquables, étagères et cloisons tirées
   à la souris au pas de 32 mm, touche R pour répéter, « Copier une niche » (aussi en miroir), « Aligner les étagères »,
   « Voir » pour isoler un mur et y travailler, « Mes murs » et « Style du dressing ».
 - **Une étagère déplacée avec « Déplacer »** : une seule étagère (ou cloison) d'une Répartition, déplacée le long de son
