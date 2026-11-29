@@ -119,6 +119,16 @@ test("un caisson en Répartition pris par lui-même dans la vue : il suit le poi
   }
   expect(moved).toBe(true);
   expect(carried).toBe(true);
+  // A click on ↔: its width typed in its place (60 → 65 cm), the room beside it takes the difference.
+  const cm = async () => Number((await right.textContent())!.replace(/[^\d,.]/g, "").replace(",", "."));
+  const unit = (await right.textContent())!.includes("mm") ? 10 : 1;
+  const room = (await cm()) / unit;
+  await page.locator("[data-cabinet-bar]").getByText("↔").click();
+  const typed = page.locator("[data-dim-editor]");
+  await expect(typed).toBeVisible();
+  await typed.fill(String(65 * unit));
+  await typed.press("Enter");
+  await expect.poll(async () => Math.round(Math.abs((await cm()) / unit - room)), { timeout: 20_000 }).toBe(5);
   expect(await page.evaluate(() => document.documentElement.dataset.carrying)).toBeUndefined();
   expect(errors).toEqual([]);
 });

@@ -28,6 +28,7 @@ import { cabinetKeptClear } from "../document/cabinet-clear";
 import { cabinetProblem } from "../features/cabinet-parts";
 import { heldAsCabinet, heldBodies, heldSlid, heldWidened, selectedHeld, type Held } from "./kitchen/held-drag";
 import { formatLength } from "../measurements/units";
+import { bindOpenHand } from "./cabinet-hover";
 import { editValue } from "./dim-editor";
 import { RoomLabels } from "./kitchen/room-labels";
 import { dropMode, dropText, planRoom, unitOfDrag, withDrop, type DropMode } from "./kitchen/unit-drop";
@@ -208,15 +209,17 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (widener) widener.textContent = `↔ ${formatLength(d.width, editor.unit)}`;
   };
 
-  /** The width let go: as typed in the bar (against a wall or a neighbour, slid flush or refused, document/cabinet-clear.ts). */
-  const widen = async (cabinet: CabinetFeature, width: number) => {
-    if (cabinet.expressions?.width?.trim()) return editor.notify(`Sa largeur suit la formule « ${cabinet.expressions.width} » : changez-la dans Atelier › Paramètres.`, "info");
+  /** Its width made `width`: as typed in the bar (against a wall or a neighbour, slid flush or refused, document/cabinet-clear.ts). */
+  const widened = (cabinet: CabinetFeature, width: number): CadDocument | string => {
+    if (cabinet.expressions?.width?.trim()) return `Sa largeur suit la formule « ${cabinet.expressions.width} » : changez-la dans Atelier › Paramètres.`;
     const next = { ...cabinet, width };
-    const problem = cabinetProblem(next);
-    if (problem) return editor.notify(problem, "error");
-    const kept = cabinetKeptClear(editor.doc, next);
-    if (typeof kept === "string") return editor.notify(kept, "error");
-    await editor.change(updateFeature(editor.doc, cabinet.id, () => kept));
+    const kept = cabinetProblem(next) ?? cabinetKeptClear(editor.doc, next);
+    return typeof kept === "string" ? kept : updateFeature(editor.doc, cabinet.id, () => kept);
+  };
+  const widen = async (cabinet: CabinetFeature, width: number) => {
+    const made = widened(cabinet, width);
+    if (typeof made === "string") return editor.notify(made, "error");
+    await editor.change(made);
     editor.notify(`${cabinet.name} : largeur ${formatLength(width, editor.unit)}.`, "success");
   };
 
@@ -235,6 +238,8 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
       else if (made) await editor.change(made);
       else if (apply && Math.abs(d.width - d.cabinet.width) >= 1) await widen(d.cabinet, d.width);
       pose(d, null);
+      // A click on ↔ (not pulled): its width typed in its place, as the other dimensions of the view.
+      if (click && widener) editValue(editor, widener, d.cabinet.width, (mm) => (d.held ? heldWidened(editor.doc, d.held, mm) : widened(d.cabinet, mm)));
       return show(true);
     }
     labels.hide();
@@ -345,7 +350,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     };
     const copy = act("⧉ Dupliquer", "Une copie du caisson à côté de lui ; sur un linéaire du Plan de cuisine, juste après lui s'il y a la place (Ctrl + D)", "Dupliquer le caisson", () => duplicate(cabinet.id));
     const remove = act("✕", "Supprimer le caisson et ses façades ; sur un linéaire, sa place reste libre pour un autre meuble (Suppr)", "Supprimer le caisson", () => void editor.change(deleteFeatures(editor.doc, [cabinet.id]).next));
-    const wide = grip("↔", "Tirez pour changer sa largeur par son bout, l'autre restant en place : il s'arrête contre un voisin ou s'aligne sur lui (Alt : sans aimant, Échap : annuler)", "Tirer la largeur du caisson");
+    const wide = grip("↔", "Tirez pour changer sa largeur par son bout, l'autre restant en place : il s'arrête contre un voisin ou s'aligne sur lui (Alt : sans aimant, Échap : annuler) ; cliquez pour la taper", "Tirer la largeur du caisson");
     wide.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.stopPropagation();
@@ -468,6 +473,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     armed = null;
     viewport.rig.controls.enabled = true;
   });
+  bindOpenHand(viewport, () => (current && !drag && !root.dataset.tool && root.dataset.mode === "model" ? (current.held ? heldBodies(editor.doc, viewport.displayedBodies, current.held) : cabinetBodies(editor.doc, viewport.displayedBodies, current.cabinet.id)) : []));
 
   const duplicate = (id: string) => {
     const made = withCabinetDuplicated(editor.doc, id);

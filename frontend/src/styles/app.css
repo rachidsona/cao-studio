@@ -574,8 +574,8 @@
   /* A cabinet or caisson carried in the view (app/cabinet-drag.ts): the pointer is the cross of « Déplacer » wherever it goes. */
   :root[data-carrying="move"],
   :root[data-carrying="move"] * {
-    /* The cross of « Déplacer » (✥) in thin strokes, ringed in white to be seen on any body. */
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M9.5 4.5 12 2l2.5 2.5M9.5 19.5 12 22l2.5-2.5M4.5 9.5 2 12l2.5 2.5M19.5 9.5 22 12l-2.5 2.5' stroke='white' stroke-width='3'/%3E%3Cpath d='M12 2v20M2 12h20M9.5 4.5 12 2l2.5 2.5M9.5 19.5 12 22l2.5-2.5M4.5 9.5 2 12l2.5 2.5M19.5 9.5 22 12l-2.5 2.5' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 12 12, move !important;
+    /* The closed hand: the caisson is held (the open one over it, before: app/cabinet-drag.ts). */
+    cursor: grabbing !important;
   }
   :root[data-carrying="width"],
   :root[data-carrying="width"] * {
