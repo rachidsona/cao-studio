@@ -40,6 +40,12 @@ test("caissons en Répartition : la place libre dans la 3D, tapée ; les flèche
   // Typed: 50 left on its right, it slides that far.
   await right.click();
   const typed = page.locator("[data-dim-editor]");
+  // An AZERTY keyboard without Maj: the keys ( and à of the digit row type 5 and 0.
+  await typed.evaluate((f: HTMLInputElement) => {
+    f.value = "";
+    for (const [key, code] of [["(", "Digit5"], ["à", "Digit0"]]) f.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true }));
+  });
+  await expect(typed).toHaveValue("50");
   await typed.fill(String(50 * unit));
   await typed.press("Enter");
   await expect.poll(async () => Math.round((await cm()) / unit), { timeout: 20_000 }).toBe(50);

@@ -55,8 +55,8 @@ function typeInPlace(editor: Editor, label: HTMLElement, value: number, apply: (
   const field = el("input", {
     type: "text", class: "cad-dim-field", value: trim(toDisplay(value, unit), 4), autocomplete: "off", spellcheck: "false",
     "aria-label": `Nouvelle cote (${UNIT_LABELS[unit]})`, title: "Une valeur ou un calcul (190 - 5, 2 × 45 + 10, 1 m + 5 cm) ; Entrée applique, Échap laisse tel quel",
-    // A calculation: « ( » stays what it is (digit-keys.ts).
-    "data-expression": "", "data-dim-editor": "",
+    // The digit row types its digits without Maj (AZERTY), « ( » staying what it is in a calculation (digit-keys.ts).
+    inputmode: "decimal", "data-expression": "", "data-dim-editor": "",
   });
   field.style.left = `${left + width / 2}px`;
   field.style.top = `${top + height / 2}px`;
