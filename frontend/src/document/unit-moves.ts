@@ -12,11 +12,13 @@ import { kitchenFromPlan } from "./kitchen-plan-build";
 import { kitchenRoomInfo } from "./kitchen-plan-room";
 import { jointOf, kitchenRuns, type KitchenRun } from "./kitchen-plan-shapes";
 import type { PlanItem } from "./kitchen-plan-add";
+import { findFeature } from "./operations";
 import type { CadDocument, KitchenFloorPlan, KitchenRunItem } from "./types";
 import { absorbed, pushedOut } from "../features/kitchen-run-absorb";
 import { isSpace, itemEntry, newItem, rowOf, SPACE, SPACE_WALL } from "../features/kitchen-run-items";
 
-const nameOf = (item: KitchenRunItem) => itemEntry(item).name;
+/** What a unit is called: its caisson's name for one in Répartition (its item is a room kept for it). */
+export const unitName = (doc: CadDocument, item: KitchenRunItem): string => (item.furnished ? findFeature(doc, item.furnished)?.name : undefined) ?? itemEntry(item).name;
 const fillOf = (doc: CadDocument, plan: KitchenFloorPlan, run: string, items: readonly KitchenRunItem[]) =>
   kitchenFromPlan({ ...plan, runs: { ...plan.runs, [run]: [...items] } }, kitchenRoomInfo(doc, plan)).fills[run]!;
 
@@ -35,7 +37,7 @@ export function withUnitsSwapped(doc: CadDocument, a: PlanItem, b: PlanItem): Ca
   if (rowOf(itemEntry(items[i]!)) !== rowOf(itemEntry(items[j]!))) return "Un meuble bas et un meuble haut ne s'échangent pas.";
   const swapped = items.map((x, k) => (k === i ? items[j]! : k === j ? items[i]! : x));
   const out = pushedOut(fillOf(doc, plan, a.run, items), fillOf(doc, plan, a.run, swapped));
-  if (out.length) return `Pas de place : « ${nameOf(out[0]!)} » sortirait du linéaire.`;
+  if (out.length) return `Pas de place : « ${unitName(doc, out[0]!)} » sortirait du linéaire.`;
   return built(doc, a.plan, { ...plan.runs, [a.run]: swapped });
 }
 
@@ -52,7 +54,7 @@ export function withUnitInserted(doc: CadDocument, unit: PlanItem, before: strin
   const moved = [...others.slice(0, at), item, ...others.slice(at)];
   const next = absorbed(items, moved, (list) => fillOf(doc, plan, unit.run, list));
   const out = pushedOut(fillOf(doc, plan, unit.run, items), fillOf(doc, plan, unit.run, next));
-  if (out.length) return `Pas de place : « ${nameOf(out[0]!)} » sortirait du linéaire. Faites d'abord de la place plus loin.`;
+  if (out.length) return `Pas de place : « ${unitName(doc, out[0]!)} » sortirait du linéaire. Faites d'abord de la place plus loin.`;
   return built(doc, unit.plan, { ...plan.runs, [unit.run]: next });
 }
 
@@ -88,6 +90,6 @@ export function withUnitToNextWall(doc: CadDocument, unit: PlanItem, side: "left
   const put = [...there.slice(0, at), item, ...there.slice(at)];
   const next = absorbed(there, put, (list) => fillOf(doc, plan, past.run.id, list));
   const after = fillOf(doc, plan, past.run.id, next);
-  if (after.missing.some((x) => x.id === item.id) || pushedOut(fillOf(doc, plan, past.run.id, there), after).length) return `Pas de place pour « ${nameOf(item)} » contre l'angle du ${past.run.label} : faites-y d'abord de la place.`;
+  if (after.missing.some((x) => x.id === item.id) || pushedOut(fillOf(doc, plan, past.run.id, there), after).length) return `Pas de place pour « ${unitName(doc, item)} » contre l'angle du ${past.run.label} : faites-y d'abord de la place.`;
   return built(doc, unit.plan, { ...plan.runs, [unit.run]: here, [past.run.id]: next });
 }

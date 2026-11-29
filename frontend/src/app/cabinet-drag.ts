@@ -30,7 +30,7 @@ import { heldAsCabinet, heldBodies, heldSlid, heldWidened, selectedHeld, type He
 import { formatLength, fromDisplay, parseNumber, toDisplay, trim } from "../measurements/units";
 import { askName } from "./door-menu";
 import { RoomLabels } from "./kitchen/room-labels";
-import { dropMode, dropText, unitOfDrag, withDrop, type DropMode } from "./kitchen/unit-drop";
+import { dropMode, dropText, planRoom, unitOfDrag, withDrop, type DropMode } from "./kitchen/unit-drop";
 import type { PlanItem } from "../document/kitchen-plan-add";
 import { SnapGuides } from "../viewport/snap-guides";
 import type { Viewport } from "../viewport/viewport";
@@ -158,7 +158,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     guides.show(lines, viewport);
     const moved = Math.hypot(delta[0], delta[1]);
     // What stays free on each side of it, along its wall.
-    const [lo, hi] = free ? [-Infinity, Infinity] : roomAlong(drag.box, drag.others, delta, axes[0]!);
+    const [lo, hi] = free ? [-Infinity, Infinity] : ((drag.unit && planRoom(editor.doc, drag.unit, drag.box, axes[0]!)) || roomAlong(drag.box, drag.others, delta, axes[0]!));
     const sides = [drag.box[0][axes[0]!]! + delta[axes[0]!]! - lo, hi - drag.box[1][axes[0]!]! - delta[axes[0]!]!].filter(Number.isFinite).map((v) => formatLength(Math.max(0, v), editor.unit));
     if (slider) slider.textContent = `✥ ${formatLength(moved, editor.unit)}${sides.length === 2 ? ` — ${sides.join(" | ")}${middle ? " (milieu)" : ""}` : ""}`;
     labels.show(free ? [] : roomLabels(drag.box, delta, axes[0]!, [lo, hi]));
@@ -264,9 +264,15 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     const own = new Set(bodies);
     const others = viewport.displayedBodies.filter((id) => !own.has(id)).map(boxOf).filter((b): b is Box => !!b);
     const wall = wallBody(editor.doc);
-    const solid = [...viewport.displayedBodies.filter((id) => !own.has(id) && !wall(id)).map(boxOf).filter((b): b is Box => !!b), ...roomKeepOuts(editor.doc)];
+    // What is already inside it (the fridge of a surround, an oven in its column) goes with it, it is no obstacle.
+    const inside = (b: Box) => [0, 1, 2].every((k) => b[0][k]! < box[1][k]! - 1 && b[1][k]! > box[0][k]! + 1);
+    const solid = [...viewport.displayedBodies.filter((id) => !own.has(id) && !wall(id)).map(boxOf).filter((b): b is Box => !!b && !inside(b)), ...roomKeepOuts(editor.doc)];
     const axis = Math.abs(cabinetAxes(cabinet.rotation ?? 0).along[0]) ? 0 : 1;
-    return { bodies, box, others, solid, axis };
+    // Its room along its wall: a unit of a plan's, as the plan has it; else what the bodies of the 3D leave.
+    const unit = unitOfDrag(editor.doc, cabinet.id, held);
+    const planned = unit ? planRoom(editor.doc, unit, box, axis) : null;
+    const room = planned ?? roomAlong(box, others, [0, 0, 0], axis);
+    return { bodies, box, others, solid, axis, room, planned: !!planned };
   };
 
   /** Taken by its grip (in the bar: as if taken on its top), or by itself in the view (`grab`: where the pointer is). */
@@ -354,7 +360,12 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
   const slideBy = async (cabinet: CabinetFeature, held: Held | undefined, wanted: Vec3) => {
     const c = context(cabinet, held);
     if (!c) return;
-    const delta = keepInRoom(editor.doc, c.box, clearOf(c.box, c.solid, wanted, [c.axis]) ?? [0, 0, 0]);
+    // Within its room along its wall, and never into a body.
+    const by = Math.min(Math.max(wanted[c.axis]!, c.room[0] - c.box[0][c.axis]!), c.room[1] - c.box[1][c.axis]!);
+    const kept: Vec3 = [0, 0, 0];
+    kept[c.axis] = by;
+    // A unit of a plan: its room on the run says it all (the plan keeps units out of one another); else the bodies of the 3D.
+    const delta = c.planned ? kept : keepInRoom(editor.doc, c.box, clearOf(c.box, c.solid, kept, [c.axis]) ?? [0, 0, 0]);
     if (Math.hypot(delta[0], delta[1]) < 0.5) return editor.notify(`${cabinet.name} ne peut pas aller plus loin de ce côté.`, "info");
     await editor.change(held ? heldSlid(editor.doc, held, delta) : updateFeature(editor.doc, cabinet.id, (f) => (f.type === "cabinet" ? slideCabinet(f, delta) : f)));
   };
@@ -364,8 +375,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     const c = current && !drag && !root.dataset.tool ? context(current.cabinet, current.held) : null;
     if (!c || !current) return labels.hide();
     const { cabinet, held } = current;
-    const room = roomAlong(c.box, c.others, [0, 0, 0], c.axis);
-    labels.show(roomLabels(c.box, [0, 0, 0], c.axis, room, (side, free, event) => {
+    labels.show(roomLabels(c.box, [0, 0, 0], c.axis, c.room, (side, free, event) => {
       askName(event.clientX, event.clientY + 12, trim(toDisplay(free, editor.unit), 4), (text) => {
         const typed = parseNumber(text);
         if (typed === null || typed < 0) return editor.notify("Tapez une longueur.", "error");
@@ -405,7 +415,7 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     const x = hit.point.getComponent(c.axis);
     const side = Math.abs(x - c.box[0][c.axis]!) < 25 ? 0 : Math.abs(x - c.box[1][c.axis]!) < 25 ? 1 : null;
     if (side === null) return;
-    const [lo, hi] = roomAlong(c.box, c.others, [0, 0, 0], c.axis);
+    const [lo, hi] = c.room;
     const by = side === 0 ? lo - c.box[0][c.axis]! : hi - c.box[1][c.axis]!;
     if (!Number.isFinite(by)) return editor.notify("Rien de ce côté pour s'y coller.", "info");
     const wanted: Vec3 = [0, 0, 0];
@@ -429,11 +439,17 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (!armed || !current || drag || (event.buttons & 1) === 0) return;
     if (Math.hypot(event.clientX - armed.event.clientX, event.clientY - armed.event.clientY) < 6) return;
     const { camera, controls } = viewport.rig;
-    // The view turned the first pixels: back where it was, and still while the caisson is carried.
+    // The view turned the first pixels: its momentum spent at once (no damping), then back where it was, and still
+    // while the caisson is carried.
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = damping;
     controls.enabled = false;
     camera.position.copy(armed.camera);
     controls.target.copy(armed.target);
     camera.lookAt(controls.target);
+    controls.update();
     const pressed = armed.event;
     armed = null;
     start(current.cabinet, pressed, false, current.held, true);

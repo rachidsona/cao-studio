@@ -6,10 +6,12 @@
 import { runSpots } from "../../document/appliance-swap";
 import { kitchenPlanIn } from "../../document/kitchen-floor";
 import { pieceItemOf, type PlanItem } from "../../document/kitchen-plan-add";
+import { kitchenFromPlan } from "../../document/kitchen-plan-build";
+import { kitchenRoomInfo } from "../../document/kitchen-plan-room";
 import { kitchenRuns } from "../../document/kitchen-plan-shapes";
+import { slideRoom } from "../../document/kitchen-slide";
 import type { CadDocument, Vec3 } from "../../document/types";
-import { runPast, withUnitInserted, withUnitsSwapped, withUnitToNextWall } from "../../document/unit-moves";
-import { itemEntry } from "../../features/kitchen-run-items";
+import { runPast, unitName, withUnitInserted, withUnitsSwapped, withUnitToNextWall } from "../../document/unit-moves";
 import type { Held } from "./held-drag";
 
 export type DropMode = { kind: "swap"; with: PlanItem; name: string } | { kind: "insert"; before: string | null; name: string } | { kind: "wall"; side: "left" | "right"; name: string };
@@ -33,7 +35,7 @@ export function dropMode(doc: CadDocument, unit: PlanItem, center: Vec3, insert:
     if (next) return { kind: "wall", side, name: next.run.label };
   }
   const others = at.spots.filter((p) => p.item.id !== unit.item).sort((a, b) => a.at - b.at);
-  const label = (id: string) => itemEntry(plan.runs![unit.run]!.find((i) => i.id === id)!).name;
+  const label = (id: string) => unitName(doc, plan.runs![unit.run]!.find((i) => i.id === id)!);
   if (insert) {
     const before = others.find((p) => p.at + p.item.width / 2 > u);
     return { kind: "insert", before: before?.item.id ?? null, name: before ? label(before.item.id) : "" };
@@ -49,4 +51,18 @@ export const dropText = (m: DropMode): string =>
 /** The gesture done. */
 export function withDrop(doc: CadDocument, unit: PlanItem, m: DropMode): CadDocument | string {
   return m.kind === "swap" ? withUnitsSwapped(doc, unit, m.with) : m.kind === "insert" ? withUnitInserted(doc, unit, m.before) : withUnitToNextWall(doc, unit, m.side);
+}
+
+/**
+ * The free room along its wall a unit of a plan has beside it, as the plan has it (not the bodies of the 3D: an
+ * appliance's room holds even with no body there), in the world along `axis`: from where to where it may go.
+ */
+export function planRoom(doc: CadDocument, unit: PlanItem, box: [Vec3, Vec3], axis: number): [number, number] | null {
+  const plan = kitchenPlanIn(doc, unit.plan);
+  const at = runSpots(doc, unit.plan, unit.run);
+  const fill = plan ? kitchenFromPlan(plan, kitchenRoomInfo(doc, plan)).fills[unit.run] : undefined;
+  if (!at || !fill) return null;
+  const [lo, hi] = slideRoom(fill, unit.item);
+  // The run goes the world's way along the axis, or the other.
+  return at.wall[axis]! >= 0 ? [box[0][axis]! + lo, box[1][axis]! + hi] : [box[0][axis]! - hi, box[1][axis]! - lo];
 }

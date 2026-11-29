@@ -2918,8 +2918,10 @@ opération existante.
   - **Déplacer un caisson dans la 3D** (`app/cabinet-drag.ts`, meuble ou caisson en Répartition, choisi) :
     - **pris par lui-même** : appuyé sur le caisson choisi, il suit le pointeur dès qu'il a bougé de quelques pixels
       (la vue ne tourne pas), posé au lâcher, Échap le rend ; un simple clic choisit toujours une de ses pièces, un
-      appui ailleurs tourne la vue ;
-    - **la place libre de chaque côté** est écrite dans la 3D, au milieu de chaque vide (`app/kitchen/room-labels.ts`),
+      appui ailleurs tourne la vue ; ce qui est dedans (le réfrigérateur d'un habillage, un four de colonne) ne le
+      gêne pas, il va avec ;
+    - **la place libre de chaque côté** — pour un meuble d'un plan, celle que le plan lui garde (la place d'un appareil
+      sans corps compte) — est écrite dans la 3D, au milieu de chaque vide (`app/kitchen/room-labels.ts`),
       en direct pendant le glisser (aimant contre le voisin et au milieu) ; **cliquée**, elle se tape : le caisson
       glisse pour qu'il en reste autant ;
     - **les flèches ← →** le poussent de 1 cm le long de son mur (Maj : 10 cm), dans le sens de la flèche à l'écran ;
