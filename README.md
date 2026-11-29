@@ -3471,7 +3471,8 @@ opération existante.
       « Hauts », « Colonnes », après ceux du catalogue : `familyModels`), ou « Meubles de cuisine ». Il
       entre dans le linéaire à la largeur choisie, l'aperçu le montre aménagé ; à OK, il est fait à sa place, son
       intérieur adapté à sa largeur, et le linéaire lui garde cette place. Haut de 100 cm ou plus, c'est une colonne :
-      le plan de travail et la crédence s'arrêtent à ses côtés (`tall`, `kitchenPlanIn`).
+      le plan de travail et la crédence s'arrêtent à ses côtés (`tall`, `kitchenPlanIn`), et sous « Meuble choisi » sa
+      hauteur se tape comme celle d'une colonne du catalogue (`heldModel`).
     - **En dressing** : clic droit dans une case → « Poser un de Mes caissons ici… ». Son intérieur va dans cette case
       (et les suivantes s'il en avait plusieurs), à sa largeur, avec sa porte s'il en avait une.
 - **Éclairage** (groupe « Pièce ») : des lumières dans la cuisine et le dressing, au choix.

@@ -20,6 +20,8 @@ export function heldModel(doc: CadDocument, item: KitchenRunItem): string {
   // An appliance's unit too (a sink's, a fridge's surround): what it was, not the caisson it has.
   if (item.from && (applianceOf({ model: item.from }) || CATALOG.some((e) => e.id.replace(/-\d+$/, "") === item.from))) return item.from;
   const wall = item.model === SPACE_WALL;
+  // A column of one's own (kitchenPlanIn marks it): sized as a column, its height its own.
+  if (item.tall) return "tall-colonne-garde-manger";
   // « Caisson — Haut 1 porte 60 (A3) »: « Haut 1 porte ».
   const name = (findFeature(doc, item.furnished ?? "")?.name ?? "").replace(/^Caisson — /, "").replace(/\s*\([A-Z]+\d+\)$/, "").replace(/\s+\d+$/, "");
   const entry = CATALOG.find((e) => e.name === name && (e.kind === "wall") === wall);
@@ -101,7 +103,7 @@ export function withSurroundHeight(doc: CadDocument, planId: string, run: string
   const items = plan?.runs?.[run] ?? [];
   const item = items.find((i) => i.id === itemId);
   if (!plan || !item) return "Ce meuble n'est plus sur le linéaire.";
-  const surround = { ...item, model: item.furnished ? (item.from ?? item.model) : item.model };
+  const surround = { ...item, model: item.furnished ? (item.from ?? heldModel(doc, item)) : item.model };
   const entry = itemEntry(surround);
   const fridge = applianceOf(surround)?.role === "fridge-surround";
   if (!fridge && entry.kind !== "tall") return "Seuls une colonne et l'habillage de réfrigérateur se règlent ainsi en hauteur.";
