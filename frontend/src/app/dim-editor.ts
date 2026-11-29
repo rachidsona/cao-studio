@@ -26,8 +26,8 @@ function applied(editor: Editor, made: CadDocument): void {
  * or `keypad`). A value or a calculation; Entrée applies what `apply` makes of it (mm), a refusal says why and leaves
  * the field open.
  */
-export function editValue(editor: Editor, label: HTMLElement, value: number, apply: (mm: number) => CadDocument | string, keypad = matchMedia("(pointer: coarse)").matches): void {
-  if (!keypad) return typeInPlace(editor, label, value, apply);
+export function editValue(editor: Editor, label: HTMLElement, value: number, apply: (mm: number) => CadDocument | string, keypad = matchMedia("(pointer: coarse)").matches, zero = false): void {
+  if (!keypad) return typeInPlace(editor, label, value, apply, zero);
   const { left, top, width, height } = label.getBoundingClientRect();
   openCalculator({
     container: document.body,
@@ -38,7 +38,9 @@ export function editValue(editor: Editor, label: HTMLElement, value: number, app
     locked: false,
     noLock: true,
     inputAttrs: { "data-dim-editor": "" },
+    allowNegative: zero,
     onSubmit: (mm) => {
+      if (mm < 0) return "La cote ne peut pas être négative.";
       const made = apply(mm);
       if (typeof made === "string") return made;
       applied(editor, made);
@@ -48,7 +50,7 @@ export function editValue(editor: Editor, label: HTMLElement, value: number, app
 }
 
 /** The field typed in where the label is (the label itself is drawn again as the view moves: the field stays). */
-function typeInPlace(editor: Editor, label: HTMLElement, value: number, apply: (mm: number) => CadDocument | string): void {
+function typeInPlace(editor: Editor, label: HTMLElement, value: number, apply: (mm: number) => CadDocument | string, zero: boolean): void {
   document.querySelector(".cad-dim-field")?.dispatchEvent(new Event("close"));
   const { left, top, width, height } = label.getBoundingClientRect();
   const unit = editor.unit;
@@ -87,7 +89,8 @@ function typeInPlace(editor: Editor, label: HTMLElement, value: number, apply: (
     } catch (e) {
       return refuse(e instanceof Error ? e.message : String(e));
     }
-    if (!(mm > 0)) return refuse("La cote doit être positive.");
+    // `zero`: a room left free, 0 to leave none.
+    if (!(mm > 0 || (zero && mm === 0))) return refuse(zero ? "La cote ne peut pas être négative." : "La cote doit être positive.");
     const made = apply(mm);
     if (typeof made === "string") return refuse(made);
     close();

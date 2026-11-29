@@ -393,12 +393,12 @@ export function bindCabinetDrag(root: HTMLElement, viewport: Viewport, editor: E
     if (!c || !current) return labels.hide();
     const { cabinet, held } = current;
     labels.show(roomLabels(c.box, [0, 0, 0], c.axis, c.room, (side, free, event) => {
-      // Typed in its place, as the other dimensions of the view: what stays free on the left grows, it goes right.
+      // Typed in its place, as the other dimensions of the view: what stays free on the left grows, it goes right; 0: none left, against what is there.
       editValue(editor, event.currentTarget as HTMLElement, free, (mm) => {
         const wanted: Vec3 = [0, 0, 0];
         wanted[c.axis] = (mm - free) * (side === 0 ? 1 : -1);
         return slid(cabinet, held, wanted);
-      });
+      }, undefined, true);
     }));
   };
 

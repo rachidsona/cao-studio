@@ -2947,7 +2947,7 @@ opération existante.
   - **Le Plan de dressing et la 3D restent d'accord** (`document/dressing-sync.ts`) : la Répartition d'une zone ou ses
     surmeubles, déplacés dans la 3D ou leur longueur ou hauteur changée hors du plan, sont refaits tout de suite à leur
     place et à leurs cotes, avec les planches de la zone ; ce qu'on y a mis reste.
-  - **Les caissons en Répartition aussi** (`app/kitchen/held-drag.ts`) : survol relié, place libre tapée autour du
+  - **Les caissons en Répartition aussi** (`app/kitchen/held-drag.ts`) : survol relié, place libre tapée (0 : aucune, contre le voisin) autour du
     caisson choisi, copier-coller (le meuble dont il est fait, à ses cotes, refait en caisson ; pas son aménagement fait à
     la main), « ✥ » et « ↔ » dans la 3D (sa place dans le linéaire glisse ou s'élargit, le caisson refait), ses cotes L, H (en haut
     seulement) et P dans la barre du bas de la vue, à cliquer pour les taper (`app/drivers-3d.ts`), « Cacher :

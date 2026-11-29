@@ -138,5 +138,12 @@ test("un caisson en Répartition pris par lui-même dans la vue : il suit le poi
   await depth.fill(String(50 * unit));
   await depth.press("Enter");
   await expect(dims.filter({ hasText: /^P / })).toHaveText(/^P 50/, { timeout: 20_000 });
+  // 0 typed for the room on its right: none left, it goes against the end of the run.
+  await right.click();
+  await typed.fill("0");
+  await typed.press("Enter");
+  await expect(typed).toHaveCount(0);
+  await expect(right).toBeHidden({ timeout: 20_000 });
+  await expect(page.locator('[data-room-label="left"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
