@@ -1,4 +1,4 @@
-/** Une recette de niche garde ses portes de niche ; reposée dans une niche d'une autre hauteur, ses étagères gardent leurs proportions. */
+/** Une recette de niche garde ses portes de niche ; reposée dans une niche d'une autre hauteur, ses étagères gardent leurs hauteurs. */
 import { describe, expect, it } from "vitest";
 import { readRecipe, withRecipe, type NicheRecipe } from "../../frontend/src/document/niche-recipe";
 import { emptySketchGeometry, type PartitionParams } from "../../frontend/src/document/sketch";
@@ -22,16 +22,13 @@ const made = (doc: CadDocument | string) => {
 };
 
 describe("recette d'une niche : portes et hauteurs", () => {
-  it("une porte sur la niche du bas et une sur les deux du haut reviennent ; à 200 cm au lieu de 220, les étagères suivent en proportion", () => {
+  it("une porte sur la niche du bas et une sur les deux du haut reviennent ; à 255 cm au lieu de 220, les étagères gardent leurs hauteurs, la dernière prend le reste", () => {
     const recipe: NicheRecipe = { steps: [{ at: [], input: { count: 3, thickness: 18, mode: "set", fixed: 0, heights: [664, 580, 380, null] } }], equipment: [{ at: [0], feature: door, title: "Porte" }, { at: [2], feature: { ...door, span: [[3]] }, title: "Porte" }] };
     const tall = made(withRecipe(column(2200), place, recipe));
     const read = readRecipe(tall, place);
     expect(read.equipment.map((e) => [e.at, e.feature.span ?? null])).toEqual([[[0], null], [[2], [[3]]]]);
-    expect(read.height).toBeGreaterThan(1900);
-    const short = made(withRecipe(column(2000), place, read));
-    const again = readRecipe(short, place);
-    const k = again.height! / read.height!;
-    expect(again.steps[0]!.input.heights![0]).toBeCloseTo(664 * k, 0);
-    expect(short.features.filter((f): f is NicheFeature => f.type === "niche" && f.fill === "door").map((f) => f.span ?? null)).toEqual([null, [[0, 3]]]);
+    const high = made(withRecipe(column(2550), place, read));
+    expect(readRecipe(high, place).steps[0]!.input.heights).toEqual([664, 580, 380, null]);
+    expect(high.features.filter((f): f is NicheFeature => f.type === "niche" && f.fill === "door").map((f) => f.span ?? null)).toEqual([null, [[0, 3]]]);
   });
 });
