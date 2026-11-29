@@ -1,6 +1,6 @@
 /** Snack et comptoir : sur l'îlot d'une cuisine proposée, un snack au dos, puis en bar ; ses consoles au devis. */
 import { expect, test, type Page } from "@playwright/test";
-import { newProject, wallsOnly } from "./helpers";
+import { newProject, openCard, wallsOnly } from "./helpers";
 
 const click = (page: Page, selector: string) => page.evaluate((s) => document.querySelector<HTMLElement>(s)?.click(), selector);
 
@@ -13,6 +13,8 @@ test("un snack au dos de l'îlot, ses tabourets, puis en bar ; les consoles au d
   await click(page, '[data-workshop="kitchen-plan"]');
   const plan = page.getByRole("dialog", { name: "Plan de cuisine" });
   await plan.getByRole("button", { name: "En L à gauche", exact: true }).click();
+  // The island is set in the card « Cotes » (one card open at a time).
+  await openCard(plan, "Cotes");
   await plan.getByLabel("Îlot", { exact: true }).check();
   await wallsOnly(plan);
   await plan.getByRole("button", { name: "Créer le plan" }).click();
