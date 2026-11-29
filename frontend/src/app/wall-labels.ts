@@ -1,7 +1,7 @@
 /**
  * Le nom des murs de la pièce dans la 3D : « Mur A », « Mur B »… au-dessus du milieu de chacun, comme le Plan de
  * cuisine les nomme. Refaits quand les corps changent ; un mur caché (Isoler, « Voir mur B isolé ») ou ôté de la vue
- * pour voir dedans (app/wall-cutaway.ts) cache le sien.
+ * pour voir dedans (app/wall-cutaway.ts) cache le sien. Un clic sur le nom sélectionne le mur, comme un clic sur lui.
  */
 import * as THREE from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
@@ -34,11 +34,16 @@ export function bindWallLabels(viewport: Viewport, editor: Editor): void {
       const box = new THREE.Box3();
       for (let i = 0; i < mesh.vertices.length; i += 3) box.expandByPoint(new THREE.Vector3(mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]));
       if (box.isEmpty()) continue;
-      const chip = document.createElement("div");
-      // In the pill of the dimensions, as they are drawn in the view (app.css), not clicked.
-      chip.className = "cad-pill-dim pointer-events-none select-none";
+      // In the pill of the dimensions, as they are drawn in the view (app.css); clicked, its wall is selected.
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "cad-pill-dim pointer-events-auto select-none";
       chip.textContent = name;
+      chip.title = `Sélectionner « ${name} »`;
       chip.dataset.wallLabel = mesh.bodyId;
+      const id = mesh.bodyId;
+      chip.addEventListener("pointerdown", (event) => event.stopPropagation());
+      chip.addEventListener("click", () => viewport.selectBody(id));
       const label = new CSS2DObject(chip);
       const middle = box.getCenter(new THREE.Vector3());
       // Just above its top, in its middle.
