@@ -501,3 +501,36 @@ test("Panneaux sur faces : les faces d'un volume deviennent des panneaux", async
   await expect(page.getByText(/se chevauchent/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("« Terminer » pose ce qui est choisi et pas encore fait : la cloison et les étagères vues en aperçu restent", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await newProject(page, "Terminer pose e2e");
+  const { at } = await ready(page);
+  const [mx, my] = at(0.38, 0.55);
+  // Shelves chosen, « Terminer » without OK: they are made.
+  await page.mouse.click(mx, my, { button: "right" });
+  await page.getByRole("menuitem", { name: "Étagères" }).click();
+  const shelves = page.getByRole("dialog", { name: "Étagères" });
+  await expect(shelves).toContainText("Niche choisie");
+  await shelves.getByRole("combobox").first().selectOption("2");
+  await shelves.getByRole("button", { name: "Terminer" }).click();
+  await expect(shelves).toHaveCount(0);
+  await expect(tree(page).getByText("Étagères", { exact: true }).first().locator("..")).toContainText("2", { timeout: 10_000 });
+  // A cloison in a niche, the same way.
+  await page.mouse.click(mx, my, { button: "right" });
+  await page.getByRole("menuitem", { name: "Cloisons" }).click();
+  const cloisons = page.getByRole("dialog", { name: "Cloisons" });
+  await expect(cloisons).toContainText("Niche choisie");
+  await cloisons.getByRole("button", { name: "Terminer" }).click();
+  await expect(tree(page).getByText("Cloison 1", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+  // Échap closes without making anything.
+  await page.mouse.click(mx, my, { button: "right" });
+  await page.getByRole("menuitem", { name: "Cloisons" }).click();
+  await expect(cloisons).toContainText("Niche choisie");
+  await page.keyboard.press("Escape");
+  await expect(cloisons).toHaveCount(0);
+  await expect(tree(page).getByText("Cloison 2", { exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

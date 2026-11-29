@@ -271,7 +271,8 @@ export class ShelvesTool {
       return el("label", { class: "flex min-h-8 items-center gap-2" }, box, label);
     };
     const cancel = el("button", { type: "button", class: "h-8 flex-1 border border-gray-300 font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800" }, "Terminer");
-    cancel.addEventListener("click", () => this.cancel());
+    // « Terminer »: the niches chosen and not yet divided (the preview shown) divided first, then closed (Échap: closed only).
+    cancel.addEventListener("click", () => (!this.editing && this.niches.length && !this.layouts.some((l) => typeof l === "string") && this.confirm(), this.cancel()));
     const ok = el("button", { type: "button", class: "h-8 flex-1 btn-accent font-medium disabled:opacity-40", disabled: this.niches.length === 0 || this.layouts.some((l) => typeof l === "string") }, "OK");
     ok.addEventListener("click", () => this.confirm());
 

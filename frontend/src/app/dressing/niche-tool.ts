@@ -324,7 +324,8 @@ export class NicheTool {
     const hinge = el("select", { class: FIELD, "aria-label": "Charnières" }, ...([["left", "À gauche"], ["right", "À droite"], ["top", "En haut (s'ouvre vers le haut)"], ["bottom", "En bas (s'ouvre vers le bas)"]] as const).map(([v, t]) => el("option", { value: v, selected: now === v }, t)));
     hinge.addEventListener("change", () => ((this.settings.hinges = [hinge.value as "left" | "right" | "top" | "bottom"]), this.recompute()));
     const cancel = el("button", { type: "button", class: "h-8 flex-1 border border-gray-300 font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800" }, "Terminer");
-    cancel.addEventListener("click", () => this.cancel());
+    // « Terminer »: the niches chosen and not yet equipped (the preview shown) equipped first, then closed (Échap: closed only).
+    cancel.addEventListener("click", () => (!this.editing && (this.niches.length || this.pending.length) && !this.checked().some((c) => c.problem) && this.confirm(), this.cancel()));
     const checked = this.checked();
     const problem = checked.find((c) => c.problem)?.problem ?? null;
     const ok = el("button", { type: "button", class: "h-8 flex-1 btn-accent font-medium disabled:opacity-40", disabled: (this.niches.length === 0 && this.pending.length === 0) || problem !== null }, "OK");
