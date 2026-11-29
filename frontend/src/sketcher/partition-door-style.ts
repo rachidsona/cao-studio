@@ -10,7 +10,7 @@ import { GLASS_FRAME, GLASS_KINDS, PROFILE_FINISHES, styleChange, type DoorStyle
 
 /** The rows of the panel the style needs: a length field and a list, as the panel makes them. */
 export interface StyleFields {
-  number(label: string, mm: number, set: (mm: number) => void): HTMLElement;
+  number(label: string, mm: number, set: (mm: number) => void, signed?: boolean): HTMLElement;
   select(label: string, value: string, options: [string, string][], set: (v: string) => void): HTMLElement;
 }
 
@@ -51,4 +51,24 @@ export function doorStyleRows(doors: DoorSettings, set: (change: Partial<DoorSet
     );
   }
   return rows;
+}
+
+/**
+ * The gaps of the doors, as for drawers: between two doors (« Jeu entre portes »), and at the top, the bottom, the left
+ * and the right of the partition (DoorSettings.edges; missing: half the gap).
+ */
+export function doorGapRows(doors: DoorSettings, set: (change: Partial<DoorSettings>) => void, number: StyleFields["number"]): HTMLElement[] {
+  const half = doors.gap / 2;
+  const sides = [["top", "Jeu dessus"], ["bottom", "Jeu dessous"], ["left", "Jeu côté gauche"], ["right", "Jeu côté droit"]] as const;
+  return [
+    // 0 taken (no gap), a sign below it too: as 0.
+    number("Jeu entre portes", doors.gap, (v) => set({ gap: Math.max(0, v) }), true),
+    ...sides.map(([side, label]) =>
+      number(label, doors.edges?.[side] ?? half, (typed) => {
+        const v = Math.max(0, typed);
+        const edges = Object.fromEntries(Object.entries({ ...doors.edges, [side]: Math.abs(v - half) < 0.05 ? undefined : v }).filter(([, x]) => x !== undefined));
+        set({ edges: Object.keys(edges).length ? edges : undefined });
+      }, true),
+    ),
+  ];
 }

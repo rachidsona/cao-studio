@@ -270,6 +270,12 @@ test("Répartition avec portes : chaque porte a ses cotes, sur le bouton Cotes d
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await openCard(page, "Portes");
   await page.getByLabel("Une porte par case").check();
+  // Its gaps as a drawer's: between two doors, and at each edge (half the gap until typed).
+  for (const label of ["Jeu entre portes", "Jeu dessus", "Jeu dessous", "Jeu côté gauche", "Jeu côté droit"]) await expect(page.getByLabel(new RegExp(`^${label}`))).toBeVisible();
+  const top = page.getByLabel(/^Jeu dessus/);
+  await top.fill("0,5");
+  await top.press("Enter");
+  await expect(page.getByLabel(/^Jeu dessus/)).toHaveValue("0,5");
   await page.getByRole("button", { name: "Fermer", exact: true }).click();
   await expect(page.getByText("Côtés", { exact: true })).toBeVisible();
   await page.waitForTimeout(1500);

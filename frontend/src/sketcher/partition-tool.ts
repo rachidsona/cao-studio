@@ -14,7 +14,7 @@ import { placePanel } from "../ui/dock";
 import { fixedPlanClass, fixedPlanToggle } from "../ui/fixed-plan";
 import type { PartitionPlan } from "../features/partition-dims";
 import { extrusionOption } from "./extrusion-option";
-import { doorStyleRows } from "./partition-door-style";
+import { doorGapRows, doorStyleRows } from "./partition-door-style";
 import { FacePanel } from "./partition-face-panel";
 import { extrusionGroups, isPartition, isShelves, partitionRecord, rebuildChain, stepName } from "./partition-history";
 import { casesText, defaultDividers, KIND_NAMES, partitionElements, partitionGeometry, partitionLayout, type DividerKind, type PartitionInput, type PartitionLayout, type OuterPass } from "./partition";
@@ -234,7 +234,7 @@ export class SketchPartitionTool {
     if (this.done) return;
     // A result arriving while a field is being edited must not replace it.
     const active = document.activeElement;
-    if (active instanceof HTMLInputElement && this.panel.contains(active)) return;
+    if (active instanceof HTMLInputElement && active.type !== "checkbox" && this.panel.contains(active)) return;
     const unit = this.host.unit();
     const layout = partitionLayout(this.input);
     const number = (label: string, mm: number, set: (mm: number) => void, signed = false): HTMLElement => {
@@ -365,7 +365,7 @@ export class SketchPartitionTool {
       extrusionOption.on
         ? check("Une porte par case", this.doors !== null, (v) => ((this.doors = v ? { ...lastDoors } : null), this.draw(), this.live()))
         : info("Cochez « Extruder les panneaux » pour poser des portes."),
-      extrusionOption.on && this.doors ? number("Jeu", this.doors.gap, (v) => this.setDoors({ gap: v }), true) : null,
+      ...(extrusionOption.on && this.doors ? doorGapRows(this.doors, (change) => this.setDoors(change), number) : []),
       extrusionOption.on && this.doors ? number("Épaisseur portes", this.doors.thickness, (v) => this.setDoors({ thickness: v })) : null,
       extrusionOption.on && this.doors ? check("Trous de poignée (entraxe 128)", this.doors.handles, (v) => this.setDoors({ handles: v })) : null,
       // Flat, framed or glazed (an aluminium frame round tempered glass).

@@ -3694,6 +3694,8 @@ opération existante.
   **Supprimer la porte**. Chaque choix est une
   annulation. Une porte de caisson (`FrontsFeature.side`), une porte de case de Répartition (son sens seul, dans
   `DoorSettings.hinges` ; supprimée, sa case reste ouverte), une porte sur niches, une planche qui a sa charnière (`ExtrudeFeature.door`).
+  Dans l'outil Répartition, carte « Portes », leurs jeux se règlent comme ceux des tiroirs : « Jeu entre portes », « Jeu
+  dessus », « Jeu dessous », « Jeu côté gauche », « Jeu côté droit » (`DoorSettings.edges`, sinon la moitié du jeu).
 - **Menu des tiroirs** : un **clic droit sur un tiroir** (sa façade, une pièce de son caisson ou sa poignée) ouvre son menu.
   **Modifier les tiroirs…** ouvre, pour ceux d'un caisson, un petit panneau au pointeur — nombre (1 à 8), pose en
   applique ou encastrés, jeu, épaisseur, poignées —, chaque changement fait aussitôt et annulable ; pour ceux d'une niche
