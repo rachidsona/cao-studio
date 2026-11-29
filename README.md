@@ -3463,7 +3463,8 @@ opération existante.
     - **Un habillage réfrigérateur se garde entier** : garder le caisson du haut d'un habillage garde l'habillage — ses
       deux côtés, sa largeur, sa hauteur, sa profondeur, la hauteur du réfrigérateur — avec ce caisson aménagé ; reposé,
       c'est de nouveau un habillage (`withSurroundKept`, `document/caisson-unit.ts` ; `CatalogEntry.surround`).
-    - **En cuisine** : « Ajouter des meubles » d'un linéaire, onglet « Mes meubles », ou « Meubles de cuisine ». Il
+    - **En cuisine** : « Ajouter des meubles » d'un linéaire, onglet « Mes meubles » ou celui de sa sorte (« Bas »,
+      « Hauts », « Colonnes », après ceux du catalogue : `familyModels`), ou « Meubles de cuisine ». Il
       entre dans le linéaire à la largeur choisie, l'aperçu le montre aménagé ; à OK, il est fait à sa place, son
       intérieur adapté à sa largeur, et le linéaire lui garde cette place. Haut de 100 cm ou plus, c'est une colonne :
       le plan de travail et la crédence s'arrêtent à ses côtés (`tall`, `kitchenPlanIn`).

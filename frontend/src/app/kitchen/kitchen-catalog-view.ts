@@ -12,6 +12,7 @@ import type { DisplayUnit } from "../../document/types";
 import { APPLIANCES, itemEntry, modelOf, SURROUND } from "../../features/kitchen-run-items";
 import { formatLength, fromDisplay, parseNumber, UNIT_LABELS } from "../../measurements/units";
 import { el } from "../../ui/dom";
+import { myUnits } from "./my-units";
 import { elevation, unitSummary } from "./unit-elevation";
 import type { Editor } from "../editor";
 import type { CardDepth } from "./kitchen-model-depth";
@@ -27,7 +28,9 @@ export function familyModels(family: UnitKind | "appliance" | "cap", wall = true
   const groups = [...new Set(models.map((e) => e.name))].map((name) => CATALOG.filter((e) => e.name === name));
   // The fridge's surround among the columns too (made by the plan as one, sides, caisson and fridge).
   const surround = familyModels("appliance").filter((g) => g[0]!.id.startsWith("app-fridge-surround-")).map((g) => g.map((e) => ({ ...e, height: SURROUND.height })));
-  return family === "tall" ? [...groups, ...surround] : groups;
+  // One's own (« Mes meubles ») after the catalogue's, in the tab of their kind (a caisson of 100 cm or more: a column).
+  const own = myUnits().filter((e) => (family === "cap" ? e.above : e.kind === family && !e.above)).map((e) => [e]);
+  return [...groups, ...(family === "tall" ? surround : []), ...own];
 }
 
 /** Tabs of families: the one chosen underlined. */
