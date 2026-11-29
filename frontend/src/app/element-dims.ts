@@ -25,6 +25,8 @@ const ARROW = 35;
 const MAX = 30;
 /** A dimension line shorter than this on the screen (px) has its value written past its end. */
 const LABEL_ROOM = 80;
+/** How far beside a short line its value is set (px). */
+const BESIDE = 28;
 
 type Box = [Vec3, Vec3];
 const v = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2]);
@@ -37,7 +39,9 @@ export function dimensionSegments(a: Vec3, b: Vec3, out: Vec3): THREE.Vector3[] 
   const [p, q, o] = [v(a), v(b), v(out)];
   const [pp, qq] = [p.clone().addScaledVector(o, OFF), q.clone().addScaledVector(o, OFF)];
   const along = qq.clone().sub(pp).normalize();
-  const wing = (at: THREE.Vector3, dir: number) => [at, at.clone().addScaledVector(along, dir * ARROW).addScaledVector(o, ARROW * 0.4), at, at.clone().addScaledVector(along, dir * ARROW).addScaledVector(o, -ARROW * 0.4)];
+  // A short line (a board's thickness): arrows a third of it, not past each other.
+  const arrow = Math.min(ARROW, p.distanceTo(q) / 3);
+  const wing = (at: THREE.Vector3, dir: number) => [at, at.clone().addScaledVector(along, dir * arrow).addScaledVector(o, arrow * 0.4), at, at.clone().addScaledVector(along, dir * arrow).addScaledVector(o, -arrow * 0.4)];
   return [p, p.clone().addScaledVector(o, OFF * 1.25), q, q.clone().addScaledVector(o, OFF * 1.25), pp, qq, ...wing(pp, 1), ...wing(qq, -1)];
 }
 
@@ -108,15 +112,18 @@ export function bindElementDims(root: HTMLElement, viewport: Viewport, editor: E
         // Seen end on (its line a dot on the screen): unreadable, left out.
         const [p, q] = [v(d.a).addScaledVector(v(d.out), OFF), v(d.b).addScaledVector(v(d.out), OFF)];
         const px = screen(p).distanceTo(screen(q));
-        if (px < 6) continue;
+        if (px < 1) continue;
         group.add(fatSegments(dimensionSegments(d.a, d.b, d.out), COLOR, 2));
         const span = document.createElement("span");
         span.className = "cad-pill-dim";
         span.dataset.elementDim = d.name;
         span.textContent = formatLength(d.length, editor.unit);
         const label = new CSS2DObject(span);
-        // In the middle of its line; too short for its value there (a thin board): past its end, as on a drawing.
-        label.position.copy(px >= LABEL_ROOM ? p.clone().add(q).multiplyScalar(0.5) : q.clone().addScaledVector(q.clone().sub(p).normalize(), (LABEL_ROOM * 0.6 * d.length) / px));
+        // In the middle of its line; too short for its value there (a thin board, a line seen almost end on): just
+        // beside it, further off the element, so that it stays by its line and off the others.
+        const mid = p.clone().add(q).multiplyScalar(0.5);
+        const off = screen(mid).distanceTo(screen(mid.clone().addScaledVector(v(d.out), OFF)));
+        label.position.copy(px >= LABEL_ROOM ? mid : mid.addScaledVector(v(d.out), OFF * Math.min(3, BESIDE / Math.max(off, 1))));
         group.add(label);
       }
     }
