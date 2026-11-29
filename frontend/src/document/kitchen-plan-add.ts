@@ -22,10 +22,19 @@ export interface PlanItem {
 }
 
 /** The cabinets the plan made on a run, in order, each with the unit of the run it is. */
+/** What a plan lays out, made once per document: the Navigator asks for each of its bodies, at each selection. */
+const builds = new WeakMap<CadDocument, Map<string, ReturnType<typeof kitchenFromPlan>>>();
+function planBuilt(doc: CadDocument, planId: string, plan: NonNullable<ReturnType<typeof kitchenPlanIn>>): ReturnType<typeof kitchenFromPlan> {
+  const known = builds.get(doc) ?? new Map<string, ReturnType<typeof kitchenFromPlan>>();
+  builds.set(doc, known);
+  if (!known.has(planId)) known.set(planId, kitchenFromPlan(plan, kitchenRoomInfo(doc, plan)));
+  return known.get(planId)!;
+}
+
 export function runCabinets(doc: CadDocument, planId: string, runId: string): { cabinet: string; item?: string }[] {
   const plan = kitchenPlanIn(doc, planId);
   if (!plan) return [];
-  const units = kitchenFromPlan(plan, kitchenRoomInfo(doc, plan)).units.filter((u) => u.run === runId);
+  const units = planBuilt(doc, planId, plan).units.filter((u) => u.run === runId);
   const cabinets = (plan.made?.[runId] ?? []).filter((id) => findFeature(doc, id)?.type === "cabinet");
   // The plan changed since the kitchen was made (the room, a rule of how it lays out): one by one by order no longer
   // holds; each cabinet is then its unit by its name, when one unit of the run has that name.
@@ -71,7 +80,8 @@ function unitCabinet(doc: CadDocument, featureId: string): string | null {
 /** The item of the run whose unit lays out a piece of this name: one only, or none. */
 function namedItem(doc: CadDocument, owner: { plan: string; run: string }, name: string): string | undefined {
   const plan = kitchenPlanIn(doc, owner.plan);
-  const items = plan ? [...new Set(kitchenFromPlan(plan, kitchenRoomInfo(doc, plan)).boxes.filter((b) => b.run === owner.run && b.name === name).map((b) => b.item))] : [];
+  if (!plan) return undefined;
+  const items = [...new Set(planBuilt(doc, owner.plan, plan).boxes.filter((b) => b.run === owner.run && b.name === name).map((b) => b.item))];
   return items.length === 1 ? items[0] : undefined;
 }
 
